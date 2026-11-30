@@ -20,7 +20,7 @@ import StudyMethodCard from "@/components/StudyMethodCard/StudyMethodCard";
 
 const optInGrxndFreeUsageKey = "grxnd-free-use-opt-in"
 
-export default function NonSubHomePage() {
+export default function NonSubHomePage ({ welcomeString }: { welcomeString: string }) {
    const router = useRouter();
    const { data: session } = useSession();
    const { showModal, close } = useModal();
@@ -35,7 +35,7 @@ export default function NonSubHomePage() {
 
    function handleUseGrxndFree() {
       if (window.localStorage) {
-         // window.localStorage.setItem(optInGrxndFreeUsageKey, "1");
+         window.localStorage.setItem(optInGrxndFreeUsageKey, "1");
          setUseGrxndFree(true);
       }
    }
@@ -75,6 +75,7 @@ export default function NonSubHomePage() {
                            Hello, 
                            <span className="text-l bold-700 fit accent-color-gradient-dark-text">{session?.user?.name}</span>
                         </div>
+                        <div className="text-xxs full pd-05 text-center">{welcomeString}</div>
                      </div>
                      <Spacing />
 

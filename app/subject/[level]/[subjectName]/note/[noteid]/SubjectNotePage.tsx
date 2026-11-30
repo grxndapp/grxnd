@@ -29,7 +29,7 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
       showModal({
          content: <DeleteNote
             note={note}
-            onDeleted={() => router.push("/notebooks")}
+            onDeleted={() => router.push(`${subjectInfo.subjectPageUrl}/notes`)}
          />
       })
    }

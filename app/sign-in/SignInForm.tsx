@@ -83,12 +83,16 @@ export default function SignInForm() {
 
       const createAcc = await createUserAccount({ name, email, password, studentType, referralChannel });
       if (createAcc) {
-         const response = await signIn("credentials", { email, password, redirect: false });
-         if (response?.error) {
-            setError("Incorrect Email or Password");
-            callback();
+         if (createAcc == "google-auth") {
+            await handleGoogleSignup();
          } else {
-            router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
+            const response = await signIn("credentials", { email, password, redirect: false });
+            if (response?.error) {
+               setError("Incorrect Email or Password");
+               callback();
+            } else {
+               router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
+            }
          }
       } else {
          setError("Failed to create your account");

@@ -223,24 +223,26 @@ export async function generateUsingAi ({ prompt, file, responseFormat }: Generat
          data: undefined,
          error: "No Quiz Found, Please try again later"
       }
+      
+      // try to extract the json result
+      const jsonResult: any = extractJson(result);
+      if (typeof jsonResult == "string") {
+         return {
+            success: false,
+            data: undefined,
+            error: jsonResult
+         }
+      }
+
+      return {
+         success: true,
+         data: jsonResult,
+         error: undefined
+      };
 
       const validatedRawString = normalizeText(result);
       if (validatedRawString) {
-         // try to extract the json result
-         const jsonResult: any = extractJson(validatedRawString);
-         if (typeof jsonResult == "string") {
-            return {
-               success: false,
-               data: undefined,
-               error: jsonResult
-            }
-         }
 
-         return {
-            success: true,
-            data: jsonResult,
-            error: undefined
-         };
       }
 
       return {

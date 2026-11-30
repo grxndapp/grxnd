@@ -127,6 +127,10 @@ export async function sendUserForgotPasswordEmail (email: string): Promise<boole
 export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt' | 'id' | 'oauth_provider' | 'user_role' | 'is_subscribed' | 'stripeCustomerId'>) {
    try {
       const userid = uuid();
+      const allowUserCreation = await checkForNoExistingUser(user.email);
+      if (allowUserCreation == "google-auth") return "google-auth";
+      if (!allowUserCreation) return false;
+
       const customer = await stripe.customers.create({
          email: user.email,
          name: user.name,
@@ -291,7 +295,7 @@ export async function deleteUserAccount () {
 
 export async function checkForNoExistingUser (email: string): Promise<boolean | 'google-auth'> {
    try {
-      const users = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase())).limit(1);
+      const users = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase()));
       if (users.length < 1) {
          return true;
       } else {

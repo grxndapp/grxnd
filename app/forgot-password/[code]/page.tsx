@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation";
 import { sanitise } from "@/utils/extractJson";
+import { Metadata } from "next";
 import ForgotPasswordPage from "./ForgotPasswordPage";
 
 
@@ -12,6 +13,10 @@ type ForgotPwdPageProps = {
    params: Promise<{
       code: string;
    }>
+}
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Forgot Password" }
 }
 
 export default async function page ({ params }: ForgotPwdPageProps) {

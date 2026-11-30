@@ -5,6 +5,11 @@ import { getWeekRange } from "@/utils/date";
 import { and, between, desc, eq, sum } from "drizzle-orm";
 import LeaderboardPage from "./LeaderboardPage";
 import LoadingPage from "./loading";
+import { Metadata } from "next";
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Leaderboard" }
+}
 
 export default async function Leaderboard () {
    await dalRequireSubscriber();

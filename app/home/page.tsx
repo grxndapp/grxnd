@@ -7,6 +7,11 @@ import { sanitise } from "@/utils/extractJson";
 import HomePage from "./HomePage";
 import LoadingPage from "./loading";
 import NonSubHomePage from "./NonSubHomePage";
+import { Metadata } from "next";
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Home" }
+}
 
 export default async function Home () {
    const subscriptionStatus = await dalCheckUserSubscription();

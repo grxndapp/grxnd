@@ -13,6 +13,11 @@ import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import UserDefaultImage from "@/public/user-def.png"
 import Link from "next/link";
+import { Metadata } from "next";
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Feedback" }
+}
 
 export default function FeedbackPage () {
    const { data: session, status } = useSession();

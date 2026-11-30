@@ -132,3 +132,9 @@ export const HomePageCardStyles: React.CSSProperties = {
    width: "100%", boxShadow: "rgba(33, 35, 38, 0.1) 0px 8px 10px -10px",
    maxWidth: "550px"
 }
+
+export const EyebrowIconContainerStyles: React.CSSProperties = {
+   width: "45px", aspectRatio: "1", padding: "10px",
+   borderRadius: "10px", background: "var(--accent-color-70)", display: "flex",
+   alignItems: "center", justifyContent: "center", color: "white"
+}

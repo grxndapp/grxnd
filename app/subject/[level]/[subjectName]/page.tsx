@@ -5,12 +5,23 @@ import { and, desc, eq, or } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import SubjectStatPage from "./SubjectStatPage";
 import LoadingPage from "./loading";
+import { Metadata } from "next";
+import { subjectCombinator } from "./clientHelper";
 
 type SubjectStatProps = {
    params: Promise<{
       level: string;
       subjectName: string;
    }>
+}
+
+export async function generateMetadata ({ params }: SubjectStatProps): Promise<Metadata> {
+   const { subjectName: sn, level } = await params;
+   const actualLevel = level == "none" ? "" : level;
+   const subjectName = sn.replaceAll("-"," ");
+   const folderCodeName = `${actualLevel ? actualLevel+' ' : ''}${subjectName}`.toLowerCase().replaceAll("-"," ");
+   const subjectInfo = subjectCombinator(actualLevel, subjectName);
+   return { title: subjectInfo.subjectFullName }
 }
 
 export const dynamic = "force-dynamic";

@@ -2,10 +2,14 @@ import { dalDbOperation, dalRequireSubscribedAuth, dalRequireSubscriber } from "
 import { db } from "@/db";
 import { quizzesTable, notesTable } from "@/db/schemas";
 import { eq } from "drizzle-orm";
+import { Metadata } from "next";
 import { sanitise } from "@/utils/extractJson";
 import LoadingPage from "./loading";
 import BackPackPage from "./BackPack";
 
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Backpack" }
+}
 
 export default async function BackPack () {
    await dalRequireSubscriber();

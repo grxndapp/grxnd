@@ -1,8 +1,13 @@
 import { dalDbOperation, dalRequireAdmin, dalRequireAdminAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { usersTable } from "@/db/schemas";
+import { Metadata } from "next";
 import LoadingPage from "./loading";
 import AdminPage from "./AdminPage";
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Admin Dashboard" }
+}
 
 export default async function Admin () {
    await dalRequireAdmin();

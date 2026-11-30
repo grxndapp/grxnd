@@ -1,0 +1,47 @@
+'use client'
+import { Crown } from "lucide-react";
+import { CustomIcon } from "../Icons/Icon";
+import SubscribeButton from "../SubscribeButton/SubscribeButton";
+
+type ProUpgradeCtaProps = {
+   title?: string;
+   description?: string;
+   buttonCta?: string | React.ReactNode;
+}
+
+export default function ProUpgradeCta ({ title, description, buttonCta }: ProUpgradeCtaProps) {
+   const offers = [
+      "Take notes without being in class",
+      "Turn your notes into quizzes",
+      "Compete for money every week",
+      "Create your own study plan",
+      "Unlimited Grxnd Tutor questions",
+   ]
+
+   return (
+      <div className="box full dfb column">
+         <div className="box full dfb align-center gap-5">
+            <CustomIcon size={35} url="/logo.png" />
+         </div>
+         <div className="box full pd-1 dfb column gap-5">
+            <div className="text-xl bold-700 accent-color-gradient-dark-text">{title ?? "Get Locked In"}</div>
+            <div className="text-xs full mb-1">{description ?? "Upgrade to forget about knowing what and when to study, if you unlock now! £3.99/month 🤑"}</div>
+            <div className="box full dfb column gap-5">
+               {offers.map((offer, index) => (
+                  <div key={index} className="text-xs full">- {offer}</div>
+               ))}
+            </div>
+         </div>
+         <div className="box fit pd-1 dfb justify-start">
+            <SubscribeButton className="xs full mw-300 pd-15 pdx-4 accent-hover radius-20">
+               <div className="box full dfb column align-center">
+                  <span className="text-xs full bold-600 dfb justify-center align-center gap-5">
+                     {buttonCta ?? (<><Crown size={17} /> Upgrade to Pro !</>)}
+                  </span>
+                  <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Just £3.99/month</div>
+               </div>
+            </SubscribeButton>
+         </div>
+      </div>
+   )
+}

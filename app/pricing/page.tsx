@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { CustomIcon } from "@/components/Icons/Icon";
+import { Metadata } from "next";
 import Header from "@/components/LandingPage/Header/Header";
 import Card from "@/components/Card/Card";
 import Spacing from "@/components/Spacing/Spacing";
@@ -14,6 +15,9 @@ import Link from "next/link";
 import UserDefaultImage from "@/public/user-def.png"
 import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
 
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Pricing" }
+}
 
 export default async function PricingPage () {
    const subscriptionStatus = await dalCheckUserSubscription();

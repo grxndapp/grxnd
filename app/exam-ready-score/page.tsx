@@ -3,8 +3,13 @@ import { db } from '@/db';
 import { quizzesTable } from '@/db/schemas';
 import { eq } from 'drizzle-orm';
 import { sanitise } from '@/utils/extractJson';
+import { Metadata } from 'next';
 import LoadingPage from './loading';
 import ExamReadyScorePage from './ExamReadyScorePage';
+
+export async function generateMetadata (): Promise<Metadata> {
+   return { title: "Exam Ready Score" }
+}
 
 export default async function page() {
    await dalRequireAuthRedirect();

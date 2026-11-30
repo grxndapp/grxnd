@@ -3,20 +3,20 @@ import "@/styles/paywall.css"
 import { useEffect, useState } from "react";
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Check, Crown, UserRoundCog } from 'lucide-react';
+import { ArrowRight, Bell, Check, Crown, UserRoundCog } from 'lucide-react';
 import { BiSolidZap } from "react-icons/bi";
-import { SubjectIconBubble } from "@/styles-extra/styles";
-import { CustomIcon, CustomRawIcon } from "@/components/Icons/Icon";
+import { CustomRawIcon } from "@/components/Icons/Icon";
 import { useModal } from "@/components/Modal/ModalContext";
-import { formatNumber } from "@/utils/num";
 import Spacing from '@/components/Spacing/Spacing';
 import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
-import userDefaultImage from "@/public/user-def.png"
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import { AnimatePresence, motion } from "framer-motion";
 import { CustomIconUrls } from "@/lib/icons";
 import { FillInTheBlankIllustration, NotesIllustration, QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
+import { EyebrowIconContainerStyles, NormalCardStyles } from "@/styles-extra/styles";
 import StudyMethodCard from "@/components/StudyMethodCard/StudyMethodCard";
+import Card from "@/components/Card/Card";
+import ProUpgradeCta from "@/components/ProUpgradeCta/ProUpgradeCta";
 
 const optInGrxndFreeUsageKey = "grxnd-free-use-opt-in"
 
@@ -27,12 +27,6 @@ export default function NonSubHomePage ({ welcomeString }: { welcomeString: stri
    const studyMethodIconSize = 40;
    const [useGrxndFree, setUseGrxndFree] = useState(false);
 
-   const offers = [
-      "Turn your notes into quizzes in seconds",
-      "Take notes without being in class",
-      "Unlock a surprise bonus when you subscribe",
-   ]
-
    function handleUseGrxndFree() {
       if (window.localStorage) {
          window.localStorage.setItem(optInGrxndFreeUsageKey, "1");
@@ -40,11 +34,10 @@ export default function NonSubHomePage ({ welcomeString }: { welcomeString: stri
       }
    }
 
-   function handleGrxndUpgrade() {
-      if (window.localStorage) {
-         window.localStorage.removeItem(optInGrxndFreeUsageKey);
-         setUseGrxndFree(false);
-      }
+   function handleShowUpgradeModal () {
+      showModal({
+         content: <div className="box full pd-1 pdx-1"><ProUpgradeCta /></div>,
+      })
    }
 
    useEffect(() => {
@@ -106,11 +99,25 @@ export default function NonSubHomePage ({ welcomeString }: { welcomeString: stri
                         />
                      </div>
 
-                     <div className="box full pd-1 dfb align-center justify-center">
-                        <button className="xxs pd-14 pdx-3 fit radius-20 accent-color-50 tiny-shadow" onClick={handleGrxndUpgrade}>
-                           <CustomIcon size={20} url={"/logo.png"} /> Upgrade to Pro
-                        </button>
+                     <div className="box full pd-15 dfb justify-center">
+                        <Card styles={{ ...NormalCardStyles, maxWidth: "600px" }}>
+                           <div className="box full dfb column gap-10">
+                              <div className="box" style={EyebrowIconContainerStyles}>
+                                 <Bell size={20} fill="white" />
+                              </div>
+                              <div className="box full dfb column">
+                                 <div className="text-s full bold-600">Complete your Grxnd Journey</div>
+                                 <div className="text-xs full grey-5">Let's get you fully locked in and ready! One more step!</div>
+                              </div>
+                              <div className="box full">
+                                 <button className="xxs pd-13 pdx-2 accent-hover radius-20" onClick={handleShowUpgradeModal}>
+                                    <ArrowRight size={17} /> Grxnd Pro!
+                                 </button>
+                              </div>
+                           </div>
+                        </Card>
                      </div>
+
                      <Spacing size={4} />
                   </div>
                </>) : (<>

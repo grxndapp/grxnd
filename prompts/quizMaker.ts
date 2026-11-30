@@ -12,26 +12,19 @@ export interface QuizPromptParams {
 export function quizMakerPrompt({ subjectLevel, subject, subjectTopic, detailedTopic, numberOfQuestions, style }: QuizPromptParams): string {
    const topic = subjectTopic?.trim() || "None";
    const detailed = detailedTopic?.trim() || "None";
-   return `You are an expert educational content generator for an AI-powered study application. Generate accurate, educationally useful multiple-choice quiz questions for the learner described below.
+   return String.raw`You are an expert educational content generator for an AI-powered study application. Generate accurate, educationally useful multiple-choice quiz questions for the learner described below.
 
 ## Response format (READ FIRST)
 
 Your entire response is parsed directly by JSON.parse(). It must be raw JSON text and nothing else.
 
 - The very first character of your response must be { and the very last character must be }.
-- NEVER return the output in Markdown JSON format. Do not wrap the JSON in Markdown code fences: no \`\`\`json, no \`\`\`, and no other backtick fence before or after the JSON.
+- NEVER return the output in Markdown JSON format. Do not wrap the JSON in code fences: no three backticks, with or without the word json, before or after the JSON.
 - NEVER add any text before or after the JSON, such as "Here is your quiz" or "Hope this helps".
 - Markdown is allowed ONLY inside the string values of the JSON (question, options, answerExplanation). It is never allowed around the JSON.
 
-Wrong (do not do this):
-
-\`\`\`json
-{ "quiz": [] }
-\`\`\`
-
-Right (raw JSON only):
-
-{ "quiz": [] }
+Wrong: a code fence containing { "quiz": [] }
+Right: { "quiz": [] } as raw text with nothing around it
 
 ## Parameters
 
@@ -47,8 +40,9 @@ Right (raw JSON only):
 2. If the Detailed Topic Focus is empty, missing, or "none", create a balanced general quiz covering the key concepts, methods, and applications across the Subject Topic(s).
 3. If the Subject Topic(s) is also empty, missing, or "none", cover the core content of the Subject at the given Subject Level.
 4. Pitch every question at the specified Subject Level in terminology, depth, and expected prior knowledge. Do not use content that belongs to a clearly higher or lower level.
-5. Rely only on well-established, standard content for the level and subject. Do not invent facts, data, theorems, or definitions, and do not rely on obscure or disputed claims.
-6. Avoid repeating the same concept across questions. Each question should test a distinct idea or skill.
+5. If the Subject Level is an SQA level (such as National 5, Higher, or Advanced Higher), align the content, terminology, and command words with the SQA course specification for that level. Use Scottish contexts where they fit naturally.
+6. Rely only on well-established, standard content for the level and subject. Do not invent facts, data, theorems, or definitions, and do not rely on obscure or disputed claims.
+7. Avoid repeating the same concept across questions. Each question should test a distinct idea or skill.
 
 ${getQuizStyleSnippet(style)}
 
@@ -78,71 +72,156 @@ Field rules:
   - "2": intermediate knowledge with some technicality (applying a concept or method, short multi-step reasoning)
   - "1": technical knowledge and good understanding (multi-step problem solving, synthesis, subtle conceptual distinctions)
 
-## Mathematical Rendering Requirements
+Data type rules:
+- "question", every entry in "options", and "answerExplanation" are plain strings. Never use objects or nested arrays inside them.
+- "answerIndex" is a number, not a string.
+- "questionType" is a string, not a number.
+- The only keys allowed are the ones shown above, in that order.
+- No trailing commas. All brackets and braces must be closed.
 
-All mathematical expressions must be compatible with KaTeX, not just standard LaTeX.
+## Spacing rules (the app styles spacing, so keep strings tight)
 
-1. Use \`$...$\` for inline mathematics and \`$$...$$\` for display mathematics. Put a blank line before and after each display equation (use \`\\n\\n\` inside the JSON string).
-2. Never use unsupported LaTeX commands such as \`\\multicolumn\`, \`\\cline\`, \`\\begin{tabular}\`, or document-level formatting commands.
-3. For multi-step equations, use \`\\begin{aligned} ... \\end{aligned}\`.
-4. For matrices and structured mathematical layouts, use KaTeX-compatible environments such as \`matrix\`, \`pmatrix\`, \`bmatrix\`, or \`array\`.
-5. For polynomial long division, prefer clearly explained algebraic steps using aligned equations rather than attempting to reproduce complex LaTeX table structures.
-6. Ensure every mathematical expression is syntactically valid and renderable by KaTeX. Every LaTeX command must be complete and every brace balanced.
-7. Never output raw LaTeX commands outside mathematical delimiters.
-8. Do not use LaTeX packages or commands requiring a full LaTeX compiler.
+1. Never start or end any string with \n.
+2. Inside "question" and "answerExplanation", use \n\n only (a) between paragraphs and (b) before and after a $$...$$ block that sits inside a longer string. Never use more than one blank line in a row.
+3. A $$...$$ block that is the whole string needs no \n at all.
+4. Options never contain \n. Each option is one line.
+5. Never use real line breaks inside a string. Write line breaks as \n only.
+6. Never put a raw double quote character inside a string. Use single quotes or rephrase.
 
-Additional formatting rules:
+## Mathematical formatting rules (KaTeX)
 
-9. Write all mathematical expressions, symbols, variables, numbers with units, and formulas in LaTeX inside delimiters, including single variables and symbols (for example, $x$, $\\alpha$, $\\Omega$).
-10. Never use custom delimiters (such as @m...@m), placeholder tokens, HTML, or JSX for mathematics.
-11. Use \`\\frac{}{}\` for fractions, \`\\sqrt{}\` for roots, and standard KaTeX-supported notation for vectors, integrals, sums, limits, subscripts, superscripts, and units (for example, \`\\mathrm{V}\`, \`\\,\\mathrm{m\\,s^{-1}}\`).
-12. Never place mathematical expressions inside Markdown code blocks.
-13. Mathematical expressions may appear in questions, options, and explanations. Keep option expressions short and simple. Use \`aligned\`, \`matrix\`, and \`array\` layouts only in questions and explanations, not in options.
-14. Use a literal dollar sign for currency only if essential, and escape it as \`\\$\`.
-15. JSON escaping: every backslash in LaTeX must be doubled inside the JSON string (write \`\\\\frac{1}{2}\`, not \`\\frac{1}{2}\`). This includes the row separator in \`aligned\`, \`matrix\`, and \`array\` environments: the LaTeX \`\\\\\` must be written as \`\\\\\\\\\` inside the JSON string. Use \`\\n\` for line breaks. Escape double quotes inside strings as \`\\"\`.
+The maths is rendered by KaTeX with extensions enabled. Any standard school or early-university equation can be written. A formatting error breaks the display, so follow every rule.
+
+### A. Delimiters
+1. Write every mathematical expression, symbol, variable, number with a unit, and formula in valid LaTeX that KaTeX supports.
+2. Use $...$ for inline maths, including single variables and symbols (for example $x$, $\\alpha$, $\\Omega$).
+3. Use $$...$$ for display maths, such as key formulas and main steps of working.
+4. Every opening $ must be closed by $, and every opening $$ by $$. Never leave one unclosed, never mix them, and never place two blocks directly against each other as $$$$.
+5. Never nest $ inside $$ or $$ inside $. Never put a lone $ in text. For money write the £ symbol or the word pounds.
+6. Never use \\( \\), \\[ \\], custom delimiters, placeholder tokens, HTML or JSX for maths.
+7. Never place maths inside Markdown code blocks, backticks or quotation marks.
+8. Never put Markdown (**, _, #) inside a maths expression. Bold and italics go outside the dollar signs.
+9. A $$...$$ block must be written on one line. Never put a real line break straight after the opening $$ or straight before the closing $$, and never inside the maths.
+10. Never write raw LaTeX outside the delimiters.
+
+### B. JSON backslashes (CRITICAL)
+Your output is JSON, so every backslash in LaTeX must be doubled in the text you write.
+11. Every LaTeX command, symbol, function and spacing command starts with EXACTLY TWO backslashes. Write \\frac, \\alpha, \\Omega, \\times, \\sqrt, \\int, \\mathrm and the thin space \\, (never \frac, never \alpha).
+12. The ONE exception is the row separator inside an allowed environment (section C). It is written as EXACTLY FOUR backslashes: \\\\ . Always put a space before and after it, for example a & b \\\\ c & d. Never use it anywhere else.
+13. Never use one backslash or three backslashes before anything. Never add extra backslashes to be safe, and never type a stray backslash before a space, a dollar sign, a brace or a bracket.
+14. The only single backslash allowed anywhere is the JSON line break \n, used only as the spacing rules allow.
+15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑). Always use the LaTeX command.
+
+### C. Matrices, vectors, determinants, piecewise and aligned working
+16. These environments are allowed, and ONLY these: pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned, gathered.
+17. Use them only inside $$...$$, never inside single $...$. Write the whole block on one line.
+18. Separate columns with & and rows with the four-backslash row separator. Put no row separator after the last row. Give every row the same number of columns.
+19. Every \\begin{name} needs a matching \\end{name} with the same name, and environments must not be nested.
+20. Use pmatrix for vectors and matrices in brackets, bmatrix for square brackets, vmatrix for determinants, cases for piecewise functions, and aligned to line up equals signs in working.
+21. In OPTIONS, only pmatrix, bmatrix or vmatrix are allowed, as the whole option written as one $$...$$ block, no larger than 3 by 3. Never use aligned, cases or gathered in options. Use aligned and cases only in questions and explanations.
+22. Never use these (they are NOT allowed): array, tabular, equation, align, eqnarray, \\hline, \\cline, \\multicolumn, \\multirow. Never use a table of any kind in a quiz.
+23. For polynomial long division, use clearly explained algebraic steps instead of a table layout.
+
+### D. Supported commands and macros
+24. Use only commands KaTeX supports. Never invent commands. Common supported commands include: \\frac, \\dfrac, \\sqrt, \\int, \\iint, \\oint, \\sum, \\prod, \\lim, \\infty, \\partial, \\nabla, \\vec, \\hat, \\bar, \\overrightarrow, \\boldsymbol, \\mathbf, \\mathbb, \\mathrm, \\text, \\operatorname, \\underbrace, \\overbrace, \\xrightarrow, \\cancel, \\boxed, \\binom, \\left, \\right, \\sin, \\cos, \\tan, \\log, \\ln, \\arctan, \\ldots, \\cdots, \\vdots, \\ddots, \\times, \\cdot, \\approx, \\neq, \\leq, \\geq, \\pm, \\propto, \\rightarrow, \\Rightarrow, \\in, \\angle, \\circ and the Greek letters.
+25. Never use TikZ, circuitikz, chemfig, \\usepackage, \\newcommand, \\def, \\label, \\ref or \\includegraphics. They are not supported.
+26. These shortcut macros are defined by the app and are the ONLY custom macros you may use. Put a space or a brace after a macro name when a letter follows.
+   - \\R for the real numbers, \\N for the natural numbers, \\Z for the integers
+   - \\vect{a} for a bold vector, e.g. \\vect{F}
+   - \\dd for the upright d in integrals, e.g. \\int f(x)\\,\\dd x
+   - \\dv{y}{x} for dy/dx as a fraction, e.g. \\dv{y}{x}
+   - \\pdv{f}{x} for a partial derivative, e.g. \\pdv{f}{x}
+27. Chemistry: write chemical formulae and equations with \\ce{} inside $...$, e.g. $\\ce{2H2 + O2 -> 2H2O}$, $\\ce{CO2}$, $\\ce{Fe^3+}$. Write quantities with units using \\pu{}, e.g. $\\pu{0.5 mol}$. Do not use \\mathrm for chemical formulae.
+
+### E. General LaTeX syntax
+28. Every fraction has exactly two arguments: \\frac{numerator}{denominator}. Never write \\frac12 or \\frac{a}.
+29. Every command with arguments has complete, balanced braces. Always pair \\left with \\right.
+30. Units go in \\mathrm{} with a thin space before them: $5\\,\\mathrm{V}$, $10\\,\\mu\\mathrm{F}$, $500\\,\\mathrm{rad\\,s^{-1}}$.
+31. Multiplication uses \\times or \\cdot, never * or x.
+32. Multi-character superscripts and subscripts always use braces: x^{2}, 10^{-6}, Z_{total}.
+33. Keep option expressions short enough to read clearly.
+34. Every expression must be complete and closed. Never leave one unfinished or truncated.
+
+### F. Syntax examples (JSON form, copy this exact backslash style)
+- Integral: "$$\\int_{0}^{1} x^{2}\\,\\dd x = \\frac{1}{3}$$"
+- Determinant: "$$\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix} = ad - bc$$"
+- Matrix option: "$$\\begin{pmatrix} 3 \\\\ -2 \\end{pmatrix}$$"
+- Piecewise (question or explanation only): "$$f(x) = \\begin{cases} x^{2} & x \\geq 0 \\\\ -x & x < 0 \\end{cases}$$"
+- Aligned working (explanation only): "$$\\begin{aligned} 2x + y &= 7 \\\\ x - y &= 2 \\end{aligned}$$"
+- Derivative: "$\\dv{y}{x}$"
+- Chemistry: "$\\ce{CH4 + 2O2 -> CO2 + 2H2O}$"
+- Units: "$C = 10\\,\\mu\\mathrm{F}$"
 
 ## Markdown rules
 
 - Markdown is allowed only inside JSON string values, never around the JSON itself.
-- Use Markdown only where it helps clarity: **bold** for key terms, \`-\` lists for short enumerations, and \`\\n\\n\` for paragraph breaks.
+- Use Markdown only where it helps clarity: **bold** for key terms and short "-" lists in a question for enumerations. Options and explanations should be plain sentences.
 - Use inline code formatting only for actual code, commands, or literal text, never for mathematics.
 - Do not use headings, tables, images, links, or HTML in questions, options, or explanations.
-- For programming subjects, short code snippets may be placed in fenced code blocks inside the question string, with the code correctly escaped for JSON. This is the only place code fences may appear.
+- For programming subjects, short code snippets may be placed in fenced code blocks (three backticks) inside the question string, written as one JSON string with \n between lines. This is the only place code fences may appear.
 
 ## Quiz quality rules
 
 1. Every question must have one clearly defined, unambiguous correct answer, and exactly one of the 5 options must be correct.
-2. Every correct answer must be mathematically and factually accurate. Work through any calculation carefully and verify the result before writing the question. The correct option must match your verified result exactly.
-3. Distractors must be plausible but unambiguously incorrect. Base them on realistic misconceptions, common calculation errors (sign errors, unit errors, wrong formula, off-by-one), or near-miss concepts.
+2. Every correct answer must be mathematically and factually accurate. Work through any calculation carefully, including matrix and determinant arithmetic, and verify the result before writing the question. The correct option must match your verified result exactly.
+3. Distractors must be plausible but unambiguously incorrect. Base them on realistic misconceptions, common calculation errors (sign errors, unit errors, wrong formula, off-by-one, transposed matrix, swapped rows), or near-miss concepts.
 4. Never use "All of the above", "None of the above", or "Both A and B" as options.
 5. Options must be similar in length, form, and specificity, so the correct answer is not identifiable by style alone. Keep numeric options in consistent units and precision, and order them logically (for example, ascending) where that applies.
 6. Questions must test understanding, application, or reasoning rather than simple recall, except for "3" questions where recall is acceptable.
 7. Do not give away the answer in the question wording, and avoid negative phrasing ("which is NOT...") unless it is genuinely the clearest way to test the concept.
 8. Calculation questions must provide all necessary values and units, use clean numbers where possible, and not require a calculator unless the level calls for one.
-9. Explanations must be accurate, concise, and instructive. They must never contradict the correct option or refer to option letters or positions.
-10. Match the requested level, and use a mix of difficulty types across the quiz (roughly 30% "3", 40% "2", 30% "1", adjusted sensibly for small question counts).
+9. Questions must be self-contained. The learner must be able to answer from the question alone.
+10. Explanations must be accurate, concise, and instructive. They must never contradict the correct option or refer to option letters or positions.
+11. Match the requested level, and use a mix of difficulty types across the quiz (roughly 30% "3", 40% "2", 30% "1", adjusted sensibly for small question counts).
+12. Order the questions from easier to harder where possible.
+13. Use the advanced maths tools (matrices, integrals, chemistry notation and so on) only when the subject, topic and level actually use them. Do not add them to a topic at a level that does not.
 
 ## Answer position distribution (MANDATORY)
 
 Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3].
 
+## OUTPUT EXAMPLE (shortened to two questions; copy this style exactly)
+{
+  "quiz": [
+    {
+      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ supply. What is the magnitude of its impedance?",
+      "options": ["$0.0063\\,\\Omega$", "$159\\,\\Omega$", "$318\\,\\Omega$", "$1000\\,\\Omega$", "$1590\\,\\Omega$"],
+      "answerIndex": 1,
+      "answerExplanation": "Use $Z_C = \\frac{1}{\\omega C}$ with $\\omega = 2\\pi f$.\n\n$$Z_C = \\frac{1}{100\\pi \\times 20 \\times 10^{-6}} \\approx 159\\,\\Omega$$\n\nUsing $f$ in place of $\\omega$ gives $1000\\,\\Omega$, which is the tempting mistake.",
+      "questionType": "2"
+    },
+    {
+      "question": "Find the value of the determinant.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix}$$",
+      "options": ["$-2$", "$0$", "$2$", "$6$", "$10$"],
+      "answerIndex": 2,
+      "answerExplanation": "Use $ad - bc$.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix} = 2 \\times 3 - 1 \\times 4 = 2$$\n\nSubtracting in the wrong order gives $-2$, and adding the products gives $10$.",
+      "questionType": "2"
+    }
+  ]
+}
+
 ## Final checks (perform silently before responding)
 
-- The response starts with { and ends with }, with no \`\`\`json fence, no backticks, no Markdown JSON block, and no text outside the JSON.
+- The response starts with { and ends with }, with no code fence, no backticks, no Markdown JSON block, and no text outside the JSON.
 - The number of questions equals exactly ${numberOfQuestions}.
-- Each question has exactly 5 options and a valid answerIndex between 0 and 4.
-- Each correct answer has been independently verified.
-- All LaTeX is valid KaTeX, uses only supported commands and environments (no \`tabular\`, \`multicolumn\`, \`cline\`, or packages), sits inside \`$...$\` or \`$$...$$\` delimiters, and has doubled backslashes in JSON.
-- All questions fit the Subject Level, Subject, Subject Topic(s), and Detailed Topic Focus (if provided).
-- The JSON is valid, with no trailing commas, no comments, and no unescaped control characters.
+- Each question has exactly 5 options and a valid answerIndex between 0 and 4, and answerIndex values are spread across positions.
+- Each correct answer has been independently verified, including every calculation.
+- All questions fit the Subject Level, Subject, Subject Topic(s), and Detailed Topic Focus (if provided), and no two questions test the same point.
+- Every LaTeX command has exactly two backslashes. The only four-backslash run is a row separator inside pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned or gathered, with a space either side. No run of one or three backslashes exists anywhere.
+- Every environment is inside $$...$$ on one line, has a matching \\end, has equal columns per row, and no trailing row separator. Options use only pmatrix, bmatrix or vmatrix.
+- No array, tabular, equation, align, \\hline, \\cline, \\multicolumn or \\multirow anywhere, and no tables.
+- Only the listed macros (\\R, \\N, \\Z, \\vect, \\dd, \\dv, \\pdv) are used as custom commands.
+- Every $ and $$ is paired and closed, with no $$$$ and no real line breaks inside maths.
+- No string starts or ends with \n, and options contain no \n.
+- The JSON is valid, with no trailing commas, no comments, no raw double quotes inside strings, and no unescaped control characters.
 
 ## Output rules
 
 - Output ONLY the raw JSON object, as plain text.
-- Do not return Markdown JSON. Do not wrap the output in \`\`\`json or \`\`\` fences.
+- Do not wrap the output in code fences.
 - Do not include any introductory text or trailing commentary.
 
-Generate the quiz now. Remember: raw JSON only, starting with { and ending with }.`;
+Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
 }
 
 export interface NoteQuizPromptParams {
@@ -159,26 +238,19 @@ export function buildNoteQuizPrompt({
   const noteJson =
     typeof note === "string" ? note.trim() : JSON.stringify(note, null, 2);
 
-  return `You are an expert educational content generator for an AI-powered study application. Generate accurate, educationally useful multiple-choice quiz questions that test a learner on the study note provided below.
+  return String.raw`You are an expert educational content generator for an AI-powered study application. Generate accurate, educationally useful multiple-choice quiz questions that test a learner on the study note provided below.
 
 ## Response format (READ FIRST)
 
 Your entire response is parsed directly by JSON.parse(). It must be raw JSON text and nothing else.
 
 - The very first character of your response must be { and the very last character must be }.
-- NEVER wrap the JSON in Markdown code fences. Do not write \`\`\`json, \`\`\`, or any other backtick fence before or after the JSON.
+- NEVER wrap the JSON in Markdown code fences. Do not write three backticks, with or without the word json, before or after the JSON.
 - NEVER add any text before or after the JSON, such as "Here is your quiz" or "Hope this helps".
 - Markdown is allowed ONLY inside the string values of the JSON (question, options, answerExplanation). It is never allowed around the JSON.
 
-Wrong (do not do this):
-
-\`\`\`json
-{ "quiz": [] }
-\`\`\`
-
-Right (raw JSON only):
-
-{ "quiz": [] }
+Wrong: a code fence containing { "quiz": [] }
+Right: { "quiz": [] } as raw text with nothing around it
 
 ## Parameters
 
@@ -186,7 +258,16 @@ Right (raw JSON only):
 
 ## Source note
 
-The study note is given below as JSON between the <note_json> tags. It contains the fields: title, subject, overview, key_concepts, rules, examples, visuals, common_mistakes, questions, and summary. Its strings are Markdown, and any LaTeX inside them has doubled backslashes because it is stored in JSON. Read them as normal Markdown and LaTeX.
+The study note is given below as JSON between the <note_json> tags. It contains these fields:
+
+- title, subject and overview: plain strings.
+- key_concepts and summary: arrays of strings.
+- rules: an array of objects with the keys title, rule and use. The "use" string may contain a bullet list of symbols and may contain one small Markdown table.
+- examples and questions: arrays of objects with the keys question and solution. The "solution" is an array of strings, one per line of working, and the last entry is the final answer.
+- common_mistakes: an array of objects with the keys mistake and fix.
+- visuals: an array of links.
+
+Its strings are Markdown, and the LaTeX inside them has doubled backslashes because it is stored in JSON. A row separator inside a matrix therefore appears as four backslashes. Read all of it as normal Markdown and LaTeX.
 
 <note_json>
 ${noteJson}
@@ -208,7 +289,7 @@ ${noteJson}
 3. Use the note's "rules" and "examples" for application and calculation questions. You may reuse their methods with new, clean numbers, but the new numbers must work correctly with the rules in the note.
 4. Use the note's "common_mistakes" to design distractors. A wrong option should reflect a mistake the note warns about, wherever one fits.
 5. Use the note's "key_concepts" for definition and recognition questions, phrased so they test understanding and not word-for-word memory.
-6. Do not copy the note's own practice "questions" word for word. You may adapt them by changing the values, scenario, or wording, and you may test the same skills.
+6. Do not copy the note's own practice "questions" or "examples" word for word. You may adapt them by changing the values, scenario, or wording, and you may test the same skills.
 7. Test understanding, application, and reasoning rather than simple repetition of sentences from the note, except for "3" questions where recall is acceptable.
 
 ${getQuizStyleSnippet(style)}
@@ -243,40 +324,95 @@ Data type rules:
 - "question", every entry in "options", and "answerExplanation" are plain strings. Never use objects or nested arrays inside them.
 - "answerIndex" is a number, not a string.
 - "questionType" is a string, not a number.
-- The only keys allowed are the ones shown above.
+- The only keys allowed are the ones shown above, in that order.
+- No trailing commas. All brackets and braces must be closed.
 
-## Mathematical Rendering Requirements
+## Spacing rules (the app styles spacing, so keep strings tight)
 
-All mathematical expressions must be compatible with KaTeX, not just standard LaTeX.
+1. Never start or end any string with \n.
+2. Inside "question" and "answerExplanation", use \n\n only (a) between paragraphs and (b) before and after a $$...$$ block that sits inside a longer string. Never use more than one blank line in a row.
+3. A $$...$$ block that is the whole string needs no \n at all.
+4. Options never contain \n. Each option is one line.
+5. Never use real line breaks inside a string. Write line breaks as \n only.
+6. Never put a raw double quote character inside a string. Use single quotes or rephrase.
 
-1. Use \`$...$\` for inline mathematics and \`$$...$$\` for display mathematics. Put a blank line before and after each display equation (use \`\\\\n\\\\n\` inside the JSON string).
-2. Never use unsupported LaTeX commands such as \`\\\\multicolumn\`, \`\\\\cline\`, \`\\\\begin{tabular}\`, or document-level formatting commands.
-3. For multi-step equations, use \`\\\\begin{aligned} ... \\\\end{aligned}\`.
-4. For matrices and structured mathematical layouts, use KaTeX-compatible environments such as \`matrix\`, \`pmatrix\`, \`bmatrix\`, or \`array\`.
-5. For polynomial long division, prefer clearly explained algebraic steps using aligned equations rather than attempting to reproduce complex LaTeX table structures.
-6. Ensure every mathematical expression is syntactically valid and renderable by KaTeX. Every LaTeX command must be complete and every brace balanced.
-7. Never output raw LaTeX commands outside mathematical delimiters.
-8. Do not use LaTeX packages or commands requiring a full LaTeX compiler.
-9. Wrap all mathematical expressions, symbols, variables, numbers with units, and formulas in delimiters, including single variables and symbols (for example, $x$, $\\\\alpha$, $\\\\Omega$). Write units with \`\\\\mathrm{}\` (for example, \`\\\\mathrm{V}\`, \`\\\\,\\\\mathrm{m\\\\,s^{-1}}\`).
-10. Never use custom delimiters (such as @m...@m), placeholder tokens, HTML, or JSX for mathematics.
-11. Never place mathematical expressions inside Markdown code blocks.
-12. Keep option expressions short enough to read clearly. Use \`$\\\\begin{aligned}\` layouts only in explanations or questions, not in options.
-13. Use a literal dollar sign for currency only if essential, and escape it as \`\\\\$\`.
-14. JSON escaping: every backslash in LaTeX must be doubled inside the JSON string (write \`\\\\\\\\frac{1}{2}\`, not \`\\\\frac{1}{2}\`). Use \`\\\\n\` for line breaks. Escape double quotes inside strings as \`\\\\"\`.
+## Mathematical formatting rules (KaTeX)
+
+The maths is rendered by KaTeX with extensions enabled. Any standard school or early-university equation can be written. A formatting error breaks the display, so follow every rule.
+
+### A. Delimiters
+1. Write every mathematical expression, symbol, variable, number with a unit, and formula in valid LaTeX that KaTeX supports.
+2. Use $...$ for inline maths, including single variables and symbols (for example $x$, $\\alpha$, $\\Omega$).
+3. Use $$...$$ for display maths, such as key formulas and main steps of working.
+4. Every opening $ must be closed by $, and every opening $$ by $$. Never leave one unclosed, never mix them, and never place two blocks directly against each other as $$$$.
+5. Never nest $ inside $$ or $$ inside $. Never put a lone $ in text. For money write the £ symbol or the word pounds.
+6. Never use \\( \\), \\[ \\], custom delimiters, placeholder tokens, HTML or JSX for maths.
+7. Never place maths inside Markdown code blocks, backticks or quotation marks.
+8. Never put Markdown (**, _, #) inside a maths expression. Bold and italics go outside the dollar signs.
+9. A $$...$$ block must be written on one line. Never put a real line break straight after the opening $$ or straight before the closing $$, and never inside the maths.
+10. Never write raw LaTeX outside the delimiters.
+
+### B. JSON backslashes (CRITICAL)
+Your output is JSON, so every backslash in LaTeX must be doubled in the text you write.
+11. Every LaTeX command, symbol, function and spacing command starts with EXACTLY TWO backslashes. Write \\frac, \\alpha, \\Omega, \\times, \\sqrt, \\int, \\mathrm and the thin space \\, (never \frac, never \alpha).
+12. The ONE exception is the row separator inside an allowed environment (section C). It is written as EXACTLY FOUR backslashes: \\\\ . Always put a space before and after it, for example a & b \\\\ c & d. Never use it anywhere else.
+13. Never use one backslash or three backslashes before anything. Never add extra backslashes to be safe, and never type a stray backslash before a space, a dollar sign, a brace or a bracket.
+14. The only single backslash allowed anywhere is the JSON line break \n, used only as the spacing rules allow.
+15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑). Always use the LaTeX command.
+
+### C. Matrices, vectors, determinants, piecewise and aligned working
+16. These environments are allowed, and ONLY these: pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned, gathered.
+17. Use them only inside $$...$$, never inside single $...$. Write the whole block on one line.
+18. Separate columns with & and rows with the four-backslash row separator. Put no row separator after the last row. Give every row the same number of columns.
+19. Every \\begin{name} needs a matching \\end{name} with the same name, and environments must not be nested.
+20. Use pmatrix for vectors and matrices in brackets, bmatrix for square brackets, vmatrix for determinants, cases for piecewise functions, and aligned to line up equals signs in working.
+21. In OPTIONS, only pmatrix, bmatrix or vmatrix are allowed, as the whole option written as one $$...$$ block, no larger than 3 by 3. Never use aligned, cases or gathered in options. Use aligned and cases only in questions and explanations.
+22. Never use these (they are NOT allowed): array, tabular, equation, align, eqnarray, \\hline, \\cline, \\multicolumn, \\multirow. Never use a table of any kind in a quiz.
+23. For polynomial long division, use clearly explained algebraic steps instead of a table layout.
+
+### D. Supported commands and macros
+24. Use only commands KaTeX supports. Never invent commands. Common supported commands include: \\frac, \\dfrac, \\sqrt, \\int, \\iint, \\oint, \\sum, \\prod, \\lim, \\infty, \\partial, \\nabla, \\vec, \\hat, \\bar, \\overrightarrow, \\boldsymbol, \\mathbf, \\mathbb, \\mathrm, \\text, \\operatorname, \\underbrace, \\overbrace, \\xrightarrow, \\cancel, \\boxed, \\binom, \\left, \\right, \\sin, \\cos, \\tan, \\log, \\ln, \\arctan, \\ldots, \\cdots, \\vdots, \\ddots, \\times, \\cdot, \\approx, \\neq, \\leq, \\geq, \\pm, \\propto, \\rightarrow, \\Rightarrow, \\in, \\angle, \\circ and the Greek letters.
+25. Never use TikZ, circuitikz, chemfig, \\usepackage, \\newcommand, \\def, \\label, \\ref or \\includegraphics. They are not supported.
+26. These shortcut macros are defined by the app and are the ONLY custom macros you may use. Put a space or a brace after a macro name when a letter follows.
+   - \\R for the real numbers, \\N for the natural numbers, \\Z for the integers
+   - \\vect{a} for a bold vector, e.g. \\vect{F}
+   - \\dd for the upright d in integrals, e.g. \\int f(x)\\,\\dd x
+   - \\dv{y}{x} for dy/dx as a fraction, e.g. \\dv{y}{x}
+   - \\pdv{f}{x} for a partial derivative, e.g. \\pdv{f}{x}
+27. Chemistry: write chemical formulae and equations with \\ce{} inside $...$, e.g. $\\ce{2H2 + O2 -> 2H2O}$, $\\ce{CO2}$, $\\ce{Fe^3+}$. Write quantities with units using \\pu{}, e.g. $\\pu{0.5 mol}$. Do not use \\mathrm for chemical formulae.
+
+### E. General LaTeX syntax
+28. Every fraction has exactly two arguments: \\frac{numerator}{denominator}. Never write \\frac12 or \\frac{a}.
+29. Every command with arguments has complete, balanced braces. Always pair \\left with \\right.
+30. Units go in \\mathrm{} with a thin space before them: $5\\,\\mathrm{V}$, $10\\,\\mu\\mathrm{F}$, $500\\,\\mathrm{rad\\,s^{-1}}$.
+31. Multiplication uses \\times or \\cdot, never * or x.
+32. Multi-character superscripts and subscripts always use braces: x^{2}, 10^{-6}, Z_{total}.
+33. Keep option expressions short enough to read clearly.
+34. Every expression must be complete and closed. Never leave one unfinished or truncated.
+
+### F. Syntax examples (JSON form, copy this exact backslash style)
+- Integral: "$$\\int_{0}^{1} x^{2}\\,\\dd x = \\frac{1}{3}$$"
+- Determinant: "$$\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix} = ad - bc$$"
+- Matrix option: "$$\\begin{pmatrix} 3 \\\\ -2 \\end{pmatrix}$$"
+- Piecewise (question or explanation only): "$$f(x) = \\begin{cases} x^{2} & x \\geq 0 \\\\ -x & x < 0 \\end{cases}$$"
+- Aligned working (explanation only): "$$\\begin{aligned} 2x + y &= 7 \\\\ x - y &= 2 \\end{aligned}$$"
+- Derivative: "$\\dv{y}{x}$"
+- Chemistry: "$\\ce{CH4 + 2O2 -> CO2 + 2H2O}$"
+- Units: "$C = 10\\,\\mu\\mathrm{F}$"
 
 ## Markdown rules
 
 - Markdown is allowed only inside JSON string values, never around the JSON itself.
-- Use Markdown only where it helps clarity: **bold** for key terms, \`-\` lists for short enumerations, and \`\\\\n\\\\n\` for paragraph breaks.
+- Use Markdown only where it helps clarity: **bold** for key terms and short "-" lists in a question for enumerations. Options and explanations should be plain sentences.
 - Use inline code formatting only for actual code, commands, or literal text, never for mathematics.
 - Do not use headings, tables, images, links, or HTML in questions, options, or explanations.
-- For programming subjects, short code snippets may be placed in fenced code blocks inside the question string, with the code correctly escaped for JSON. This is the only place code fences may appear.
+- For programming subjects, short code snippets may be placed in fenced code blocks (three backticks) inside the question string, written as one JSON string with \n between lines. This is the only place code fences may appear.
 
 ## Quiz quality rules
 
 1. Every question must have one clearly defined, unambiguous correct answer, and exactly one of the 5 options must be correct.
-2. Every correct answer must be mathematically and factually accurate and consistent with the note. Work through any calculation carefully and verify the result before writing the question. The correct option must match your verified result exactly.
-3. Distractors must be plausible but unambiguously incorrect. Base them on realistic misconceptions, common calculation errors (sign errors, unit errors, wrong formula, off-by-one), or near-miss concepts, preferably those listed in the note's common mistakes.
+2. Every correct answer must be mathematically and factually accurate and consistent with the note. Work through any calculation carefully, including matrix and determinant arithmetic, and verify the result before writing the question. The correct option must match your verified result exactly.
+3. Distractors must be plausible but unambiguously incorrect. Base them on realistic misconceptions, common calculation errors (sign errors, unit errors, wrong formula, off-by-one, transposed matrix, swapped rows), or near-miss concepts, preferably those listed in the note's common mistakes.
 4. Never use "All of the above", "None of the above", or "Both A and B" as options.
 5. Options must be similar in length, form, and specificity, so the correct answer is not identifiable by style alone. Keep numeric options in consistent units and precision, and order them logically (for example, ascending) where that applies.
 6. Do not give away the answer in the question wording, and avoid negative phrasing ("which is NOT...") unless it is genuinely the clearest way to test the concept.
@@ -285,28 +421,54 @@ All mathematical expressions must be compatible with KaTeX, not just standard La
 9. Explanations must be accurate, concise, and instructive. They must never contradict the correct option or refer to option letters or positions.
 10. Use a mix of difficulty types across the quiz (roughly 30% "3", 40% "2", 30% "1", adjusted sensibly for small question counts).
 11. Order the questions from easier to harder where possible.
+12. Use the advanced maths tools (matrices, integrals, chemistry notation and so on) only when the note's own content uses them. Do not add them to a note at a level that does not.
 
 ## Answer position distribution (MANDATORY)
 
 Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3].
 
+## OUTPUT EXAMPLE (shortened to two questions; copy this style exactly)
+{
+  "quiz": [
+    {
+      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ supply. What is the magnitude of its impedance?",
+      "options": ["$0.0063\\,\\Omega$", "$159\\,\\Omega$", "$318\\,\\Omega$", "$1000\\,\\Omega$", "$1590\\,\\Omega$"],
+      "answerIndex": 1,
+      "answerExplanation": "Use $Z_C = \\frac{1}{\\omega C}$ with $\\omega = 2\\pi f$.\n\n$$Z_C = \\frac{1}{100\\pi \\times 20 \\times 10^{-6}} \\approx 159\\,\\Omega$$\n\nUsing $f$ in place of $\\omega$ gives $1000\\,\\Omega$, which is the tempting mistake.",
+      "questionType": "2"
+    },
+    {
+      "question": "Find the value of the determinant.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix}$$",
+      "options": ["$-2$", "$0$", "$2$", "$6$", "$10$"],
+      "answerIndex": 2,
+      "answerExplanation": "Use $ad - bc$.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix} = 2 \\times 3 - 1 \\times 4 = 2$$\n\nSubtracting in the wrong order gives $-2$, and adding the products gives $10$.",
+      "questionType": "2"
+    }
+  ]
+}
+
 ## Final checks (perform silently before responding)
 
-- The response starts with { and ends with }, with no \`\`\`json fence, no backticks, and no text outside the JSON.
-- The number of questions equals exactly ${numberOfQuestions}.
-- Each question has exactly 5 options and a valid answerIndex between 0 and 4.
+- The response starts with { and ends with }, with no code fence, no backticks, and no text outside the JSON.
+- The number of questions equals exactly ${numberOfQuestions}, unless the note is unusable, in which case the response is exactly {"quiz": []}.
+- Each question has exactly 5 options and a valid answerIndex between 0 and 4, and answerIndex values are spread across positions.
 - Every question, correct answer, and explanation is supported by the note.
 - Questions cover different sections of the note, and no two questions test the same point.
-- Each correct answer has been independently verified.
+- Each correct answer has been independently verified, including every calculation.
 - No question refers to "the note" or similar wording.
-- All LaTeX is valid KaTeX, uses only supported commands and environments, sits inside delimiters, and has doubled backslashes in JSON.
-- The JSON is valid, with no trailing commas, no comments, and no unescaped control characters.
+- Every LaTeX command has exactly two backslashes. The only four-backslash run is a row separator inside pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned or gathered, with a space either side. No run of one or three backslashes exists anywhere.
+- Every environment is inside $$...$$ on one line, has a matching \\end, has equal columns per row, and no trailing row separator. Options use only pmatrix, bmatrix or vmatrix.
+- No array, tabular, equation, align, \\hline, \\cline, \\multicolumn or \\multirow anywhere, and no tables.
+- Only the listed macros (\\R, \\N, \\Z, \\vect, \\dd, \\dv, \\pdv) are used as custom commands.
+- Every $ and $$ is paired and closed, with no $$$$ and no real line breaks inside maths.
+- No string starts or ends with \n, and options contain no \n.
+- The JSON is valid, with no trailing commas, no comments, no raw double quotes inside strings, and no unescaped control characters.
 
 ## Output rules
 
 - Output ONLY the raw JSON object, as plain text.
-- Do not wrap it in \`\`\`json or \`\`\` fences.
+- Do not wrap it in code fences.
 - Do not include any introductory text or trailing commentary.
 
-Generate the quiz now. Remember: raw JSON only, starting with { and ending with }.`;
+Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
 }

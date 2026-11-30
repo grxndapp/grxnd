@@ -1,7 +1,9 @@
 'use client'
 
+import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import NoteViewer from "@/components/NoteViewer/NoteViewer"
 import RenderMarkdown from "@/components/RenderMarkdown/RenderMarkdown"
+import { normalizeText } from "@/utils/validate"
 
 
 const testNote = {
@@ -57,17 +59,57 @@ const testNote = {
 }
 
 export default function page() {
-   return (<div className="box full h-full" style={{ overflowY: "scroll" }}>
-      <div className="box full pd-4 pdx-4">
-         <RenderMarkdown
-            // content={testNote.key_concepts[4]}
-            content={`Consider the equation $\\\\frac{(x+3)^2}{16} - \\\\frac{(y-2)^2}{25} = 1$. Which type of conic section does this equation represent?`}
-         />
-      </div>
-      {/* <div className="box full pd-4 pdx-4">
-         <NoteViewer
-            note={testNote}
-         />
-      </div> */}
-   </div>)
+    const matrixTest = String.raw`$$
+\begin{pmatrix}
+1 & 2 \\\
+3 & 4
+\end{pmatrix}
+\begin{pmatrix}
+5 \\\
+6
+\end{pmatrix}
+=
+\begin{pmatrix}
+17 \\\
+39
+\end{pmatrix}
+$$`;
+
+	const matrixText2 = String.raw`$$
+A = \begin{pmatrix}
+1 & 2 & 3 \\
+4 & 5 & 6 \\
+7 & 8 & 9
+\end{pmatrix}
+$$`;
+
+   return (
+		<AppWrapper>
+			<div className="box full h-full" style={{ overflowY: "scroll" }}>
+					<div className="box full pd-4 pdx-4">
+						<RenderMarkdown
+							// content={testNote.key_concepts[4]}
+							content={`Consider the equation $\\frac{(x+3)^2}{16} - \\frac{(y-2)^2}{25} = 1$. Which type of conic section does this equation represent?`}
+						/>
+					</div>
+					{/* <div className="box full pd-4 pdx-4">
+						<NoteViewer
+							note={testNote}
+						/>
+					</div> */}
+			</div>
+
+			<div className="box full pd-2">
+				<RenderMarkdown content={matrixTest} />
+			</div>
+
+			<div className="box full pd-2">
+				<RenderMarkdown content={matrixText2} />
+			</div>
+
+			<div className="box full pd-2">
+				<RenderMarkdown content="\boldsymbol " />
+			</div>
+		</AppWrapper>
+    )
 }

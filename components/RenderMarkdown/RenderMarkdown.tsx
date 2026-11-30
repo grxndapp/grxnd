@@ -2,8 +2,9 @@
 import "katex/dist/katex.min.css";
 import "./RenderMarkdown.css"
 import ReactMarkdown from "react-markdown";
-import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
+import "katex/contrib/mhchem";
 import { visit } from "unist-util-visit"
 import type { Root } from "mdast";
 import { normalizeText } from "@/utils/validate";
@@ -25,6 +26,24 @@ function remarkBetterInlineMath() {
 }
 
 export default function RenderMarkdown ({ content, styles }: { content: string, styles?: React.CSSProperties }) {
+   const katexOptions = {
+      throwOnError: false,
+      strict: "ignore",
+      // displayMode: true,
+      output: "htmlAndMathml", // accessibility
+      macros: {
+         "\\R": "\\mathbb{R}",
+         "\\N": "\\mathbb{N}",
+         "\\Z": "\\mathbb{Z}",
+         "\\vect": "\\boldsymbol{#1}",
+         "\\dd": "\\mathrm{d}",
+         "\\dv": "\\frac{\\mathrm{d}#1}{\\mathrm{d}#2}",
+         "\\pdv": "\\frac{\\partial #1}{\\partial #2}",
+      },
+   };
+
+   // rehypePlugins={[[rehypeKatex, katexOptions]]}
+
    return (
       <div className="math-markdown" style={styles??{}}>
          <ReactMarkdown
@@ -33,10 +52,11 @@ export default function RenderMarkdown ({ content, styles }: { content: string, 
                remarkBetterInlineMath
             ]}
             rehypePlugins={[
-               [rehypeKatex, { throwOnError: false, displayMode: true, strict: "ignore" }],
+               [rehypeKatex, katexOptions],
             ]}
          >
-            {normalizeText(content)}   
+            {content}
+            {/* {normalizeText(content)}    */}
          </ReactMarkdown>
       </div>
    )

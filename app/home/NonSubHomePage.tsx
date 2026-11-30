@@ -1,21 +1,31 @@
 'use client'
 import "@/styles/paywall.css"
+import { useEffect, useState } from "react";
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Check, Crown, UserRoundCog } from 'lucide-react';
 import { BiSolidZap } from "react-icons/bi";
 import { SubjectIconBubble } from "@/styles-extra/styles";
-import { CustomIcon } from "@/components/Icons/Icon";
+import { CustomIcon, CustomRawIcon } from "@/components/Icons/Icon";
 import { useModal } from "@/components/Modal/ModalContext";
 import { formatNumber } from "@/utils/num";
 import Spacing from '@/components/Spacing/Spacing';
 import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
 import userDefaultImage from "@/public/user-def.png"
+import AppWrapper from "@/components/AppWrapper/AppWrapper";
+import { AnimatePresence, motion } from "framer-motion";
+import { CustomIconUrls } from "@/lib/icons";
+import { FillInTheBlankIllustration, NotesIllustration, QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
+import StudyMethodCard from "@/components/StudyMethodCard/StudyMethodCard";
+
+const optInGrxndFreeUsageKey = "grxnd-free-use-opt-in"
 
 export default function NonSubHomePage() {
    const router = useRouter();
    const { data: session } = useSession();
    const { showModal, close } = useModal();
+   const studyMethodIconSize = 40;
+   const [useGrxndFree, setUseGrxndFree] = useState(false);
 
    const offers = [
       "Turn your notes into quizzes in seconds",
@@ -23,98 +33,140 @@ export default function NonSubHomePage() {
       "Unlock a surprise bonus when you subscribe",
    ]
 
-   const SubjectIconBubbleAccent = {
-      ...SubjectIconBubble, background: "var(--accent-color-10)", color: "var(--accent-color)",
-      width: "fit-content"
+   function handleUseGrxndFree() {
+      if (window.localStorage) {
+         // window.localStorage.setItem(optInGrxndFreeUsageKey, "1");
+         setUseGrxndFree(true);
+      }
    }
-   
-   function handleNavbarModal () {
-      showModal({
-         content: (
-            <div className="box full pd-1 pdx-1">
-               <div className="box full pd-15">
-                  <div className="box full pd-1 mb-1">
-                     <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={120} round />
-                  </div>
-                  <div className="text-l full dfb align-center wrap gap-5">Hello, <span className="text-l bold-600 fit" style={{ wordBreak: "break-all" }}>{session?.user?.name}</span></div>
 
-                  <div className="box full dfb column pd-15">
-                     <div className="text-xxs grey-5 full">Your Points</div>
-                     <div 
-                        className="text-xxb full h-full bold-700 mb-1"
-                        style={{
-                           background: "linear-gradient(to bottom, var(--accent-color-70), var(--accent-color))",
-                           backgroundClip: "text", color: "transparent"
-                        }}
-                     >
-                        {formatNumber(0, { useCommas: true })}
-                     </div>
-                  </div>
-                  
-                  <div className="box full pd-1 dfb gap-20 wrap">
-                     <button className="xxs pd-13 full mw-300 tiny-shadow" onClick={() => { router.push("/settings"); close() }}>
-                        <UserRoundCog size={17} /> Account Settings
-                     </button>
-                  </div>
-               </div>
-            </div>
-         )
-      })
+   function handleGrxndUpgrade() {
+      if (window.localStorage) {
+         window.localStorage.removeItem(optInGrxndFreeUsageKey);
+         setUseGrxndFree(false);
+      }
    }
-   
+
+   useEffect(() => {
+      if (window.localStorage) {
+         const rawOptInValue = window.localStorage.getItem(optInGrxndFreeUsageKey);
+         const optedIn = rawOptInValue ? (rawOptInValue == "1") : false;
+         setUseGrxndFree(optedIn);
+      }
+   }, [])
+
    return (
-      <div className='paywall'>
-         <div className="paywall-container">
-            <div className="box full pd-1 dfb align-center">
-               <div className="box full">
-                  <div className="upgrade-pill">
-                     <BiSolidZap size={17} /> UPGRADE
-                  </div>
-               </div>
-               <div className="box fit dfb align-center justify-end" onClick={handleNavbarModal}>
-                  <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={50} round />
-               </div>
-            </div>
-            <div className="text-xxl bold-700 full pd-1 line-height-12">
-               <span className="accent-color">{session?.user?.name}</span>,<br />We've got a deal for you.
-            </div>
-            <div className="text-xxs full text-left pd-05">Join <b>100+ people</b> on <b className="accent-color">Grxnd</b> and study better using AI</div>
-            <Spacing />
-
-            <div className="box full dfb align-center gap-15">
-               <div className="strikethrough-price text-sm bold-600"><span style={{color:"black"}}>£10.99</span></div>
-               <div className="text-s accent-color bold-600">64% discount!</div>
-            </div>
-            <div className="box full pd-05">
-               <div className="text-xxb full bold-700 line-height-10">£3.99</div>
-               <div className="text-xxs grey-5 line-height-10">per month</div>
-            </div>
-            <Spacing />
-
-            <div className="paywall-card">
-               {offers.map((offer, index) => (
-                  <div key={index} className="box full dfb align-center gap-10">
-                     <div className="box full dfb align-center gap-15">
-                        <div style={SubjectIconBubbleAccent}>
-                           <Check size={15} />
+      <AppWrapper>
+         <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+               key={useGrxndFree ? "opted-in" : "not-opted"}
+               initial={{ opacity: 0, y: 10 }}
+               animate={{ opacity: 1, y: 0 }}
+               exit={{ opacity: 0, y: -10 }}
+               transition={{ duration: 0.4, ease: [.08,.37,.4,.89] }}
+            >
+               {useGrxndFree ? (<>
+                  <div className="box full h-full mw-1200">
+                     <div className="box full">
+                        <div className="box full mb-1 dfb align-center justify-center">
+                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={100} />
                         </div>
-                        <div className="text-xxxs bold-600 full line-height-13 pd-1">{offer}</div>
+                        <div className="text-l full dfb wrap gap-5 align-center justify-center">
+                           Hello, 
+                           <span className="text-l bold-700 fit accent-color-gradient-dark-text">{session?.user?.name}</span>
+                        </div>
                      </div>
+                     <Spacing />
+
+                     <div className="box full pd-15 dfb justify-center wrap gap-10">
+                        <StudyMethodCard
+                           icon={<FillInTheBlankIllustration size={studyMethodIconSize} />}
+                           onClick={() => router.push(`/grxnd-tutor`)}
+                           title="Grxnd Tutor"
+                           description="Take a photo and it solves any problem with step by step solutions"
+                        />
+                        <StudyMethodCard
+                           icon={<NotesIllustration size={studyMethodIconSize} />}
+                           onClick={() => router.push(`/essay-grader`)}
+                           title="Essay Grader"
+                           description="Helps you grade your essays before submitting"
+                        />
+                        <StudyMethodCard
+                           icon={<QuizIllustration size={studyMethodIconSize} />}
+                           onClick={() => router.push(`/exam-ready-score`)}
+                           title="Exam Ready Score"
+                           description="Check to see how ready you are for your exam"
+                        />
+                        <StudyMethodCard
+                           icon={<NotesIllustration size={studyMethodIconSize} />}
+                           onClick={() => router.push(`/lab-grader`)}
+                           title="Lab Grader"
+                           description="Helps you grade any type of lab report"
+                        />
+                     </div>
+
+                     <div className="box full pd-1 dfb align-center justify-center">
+                        <button className="xxs pd-14 pdx-3 fit radius-20 accent-color-50 tiny-shadow" onClick={handleGrxndUpgrade}>
+                           <CustomIcon size={20} url={"/logo.png"} /> Upgrade to Pro
+                        </button>
+                     </div>
+                     <Spacing size={4} />
                   </div>
-               ))}
-            </div>
-            <Spacing />
+               </>) : (<>
+                  <div className="paywall-container">
+                     <div className="box full">
+                        <div className="upgrade-pill"><BiSolidZap size={17} /> UPGRADE</div>
+                     </div>
+                     <div className="text-xxl bold-700 full pd-1 line-height-12">
+                        <span className="accent-color">{session?.user?.name}</span>,<br />We've got a deal for you.
+                     </div>
+                     {/* <div className="text-xxs full text-left pd-05">Join <b>100+ people</b> on <b className="accent-color">Grxnd</b> and study better using AI</div> */}
+                     <Spacing />
 
-            <div className="box full pd-1 dfb column gap-10">
-               <div className="text-xxxs grey-5 line-height-10 full text-center">The price stays £3.99/month, if you unlock now!</div>
-               <SubscribeButton>
-                  <Crown size={17} /> Unlock Grxnd Pro !
-               </SubscribeButton>
-            </div>
+                     <div className="box full dfb align-center gap-15">
+                        <div className="strikethrough-price text-sm bold-600"><span style={{color:"black"}}>£10.99</span></div>
+                        <div className="text-s accent-color bold-600">64% discount!</div>
+                     </div>
+                     <div className="box full pd-05">
+                        <div className="text-xxb full bold-700 line-height-10">£3.99</div>
+                        <div className="text-xxs grey-5 line-height-10">per month</div>
+                     </div>
+                     <Spacing />
 
-            <Spacing size={7} />
+                     {/* <div className="paywall-card">
+                        {offers.map((offer, index) => (
+                           <div key={index} className="box full dfb align-center gap-10">
+                              <div className="box full dfb align-center gap-15">
+                                 <div style={SubjectIconBubbleAccent}>
+                                    <Check size={15} />
+                                 </div>
+                                 <div className="text-xxxs bold-600 full line-height-13 pd-1">{offer}</div>
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                     <Spacing /> */}
 
-         </div>
-      </div>
+                     <div className="box full pd-1 dfb column gap-10 mw-500 align-center">
+                        {/* <div className="text-xxxs grey-5 line-height-10 full text-center">The price stays £3.99/month, if you unlock now!</div> */}
+                        <SubscribeButton>
+                           <div className="box full dfb column align-center">
+                              <span className="text-xs full bold-600 dfb justify-center align-center gap-5"><Crown size={17} /> Unlock Grxnd Pro !</span>
+                              <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Discounted</div>
+                           </div>
+                        </SubscribeButton>
+                        <button className="xxs pd-15 full radius-20 accent-color-50" onClick={handleUseGrxndFree}>
+                           <div className="box full dfb column align-center">
+                              <span className="text-xs full bold-600 dfb justify-center align-center gap-5"><Crown size={17} /> Use Grxnd Free !</span>
+                              <div className="text-t full bold-500" style={{ opacity: 0.8 }}>No Fun Studying</div>
+                           </div>
+                        </button>
+                     </div>
+                     <Spacing size={7} />
+                  </div>
+               </>)}
+            </motion.div>
+         </AnimatePresence>
+      </AppWrapper>
    )
 }

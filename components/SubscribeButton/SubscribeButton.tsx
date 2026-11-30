@@ -28,7 +28,7 @@ export default function SubscribeButton ({ children }: { children?: ReactNode })
    return (
       <div className='box full dfb column gap-5 align-center'>
          <button
-            className="xxs pd-15 full accent-hover"
+            className="xxs pd-15 full accent-hover radius-20"
             onClick={handleSubscribe}
             disabled={loading}
          >

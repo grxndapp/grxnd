@@ -32,7 +32,7 @@ export async function dalRequireSubscriber() {
    const user = await getCurrentUser();
    if (user == null && session?.user) redirect("/logout");
    if (user == null) redirect("/sign-in");
-   if (!user.is_subscribed) redirect("/pricing");
+   if (!user.is_subscribed) redirect("/home"); // changed from "/pricing"
 }
 
 export async function dalRequireAdmin() {
@@ -69,7 +69,7 @@ export async function dalRequireSubscribedAuth<T, E extends DalError>(
    const user = await getCurrentUser();
 
    if (user == null) return createErrorReturn({ type: "no-user" });
-   if (!user.is_subscribed) redirect("/pricing");
+   if (!user.is_subscribed) redirect("/home"); // changed from "/pricing"
 
    return await operation(user);
 }

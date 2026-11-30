@@ -1,4 +1,4 @@
-import { dalDbOperation, dalRequireSubscribedAuth, dalRequireSubscriber } from '@/dal/helpers'
+import { dalDbOperation, dalRequireAuthRedirect, dalRequireAuth } from '@/dal/helpers'
 import { db } from '@/db';
 import { quizzesTable } from '@/db/schemas';
 import { eq } from 'drizzle-orm';
@@ -7,9 +7,9 @@ import LoadingPage from './loading';
 import ExamReadyScorePage from './ExamReadyScorePage';
 
 export default async function page() {
-   await dalRequireSubscriber();
+   await dalRequireAuthRedirect();
 
-   const dataReq = await dalRequireSubscribedAuth(user => 
+   const dataReq = await dalRequireAuth(user => 
       dalDbOperation(async () => {
          const quizzes = await db
             .select()

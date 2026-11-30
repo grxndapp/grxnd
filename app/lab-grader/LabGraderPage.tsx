@@ -28,7 +28,7 @@ export default function LabGraderPage () {
    const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
    const [documentFile, setDocumentFile] = useState<File | null>(null);
 
-   const [labReportTopic, setLabReportTopic] = useState("");
+   const [labReportQuestion, setLabReportQuestion] = useState("");
    const [labGradeReport, setLabGradeReport] = useState<LabGradeReport | null>(null);
 
    function handleGradeNewReport () {
@@ -36,7 +36,7 @@ export default function LabGraderPage () {
       setInputFileValue('');
       setFileInfo(null);
       setDocumentFile(null);
-      setLabReportTopic('');
+      setLabReportQuestion('');
       setLabGradeReport(null);
    }
 
@@ -85,13 +85,13 @@ export default function LabGraderPage () {
          callback();
          return;
       }
-      if (labReportTopic.trim() == "") {
-         toast.error("Please enter an essay")
+      if (labReportQuestion.trim() == "") {
+         toast.error("Please enter a lab report question")
          callback();
          return;
       }
       if (!documentFile) {
-         toast.error("Please choose a file")
+         toast.error("Please choose your lab report file")
          callback()
          return;
       }
@@ -116,7 +116,7 @@ export default function LabGraderPage () {
 				return;
 			}
 			const data = await generateUsingAi({
-				prompt: gradeLabReportPrompt({ topic: labReportTopic }),
+				prompt: gradeLabReportPrompt({ question: labReportQuestion }),
 				responseFormat: ResponseFormats.LabGrader,
 				file: uploadedFile
 			})
@@ -173,14 +173,14 @@ export default function LabGraderPage () {
          
             {(labGradeReport == null) && (<>
                <div className="text-xxl bold-800 full accent-color-gradient-dark-text">Lab Grader</div>
-               <div className="text-xs mb-1">Enter what your lab report is about and attach the lab report document as pdf</div>
+               <div className="text-xs mb-1">Enter your lab question is about and attach the lab report document as pdf</div>
                <div className="box full h-fit mt-1">
                   <div className="box full pd-1">
                      <textarea 
                         className="xs pd-2 pdx-2 full h-15 radius-20"
-                        placeholder="Enter Lab Report Topic"
-                        onChange={(e) => setLabReportTopic(e.target.value)}
-                        value={labReportTopic}
+                        placeholder="Enter Lab Report Question"
+                        onChange={(e) => setLabReportQuestion(e.target.value)}
+                        value={labReportQuestion}
                      />
                   </div>
 

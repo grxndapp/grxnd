@@ -1,7 +1,7 @@
 'use client'
 import "./Sidebar.css"
 import { ReactNode, useEffect, useState } from "react";
-import { House, Backpack, Home, Download, BookOpenCheck, MessagesCircle, BookCheck, FlaskConical } from "lucide-react";
+import { House, Backpack, Home, Download, BookOpenCheck, MessagesCircle, BookCheck, FlaskConical, Calculator } from "lucide-react";
 import { GrxndLogo } from "../Icons/Icon";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -18,6 +18,11 @@ export const routes = [
       icon: <Backpack size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,
       label: "Backpack",
       href: '/backpack'
+   },
+   {
+      icon: <Calculator size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,
+      label: "Grxnd Tutor",
+      href: '/grxnd-tutor'
    },
    {
       icon: <BookOpenCheck size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,

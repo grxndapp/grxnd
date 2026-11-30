@@ -1,6 +1,6 @@
 import "@/styles/landing.css"
 import { CSSProperties } from "react";
-import { BookOpenCheck, ListChecks, Notebook, ReceiptPoundSterling, Trophy, Zap } from "lucide-react";
+import { BookOpenCheck, Calculator, FlaskConical, ListChecks, Notebook, NotebookPen, ReceiptPoundSterling, Trophy, Undo, Zap } from "lucide-react";
 import { dalCheckUserSubscription } from "@/dal/helpers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
@@ -36,9 +36,39 @@ export default async function PricingPage () {
             <div className="text-s full text-center pd-1 mb-1 pdx-2">Flexible pricing plan so you can enjoy the Grxnd app experience</div>
             <div className="box pd-2 pdx-2 full dfb align-center justify-center gap-30 wrap">
                <Card styles={pricingCardStyles}>
+                  <div className="text-s bold-500 full">Free</div>
+                  <div className="text-xxxl bold-800 full">£0.00</div>
+                  <div className="text-xxxs grey-5 full mb-15">forever</div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <FlaskConical size={16} color="#1121ff" /> Lab Grader
+                  </div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <NotebookPen size={16} color="#1121ff" /> Essay Grader
+                  </div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <Calculator size={16} color="#1121ff" /> Math Tutor
+                  </div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <BookOpenCheck size={16} color="#1121ff" /> Exam Ready Score
+                  </div>
+                  <br />
+                  {session?.user ? (
+                     <Link href='/home'>
+                        <button className="xxs pd-15 full accent-hover radius-20">Grxnd Now !</button>
+                     </Link>
+                  ) : (
+                     <Link href='/sign-in?redirect=pricing'>
+                        <button className="xxs pd-15 full"><CustomIcon url={UserDefaultImage.src} size={20} round /> Sign In</button>
+                     </Link>
+                  )}
+               </Card>
+               <Card styles={pricingCardStyles}>
                   <div className="text-s bold-500 full">Standard</div>
                   <div className="text-xxxl bold-800 full">£3.99</div>
                   <div className="text-xxxs grey-5 full mb-15">per month</div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <Undo size={16} color="#1121ff" /> Everything in Free
+                  </div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Notebook size={16} color="#1121ff" /> AI Notes Generator
                   </div>

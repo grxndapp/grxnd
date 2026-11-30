@@ -2,7 +2,7 @@
 import "./AppWrapper.css"
 import "@/styles/app.css"
 import { ReactNode, RefObject, useEffect, useState } from 'react'
-import { Backpack, ChevronRight, House, Menu, UserRoundCog } from 'lucide-react'
+import { ChevronRight, House, Menu, UserRoundCog } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { CustomIcon } from '../Icons/Icon'
@@ -103,8 +103,8 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
                               <div className="hamburger-menu-btn" onClick={() => router.push("/home")}>
                                  <House size={23} />
                               </div>
-                              <div className="hamburger-menu-btn" onClick={() => router.push("/backpack")}>
-                                 <Backpack size={23} />
+                              <div className="hamburger-menu-btn" onClick={handleMenuModal}>
+                                 <Menu size={23} />
                               </div>
                            </div>
                         </>) : (
@@ -121,11 +121,6 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
                      {children}
                   </div>
                </div>
-               {mobilePagesBackPackAllow.some(p => pathname.startsWith(p)) && (
-                  <div className="mobile-backpack-accessible-btn" onClick={handleMenuModal}>
-                     <Menu size={23} />
-                  </div>
-               )}
             </div>
          </div>
       </div>

@@ -134,7 +134,7 @@ export default function CameraPreview ({ onSetPhoto }: { onSetPhoto: (img: Image
             <video
                ref={videoRef} autoPlay muted playsInline
                aria-label="Live camera preview"
-               // style={{ display: photo ? "none" : "block" }}
+               style={{ display: photo ? "none" : "block" }}
                onPlaying={() => {
                   setStatus("");
                   setCameraReady(true);

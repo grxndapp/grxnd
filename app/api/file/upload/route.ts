@@ -5,6 +5,9 @@ import { authOptions } from "@/lib/authOptions"; // Adjust path
 
 const allowedContentTypes = [
    "application/pdf",
+   "image/png",
+   "image/jpg",
+   "image/jpeg",
    "text/plain",
    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
    "application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -14,6 +17,16 @@ export async function POST(request: Request) {
   try {
       const body = await request.json() as HandleUploadPresignedBody;
       console.log("Upload event type:", body?.type);
+
+      const access = new URL(request.url).searchParams.get("access") ?? "private";
+      if (access !== "private" && access !== "public") throw new Error("Invalid upload access");
+
+      const storeToken = access === "public"
+         ? process.env.PUBLIC_BLOB_READ_WRITE_TOKEN
+         : process.env.BLOB_READ_WRITE_TOKEN;
+
+      if (!storeToken) throw new Error(`Missing ${access} Blob store credential`);
+
       const result = await handleUploadPresigned({
          request, body,
          getSignedToken: async (pathname) => {
@@ -24,6 +37,7 @@ export async function POST(request: Request) {
             if (!pathname.startsWith(`grxnd-uploads/${userId}/`)) throw new Error("Invalid upload path");
 
             const token = await issueSignedToken({
+               token: storeToken,
                pathname,
                operations: ["put"],
                allowedContentTypes: allowedContentTypes,

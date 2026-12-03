@@ -243,14 +243,14 @@ export default function SignInForm() {
                            </div>
                         </div>
                         <div className="box full mb-1">
-                           <AwaitButton className='xs full pd-12 tiny-shadow accent-hover' onClick={continueWithEmailBtn}>
+                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={continueWithEmailBtn}>
                               Continue with Email <ArrowRight size={17} />
                            </AwaitButton>
                         </div>
                      </div>
                      <div className="form">
                         <div className="form-content">
-                           <button className='xs full pd-12 outline-black tiny-shadow' onClick={handleGoogleSignup}>
+                           <button className='xs full pd-14 radius-15 outline-black tiny-shadow' onClick={handleGoogleSignup}>
                               <GoogleIcon size={17} /> Continue with Google
                            </button>
                         </div>
@@ -286,7 +286,7 @@ export default function SignInForm() {
                               <input type="text" className="xxs pd-12 pdx-2 full" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
                            </div>
                            <div className="box full mb-05">
-                              <AwaitButton className='xxs full pd-12 tiny-shadow' onClick={handleSendForgotPasswordEmail}>
+                              <AwaitButton className='xxs full pd-14 radius-15 accent-hover tiny-shadow' onClick={handleSendForgotPasswordEmail}>
                                  Send Reset Link <ArrowRight size={17} />
                               </AwaitButton>
                            </div>
@@ -323,7 +323,7 @@ export default function SignInForm() {
                            <input type="password" className="xs pd-14 pdx-2 full" placeholder="Password (again)" value={password2} onChange={(e) => setPassword2(e.target.value)} />
                         </div>
                         <div className="box full mb-05">
-                           <AwaitButton className='xs full pd-15 tiny-shadow accent-hover' onClick={createAccountBtn}>
+                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={createAccountBtn}>
                               Create Account <ArrowRight size={17} />
                            </AwaitButton>
                         </div>
@@ -353,7 +353,7 @@ export default function SignInForm() {
                            </div>
                         </div>
                         <div className="box full mb-05">
-                           <AwaitButton className='xs full pd-14 tiny-shadow accent-hover' onClick={signInBtn}>
+                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={signInBtn}>
                               Login <ArrowRight size={17} />
                            </AwaitButton>
                         </div>

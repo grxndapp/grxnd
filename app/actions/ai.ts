@@ -13,6 +13,7 @@ type GenerateUsingAiParams = {
       pathname: string;
       name: string;
    };
+   imageUrl?: string;
    responseFormat?: object;
 }
 
@@ -129,7 +130,7 @@ Before sending, verify ALL of these:
 (12) there is no \\begin, \\end, \\hline, \\cline or \\multicolumn anywhere in the response.
 If any check fails, fix it before responding.`;
 
-export async function generateUsingAi ({ prompt, file, responseFormat }: GenerateUsingAiParams) {
+export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat }: GenerateUsingAiParams) {
    try {
       // Use your existing server-side session helper
       const user = await getCurrentUser();
@@ -191,7 +192,12 @@ export async function generateUsingAi ({ prompt, file, responseFormat }: Generat
             { type: "text", text: prompt },
             { type: "file", file: { filename: file.name, file_data: fileData } }
          ]
-         : prompt;
+         : (imageUrl
+            ? [
+               { type: "text", text: prompt },
+               { type: "image_url", image_url: { url: imageUrl } }
+            ]
+            : prompt);
 
 
       const openRouterResponse = await fetch(OpenRouterApiUrl, {

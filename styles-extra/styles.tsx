@@ -138,3 +138,13 @@ export const EyebrowIconContainerStyles: React.CSSProperties = {
    borderRadius: "10px", background: "var(--accent-color-70)", display: "flex",
    alignItems: "center", justifyContent: "center", color: "white"
 }
+
+export const Image200SquareStyles: React.CSSProperties = {
+   width: "200px", height: "200px", aspectRatio: "1", overflow: "hidden", borderRadius: "25px",
+   display: "flex", alignItems: "center", justifyContent: "center"
+}
+
+export const Image200SquareImgStyles: React.CSSProperties = {
+   width: "100%", height: "100%", objectFit: "cover",
+   objectPosition: "center", aspectRatio: "1"
+}

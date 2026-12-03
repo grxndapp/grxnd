@@ -368,5 +368,31 @@ export const ResponseFormats = {
             additionalProperties: false
          }
       }
+   },
+   GrxndTutor: {
+      type: "json_schema",
+      json_schema: {
+         name: "image_solution",
+         strict: true,
+         schema: {
+            type: "object",
+            properties: {
+               question: {
+                  type: "string",
+                  minLength: 1
+               },
+               answer: {
+                  type: "array",
+                  minItems: 1,
+                  items: {
+                     type: "string",
+                     minLength: 1
+                  }
+               }
+            },
+            required: ["question", "answer"],
+            additionalProperties: false
+         }
+      }
    }
 }

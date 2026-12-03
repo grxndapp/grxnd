@@ -83,3 +83,12 @@ export const forgotPasswordTable = pgTable("forgot_password", {
    forgottenPasswordCode: uuid("code").defaultRandom().notNull(),
    createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const grxndTutorUsageTable = pgTable("grxnd_tutor_usage", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   userid: text("userid").notNull(),
+   imageUrl: text("image_url").notNull(),
+   tutorUsageId: text("tutor_usage_id").notNull(),
+   lastTutorResponse: text("last_tutor_response").notNull(),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+});

@@ -7,6 +7,7 @@ import { useSplashScreen } from "./SplashScreenContext"
 import {
    AdministrationLoader, BiologyLoader, ChemistryLoader,
    ComputerScienceLoader, EnglishLoader, FillInTheBlankLoader, FlashcardMakingLoader, 
+   GrxndTutorLoader, 
    LyricGimmickLoader, 
    MathLoader, NoteMakingLoader, PhysicsLoader, QuizLoader, SixtySevenLoader
 } from '@/components/SubjectLoaders/SubjectLoaders'
@@ -46,6 +47,7 @@ export default function SplashScreen ({ title, description, style, actions, back
       "67": <SixtySevenLoader size={iconsSize} />,
       "lyrics": <LyricGimmickLoader size={iconsSize} />,
       "error": <CustomRawIcon url={ErrorIcon.src} size={200} />,
+      "grxnd-tutor": <GrxndTutorLoader size={iconsSize} />
    }
 
    return (<div className="splash-screen-container">

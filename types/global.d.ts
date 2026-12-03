@@ -105,3 +105,17 @@ type Feedback = {
 
 type StudentType = "high-school" | "uni";
 type ReferralChannel = "tiktok" | "instagram" | "google" | "chatgpt" | "friends" | "other"
+
+type TutorResponse = {
+   question: string;
+   answer: string[];
+}
+
+type TutorUsage = {
+   id: string;
+   userid: string;
+   imageUrl: string;
+   tutorUsageId: string;
+   lastTutorResponse: string;
+   createdAt: Date;
+}

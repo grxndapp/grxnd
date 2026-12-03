@@ -110,6 +110,10 @@ $$`;
 			<div className="box full pd-2">
 				<RenderMarkdown content="\boldsymbol " />
 			</div>
+
+            <div className="box full pd-2">
+                <RenderMarkdown content={String.raw`$\ce{H2NCH2COOH}$`} />
+            </div>
 		</AppWrapper>
     )
 }

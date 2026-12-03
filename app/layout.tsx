@@ -8,6 +8,7 @@ import SessionWrapper from "@/components/SessionWrapper/SessionWrapper";
 import FontWrapper from "@/components/FontWrapper/FontWrapper";
 import { SplashScreenProvider } from "@/components/SplashScreen/SplashScreenContext";
 import { UserProvider } from "@/hooks/useUser";
+import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
   title: {
@@ -108,6 +109,7 @@ export default function RootLayout({
                   {children}
                 </FontWrapper>
               </SplashScreenProvider>
+              <Analytics />
             </body>
           </html>
         </UserProvider>

@@ -1952,3 +1952,419 @@ export function WavingCharacterLoader({
     </Frame>
   );
 }
+
+const grxndTutorStyles = `
+  .grxnd-subject-loader .gt-character {
+    transform-origin: 80px 126px;
+  }
+
+  .grxnd-subject-loader .gt-star-arm {
+    transform-origin: 110px 86px;
+  }
+
+  .grxnd-subject-loader .gt-star {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .grxnd-subject-loader .gt-scan {
+    opacity: .65;
+  }
+
+  .grxnd-subject-loader .gt-sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .grxnd-subject-loader .gt-character {
+      animation: gt-bob 3.6s ease-in-out infinite;
+    }
+
+    .grxnd-subject-loader .gt-star-arm {
+      animation: gt-lift 3.6s ease-in-out infinite;
+    }
+
+    .grxnd-subject-loader .gt-star {
+      animation: gt-star-pulse 3.6s ease-in-out infinite;
+    }
+
+    .grxnd-subject-loader .gt-scan {
+      animation: gt-scan-photo 3.6s ease-in-out infinite;
+    }
+
+    .grxnd-subject-loader .gt-sparkle {
+      animation: gt-sparkle 3.6s ease-in-out infinite;
+    }
+
+    .grxnd-subject-loader .gt-sparkle-two {
+      animation-delay: -1.8s;
+    }
+  }
+
+  @keyframes gt-bob {
+    0%, 100% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    50% {
+      transform: translateY(-5px) rotate(2deg);
+    }
+  }
+
+  @keyframes gt-lift {
+    0%, 100% { transform: rotate(5deg); }
+    50% { transform: rotate(-8deg); }
+  }
+
+  @keyframes gt-star-pulse {
+    0%, 100% { transform: scale(.95); }
+    50% { transform: scale(1.06); }
+  }
+
+  @keyframes gt-scan-photo {
+    0%, 100% {
+      transform: translateY(0);
+      opacity: .35;
+    }
+    50% {
+      transform: translateY(23px);
+      opacity: .9;
+    }
+  }
+
+  @keyframes gt-sparkle {
+    0%, 100% {
+      transform: scale(.65);
+      opacity: .35;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 1;
+    }
+  }
+`;
+
+export function GrxndTutorLoader(props: SubjectLoaderProps) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+
+  const coverId = `gt-cover-${id}`;
+  const blueId = `gt-blue-${id}`;
+  const starId = `gt-star-${id}`;
+
+  return (
+    <Frame {...props}>
+      <style>{grxndTutorStyles}</style>
+
+      <defs>
+        <linearGradient
+          id={coverId}
+          x1="53" y1="41"
+          x2="112" y2="119"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#F3FAFF" />
+          <stop offset="1" stopColor="#C5E3FC" />
+        </linearGradient>
+
+        <linearGradient
+          id={blueId}
+          x1="0" y1="0"
+          x2="1" y2="1"
+        >
+          <stop stopColor="#A5DAFF" />
+          <stop offset=".5" stopColor="#72B8F7" />
+          <stop offset="1" stopColor="#4389E5" />
+        </linearGradient>
+
+        <linearGradient
+          id={starId}
+          x1="0" y1="0"
+          x2=".7" y2="1"
+        >
+          <stop stopColor="#E2F5FF" />
+          <stop offset=".45" stopColor="#A5D9FC" />
+          <stop offset="1" stopColor="#5BA5EF" />
+        </linearGradient>
+      </defs>
+
+      <Shadow width={32} />
+
+      {/* Floating blue sparkles */}
+      <g fill={`url(#${starId})`}>
+        <path
+          className="gt-sparkle"
+          d="
+            M37 20
+            Q39 29 47 31
+            Q39 33 37 42
+            Q35 33 27 31
+            Q35 29 37 20Z
+          "
+        />
+        <path
+          className="gt-sparkle gt-sparkle-two"
+          d="
+            M135 105
+            Q137 112 144 114
+            Q137 116 135 123
+            Q133 116 126 114
+            Q133 112 135 105Z
+          "
+        />
+      </g>
+
+      <g className="gt-character">
+        {/* Left arm holding the problem photo */}
+        <path
+          d="M49 91Q27 97 23 77"
+          stroke={`url(#${blueId})`}
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
+
+        {/* Right arm and star move together */}
+        <g className="gt-star-arm">
+          <path
+            d="M108 87Q129 82 132 59"
+            stroke={`url(#${blueId})`}
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+
+          <g className="gt-star">
+            <path
+              d="
+                M130 22
+                Q133 17 136 23
+                L140 32
+                L150 35
+                Q155 37 151 41
+                L143 48
+                L144 58
+                Q145 64 140 61
+                L131 56
+                L122 61
+                Q117 64 118 58
+                L119 48
+                L112 41
+                Q107 37 113 35
+                L124 33Z
+              "
+              fill={`url(#${starId})`}
+              stroke="#7CB8EE"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+
+            <path
+              d="M118 38L127 36L132 26"
+              stroke="white"
+              strokeOpacity=".7"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Rounded hand gripping the star */}
+          <circle
+            cx="132" cy="60" r="8"
+            fill={`url(#${blueId})`}
+          />
+          <path
+            d="M128 55Q132 52 136 56"
+            stroke="#D4EEFF"
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity=".7"
+          />
+        </g>
+
+        {/* Back cover */}
+        <rect
+          x="43" y="43"
+          width="76" height="88"
+          rx="15"
+          fill="#4D94E9"
+        />
+
+        {/* Page block along the bottom */}
+        <rect
+          x="49" y="109"
+          width="65" height="16"
+          rx="7"
+          fill="#E7F2FD"
+        />
+        <path
+          d="M54 115H109M54 120H106"
+          stroke="#C5DAEF"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+
+        {/* Front cover */}
+        <rect
+          x="45" y="37"
+          width="71" height="79"
+          rx="13"
+          fill={`url(#${coverId})`}
+          stroke="#AFD4F6"
+          strokeWidth="1.2"
+        />
+
+        {/* Blue spine */}
+        <path
+          d="
+            M52 37
+            H57
+            V115
+            H53
+            Q44 115 44 123
+            Q36 118 36 107
+            V52
+            Q36 39 52 37Z
+          "
+          fill={`url(#${blueId})`}
+        />
+
+        {/* Spine binding bands */}
+        <path
+          d="M38 60Q45 54 55 55"
+          stroke="#BAE4FF"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38 97Q45 91 55 92"
+          stroke="#BAE4FF"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+
+        {/* Bookmark */}
+        <path
+          d="M71 116H85V137L78 133L71 137Z"
+          fill="#74B7F4"
+          stroke="#5799E0"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+
+        {/* Cover highlight */}
+        <path
+          d="M63 45H99Q107 45 108 52"
+          stroke="white"
+          strokeOpacity=".8"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+
+        {/* Happy curved eyes, matching the reference */}
+        <path
+          d="M64 73Q69 63 76 71M91 71Q97 61 103 70"
+          stroke="#285A9A"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
+
+        {/* Blue cheeks */}
+        <ellipse
+          cx="65" cy="83"
+          rx="6.5" ry="4.5"
+          fill="#9DCDF4"
+          opacity=".8"
+        />
+        <ellipse
+          cx="103" cy="81"
+          rx="6.5" ry="4.5"
+          fill="#9DCDF4"
+          opacity=".8"
+        />
+
+        {/* Open smile */}
+        <path
+          d="
+            M75 80
+            Q85 83 96 78
+            Q97 96 86 97
+            Q77 96 75 80Z
+          "
+          fill="#285A9A"
+        />
+        <path
+          d="M80 93Q87 86 94 91Q88 101 80 93Z"
+          fill="#7ABCF6"
+        />
+
+        {/* Problem photo */}
+        <g transform="rotate(-9 24 65)">
+          <rect
+            x="9" y="46"
+            width="34" height="40"
+            rx="7"
+            fill="#80B6E6"
+          />
+          <rect
+            x="7" y="43"
+            width="34" height="40"
+            rx="7"
+            fill="#F5FAFF"
+            stroke="#BBD9F2"
+            strokeWidth="1.2"
+          />
+
+          <rect
+            x="11" y="47"
+            width="26" height="29"
+            rx="4"
+            fill="#E6F2FC"
+          />
+
+          {/* A little handwritten problem */}
+          <g
+            stroke="#7698BC"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 53L20 58M20 53L15 58" />
+            <path d="M25 54H32M25 58H32" />
+            <path d="M15 66H29M15 70H24" />
+          </g>
+
+          {/* Scanning beam stays within the photo */}
+          <g className="gt-scan">
+            <rect
+              x="12" y="48"
+              width="24" height="4"
+              rx="2"
+              fill="#85C9F6"
+              opacity=".35"
+            />
+            <path
+              d="M12 50H36"
+              stroke="#4DA5E9"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          </g>
+
+          <circle cx="24" cy="79" r="1.5" fill="#B2CDE6" />
+        </g>
+
+        {/* Hand in front of the photo */}
+        <ellipse
+          cx="22" cy="82"
+          rx="7" ry="6"
+          fill={`url(#${blueId})`}
+        />
+        <path
+          d="M18 80Q21 77 25 79"
+          stroke="#CDEBFF"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </g>
+    </Frame>
+  );
+}

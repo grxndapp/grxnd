@@ -1,5 +1,6 @@
 'use client'
 import { Crown } from "lucide-react";
+import { FaCheckCircle } from "react-icons/fa";
 import { CustomIcon } from "../Icons/Icon";
 import SubscribeButton from "../SubscribeButton/SubscribeButton";
 
@@ -11,11 +12,11 @@ type ProUpgradeCtaProps = {
 
 export default function ProUpgradeCta ({ title, description, buttonCta }: ProUpgradeCtaProps) {
    const offers = [
+      "Unlimited Grxnd Tutor questions",
       "Take notes without being in class",
       "Turn your notes into quizzes",
       "Compete for money every week",
       "Create your own study plan",
-      "Unlimited Grxnd Tutor questions",
    ]
 
    return (
@@ -26,14 +27,17 @@ export default function ProUpgradeCta ({ title, description, buttonCta }: ProUpg
          <div className="box full pd-1 dfb column gap-5">
             <div className="text-xl bold-700 accent-color-gradient-dark-text">{title ?? "Get Locked In"}</div>
             <div className="text-xs full mb-1">{description ?? "Upgrade to forget about knowing what and when to study, if you unlock now! £3.99/month 🤑"}</div>
-            <div className="box full dfb column gap-5">
+            <div className="box full dfb column" style={{ gap: "8px" }}>
                {offers.map((offer, index) => (
-                  <div key={index} className="text-xs full">- {offer}</div>
+                  <div key={index} className="text-xs full dfb align-center gap-10">
+                     <FaCheckCircle size={18} style={{ color: "var(--accent-color)" }} />
+                     <span style={{ wordBreak: "break-word" }}>{offer}</span>
+                  </div>
                ))}
             </div>
          </div>
          <div className="box fit pd-1 dfb justify-start">
-            <SubscribeButton className="xs full mw-300 pd-15 pdx-4 accent-hover radius-20">
+            <SubscribeButton className="xs full mw-500 pd-15 pdx-4 accent-hover radius-20">
                <div className="box full dfb column align-center">
                   <span className="text-xs full bold-600 dfb justify-center align-center gap-5">
                      {buttonCta ?? (<><Crown size={17} /> Upgrade to Pro !</>)}

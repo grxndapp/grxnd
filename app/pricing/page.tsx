@@ -1,8 +1,7 @@
 import "@/styles/landing.css"
 import { CSSProperties } from "react";
-import { BookOpenCheck, Calculator, FlaskConical, ListChecks, Notebook, NotebookPen, ReceiptPoundSterling, Trophy, Undo, Zap } from "lucide-react";
+import { BookOpenCheck, Calculator, FlaskConical, Infinity, ListChecks, Notebook, NotebookPen, ReceiptPoundSterling, Trophy, Undo, Zap } from "lucide-react";
 import { dalCheckUserSubscription } from "@/dal/helpers";
-import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { CustomIcon } from "@/components/Icons/Icon";
@@ -14,6 +13,7 @@ import Footer from "@/components/LandingPage/Footer/Footer";
 import Link from "next/link";
 import UserDefaultImage from "@/public/user-def.png"
 import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
+import { BiStopwatch } from "react-icons/bi";
 
 export async function generateMetadata (): Promise<Metadata> {
    return { title: "Pricing" }
@@ -21,8 +21,6 @@ export async function generateMetadata (): Promise<Metadata> {
 
 export default async function PricingPage () {
    const subscriptionStatus = await dalCheckUserSubscription();
-   if (subscriptionStatus == "subscribed") redirect("/home");
-
    const session = await getServerSession(authOptions);
 
    const pricingCardStyles: CSSProperties = {
@@ -44,6 +42,9 @@ export default async function PricingPage () {
                   <div className="text-xxxl bold-800 full">£0.00</div>
                   <div className="text-xxxs grey-5 full mb-15">forever</div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <BiStopwatch size={16} color="#1121ff" /> 1 Tutor Solution/week
+                  </div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <FlaskConical size={16} color="#1121ff" /> Lab Grader
                   </div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
@@ -56,7 +57,7 @@ export default async function PricingPage () {
                      <BookOpenCheck size={16} color="#1121ff" /> Exam Ready Score
                   </div>
                   <br />
-                  {session?.user ? (
+                  {(session?.user || subscriptionStatus == "subscribed") ? (
                      <Link href='/home'>
                         <button className="xxs pd-15 full accent-hover radius-20">Grxnd Now !</button>
                      </Link>
@@ -72,6 +73,9 @@ export default async function PricingPage () {
                   <div className="text-xxxs grey-5 full mb-15">per month</div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Undo size={16} color="#1121ff" /> Everything in Free
+                  </div>
+                  <div className="text-xxs full dfb align-center gap-5 pd-1">
+                     <Infinity size={16} color="#1121ff" /> Unlimited Tutor Solutions
                   </div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Notebook size={16} color="#1121ff" /> AI Notes Generator
@@ -92,7 +96,11 @@ export default async function PricingPage () {
                      <Trophy size={16} color="#1121ff" /> Global Leaderboard Access
                   </div>
                   <br />
-                  {session?.user ? (
+                  {(subscriptionStatus == "subscribed") ? (
+                     <Link href='/home'>
+                        <button className="xxs pd-15 full accent-hover radius-20">Grxnd Now !</button>
+                     </Link>
+                  ) : (session?.user) ? (
                      <SubscribeButton />
                      // <Link href={`${plans[0].billingLink}?prefilled_email=${session?.user?.email}`} target="_blank">
                      //    <button className="xxs pd-15 full accent-hover">

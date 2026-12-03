@@ -93,6 +93,13 @@
    text-overflow: ellipsis;
 }
 
+.sidebar-item > span {
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis;
+   line-height: normal !important;
+}
+
 .sidebar-item.selected {
    background: var(--accent-color-30);
 }

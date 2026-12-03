@@ -189,7 +189,7 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 					{userTutorUsage.length > 0 && (<>
 						<div className="box full pd-1">
 							<div className="text-xxl bold-800 full accent-color-gradient-dark-text">Tutor History</div>
-							<div className="box full dfb column gap-05 pd-05">
+							<div className="box full dfb column gap-10 pd-05">
 								{userTutorUsage.map(tutorUsage => (
 									<Card key={tutorUsage.id} styles={TutorCardStyles} onClick={() => router.push(`/grxnd-tutor/${tutorUsage.tutorUsageId}`)}>
 										<div className="box full dfb column gap-10">

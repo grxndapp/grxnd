@@ -55,7 +55,7 @@ export default function SplashScreen ({ title, description, style, actions, back
          <div className="splash-screen">
             <div className="splash-screen-icon">{icons[style]}</div>
             <div className="splash-screen-title accent-color-gradient-dark-text">
-               <div className="text-b fit bold-700 dfb align-center justify-center wrap gap-10">{title}</div>
+               <div className="text-b fit bold-700 dfb align-center text-center justify-center wrap gap-10">{title}</div>
             </div>
             <div className="splash-screen-description">
                <div className="text-s full text-center">{description}</div>

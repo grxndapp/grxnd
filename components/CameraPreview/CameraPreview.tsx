@@ -56,18 +56,13 @@ export default function CameraPreview ({ onSetPhoto }: { onSetPhoto: (img: Image
             reader.readAsDataURL(blob);
          });
 
-         setPhoto({
-            file,
-            blob,
-            dataUrl,
+         const result: ImageResult = {
+            file, blob, dataUrl,
             base64: dataUrl.slice(dataUrl.indexOf(",") + 1),
-         });
-         onSetPhoto({
-            file,
-            blob,
-            dataUrl,
-            base64: dataUrl.slice(dataUrl.indexOf(",") + 1),
-         })
+         };
+
+         setPhoto(result);
+         onSetPhoto(result);
       } catch {
          setCaptureError("Couldn't take the photo. Try again.");
       } finally {
@@ -128,20 +123,18 @@ export default function CameraPreview ({ onSetPhoto }: { onSetPhoto: (img: Image
       };
    }, []);
 
-   useEffect(() => {
-      onSetPhoto(photo)
-   }, [photo])
+   function handleRetakePhoto () {
+      setPhoto(null);
+      onSetPhoto(null);
+   }
 
    return (
-      <div>
+      <div className="box full">
          <div className="camera-preview">
             <video
-               ref={videoRef}
-               autoPlay
-               muted
-               playsInline
+               ref={videoRef} autoPlay muted playsInline
                aria-label="Live camera preview"
-               style={{ display: photo ? "none" : "block" }}
+               // style={{ display: photo ? "none" : "block" }}
                onPlaying={() => {
                   setStatus("");
                   setCameraReady(true);
@@ -150,12 +143,10 @@ export default function CameraPreview ({ onSetPhoto }: { onSetPhoto: (img: Image
 
             {photo && (<>
                <img
-                  src={photo.dataUrl}
-                  alt="Captured photo"
+                  src={photo.dataUrl} alt="Captured photo"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                />
-
-               <div className="retake-photo" onClick={() => setPhoto(null)}>Retake Photo</div>
+               <div className="retake-photo" onClick={handleRetakePhoto}>Retake Photo</div>
             </>)}
 
             {status && <p role="status">{status}</p>}

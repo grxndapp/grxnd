@@ -22,6 +22,7 @@ import { formatMilliseconds } from '@/utils/date';
 import { useRouter } from 'next/navigation';
 import ProUpgradeCta from '@/components/ProUpgradeCta/ProUpgradeCta';
 import RenderMarkdown from '@/components/RenderMarkdown/RenderMarkdown';
+import { AnimatePresence, motion } from 'framer-motion';
 
 type ImageResult = {
    file: File;
@@ -159,30 +160,32 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 				{(tutorResponse == null) ? (<>
 					<div className="box full dfb column align-start justify-start">
 						<div className="text-s mb-1">Take a photo of the question and I will answer it.</div>
-						<div className="box full pd-1">
+						<div className="box full pd-1 mw-500">
 							<div className={`box full mw-500 dfb ${device == "desktop" ? "" : "justify-center"}`}>
 								<CameraPreview onSetPhoto={questionPhoto => setPhoto(questionPhoto)}/>
 							</div>
-							{photo && (
-								<div className={`box full mw-400 pd-1 dfb ${device == "desktop" ? "" : "justify-center"}`}>
-									{user?.is_subscribed ? (
-										<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
-											<Calculator size={17} /> Get Answer
-										</AwaitButton>
-									) : (<>
-										{userTutorUsage.length > 0 ? (
-											<button className="xs pd-14 full accent-hover radius-20" onClick={handleShowUpgradeModal}>
-												<Calculator size={17} /> Get Answer
-											</button>
-										) : (
+							<AnimatePresence mode='wait' initial={false}>
+								{photo && (
+									<motion.div className={`box full mw-500 pd-1 dfb ${device == "desktop" ? "" : "justify-center"}`}>
+										{user?.is_subscribed ? (
 											<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
 												<Calculator size={17} /> Get Answer
 											</AwaitButton>
-										)}
-									</>)}
-								</div>
-							)}
-							<div className="text-xxs pd-05 full">Please upload/take a clear photo as AI can make mistakes</div>
+										) : (<>
+											{userTutorUsage.length > 0 ? (
+												<button className="xs pd-14 full accent-hover radius-20" onClick={handleShowUpgradeModal}>
+													<Calculator size={17} /> Get Answer
+												</button>
+											) : (
+												<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
+													<Calculator size={17} /> Get Answer
+												</AwaitButton>
+											)}
+										</>)}
+									</motion.div>
+								)}
+							</AnimatePresence>
+							<div className="text-xxs pd-05 full text-center">Please upload/take a clear photo as AI can make mistakes</div>
 						</div>
 					</div>
 					<Spacing />

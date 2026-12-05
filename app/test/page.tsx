@@ -502,7 +502,7 @@ export default function page() {
 
    return (
 		<AppWrapper>
-      <FullNoteViewer />
+      123 hi
          {/* <div className="box full pd-2">
             {mafsDemos.map((data, index) => (
                <figure key={index} style={{ maxWidth: 640 }}>

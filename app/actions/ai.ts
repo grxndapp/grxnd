@@ -15,6 +15,7 @@ type GenerateUsingAiParams = {
    };
    imageUrl?: string;
    responseFormat?: object;
+   customModel?: string;
 }
 
 const OpenRouterApiUrl = "https://openrouter.ai/api/v1/chat/completions";
@@ -130,7 +131,7 @@ Before sending, verify ALL of these:
 (12) there is no \\begin, \\end, \\hline, \\cline or \\multicolumn anywhere in the response.
 If any check fails, fix it before responding.`;
 
-export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat }: GenerateUsingAiParams) {
+export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat, customModel }: GenerateUsingAiParams) {
    try {
       // Use your existing server-side session helper
       const user = await getCurrentUser();
@@ -207,7 +208,7 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat 
             "Content-Type": "application/json"
          },
          body: JSON.stringify({
-            model: AiModel,
+            model: customModel ?? AiModel,
             messages: [
                { role: "system", content: SystemPrompt },
                { role: "user", content: content }

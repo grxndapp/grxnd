@@ -20,9 +20,9 @@ import { addTutorUsage } from '../actions/tutor';
 import { useModal } from '@/components/Modal/ModalContext';
 import { formatMilliseconds } from '@/utils/date';
 import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import ProUpgradeCta from '@/components/ProUpgradeCta/ProUpgradeCta';
 import RenderMarkdown from '@/components/RenderMarkdown/RenderMarkdown';
-import { AnimatePresence, motion } from 'framer-motion';
 
 type ImageResult = {
    file: File;
@@ -152,70 +152,89 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 	async function handleCreateTutorUsage (tutorUsage: any, imageUrl: string) {
 		await addTutorUsage(tutorUsage, imageUrl);
 	}
+
+	function scrollAllToTop() {
+		document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
+
+		document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
+			if (el.scrollTop !== 0) {
+				el.scrollTo({ top: 0, behavior: "instant" });
+			}
+		});
+	}
    
    return (
       <AppWrapper>
          <div className="box full">
 				<div className="text-xxl bold-800 full accent-color-gradient-dark-text">Grxnd Tutor 🎓</div>
-				{(tutorResponse == null) ? (<>
-					<div className="box full dfb column align-start justify-start">
-						<div className="text-s mb-1">Take a photo of the question and I will answer it.</div>
-						<div className="box full pd-1 mw-500">
-							<div className={`box full mw-500 dfb ${device == "desktop" ? "" : "justify-center"}`}>
-								<CameraPreview onSetPhoto={questionPhoto => setPhoto(questionPhoto)}/>
-							</div>
-							<AnimatePresence mode='wait' initial={false}>
-								{photo && (
-									<motion.div className={`box full mw-500 pd-1 dfb ${device == "desktop" ? "" : "justify-center"}`}>
-										{user?.is_subscribed ? (
-											<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
-												<Calculator size={17} /> Get Answer
-											</AwaitButton>
-										) : (<>
-											{userTutorUsage.length > 0 ? (
-												<button className="xs pd-14 full accent-hover radius-20" onClick={handleShowUpgradeModal}>
-													<Calculator size={17} /> Get Answer
-												</button>
-											) : (
+				<AnimatePresence mode="wait" initial={false}>
+					<motion.div
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.4, ease: "easeIn" }}
+					>
+						{(tutorResponse == null) ? (<>
+							<div className="box full dfb column align-start justify-start">
+								<div className="text-s mb-1">Take a photo of the question and I will answer it.</div>
+								<div className="box full pd-1 mw-500">
+									<div className={`box full mw-500 dfb ${device == "desktop" ? "" : "justify-center"}`}>
+										<CameraPreview onSetPhoto={questionPhoto => setPhoto(questionPhoto)}/>
+									</div>
+									{(photo !== null) && (
+										<div className={`box full mw-500 pd-1 dfb ${device == "desktop" ? "" : "justify-center"}`}>
+											{user?.is_subscribed ? (
 												<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
 													<Calculator size={17} /> Get Answer
 												</AwaitButton>
-											)}
-										</>)}
-									</motion.div>
-								)}
-							</AnimatePresence>
-							<div className="text-xxs pd-05 full text-center">Please upload/take a clear photo as AI can make mistakes</div>
-						</div>
-					</div>
-					<Spacing />
-					{userTutorUsage.length > 0 && (<>
-						<div className="box full pd-1">
-							<div className="text-xxl bold-800 full accent-color-gradient-dark-text">Tutor History</div>
-							<div className="box full dfb column gap-10 pd-05">
-								{userTutorUsage.map(tutorUsage => (
-									<Card key={tutorUsage.id} styles={TutorCardStyles} onClick={() => router.push(`/grxnd-tutor/${tutorUsage.tutorUsageId}`)}>
-										<div className="box full dfb column gap-10">
-											<div className="text-s full bold-600 accent-color-gradient-text">Question</div>
-											<RenderMarkdown content={JSON.parse(tutorUsage.lastTutorResponse).question} />
-											<div className="text-xxs full">Solved on {formatMilliseconds(new Date(tutorUsage.createdAt).getTime(), false)}</div>
+											) : (<>
+												{userTutorUsage.length > 0 ? (
+													<button className="xs pd-14 full accent-hover radius-20" onClick={handleShowUpgradeModal}>
+														<Calculator size={17} /> Get Answer
+													</button>
+												) : (
+													<AwaitButton className="xs pd-14 full accent-hover radius-20" onClick={handleAnsweringQuestionTutor}>
+														<Calculator size={17} /> Get Answer
+													</AwaitButton>
+												)}
+											</>)}
 										</div>
-									</Card>
-								))}
+									)}
+									<div className="text-xxs pd-05 full text-center">Please upload/take a clear photo as AI can make mistakes</div>
+								</div>
 							</div>
-						</div>
-						<Spacing size={5} />
-					</>)}
-				</>) : (<>
-					<GrxndTutorResult 
-						imageUrl={publicPhotoUrl}
-						result={tutorResponse}
-						handleTakeAnother={() => {
-							setPublicPhotoUrl("")
-							setTutorResponse(null)
-						}}
-					/>
-				</>)}
+							<Spacing />
+							{userTutorUsage.length > 0 && (<>
+								<div className="box full pd-1">
+									<div className="text-xxl bold-800 full accent-color-gradient-dark-text">Tutor History</div>
+									<div className="box full dfb column gap-10 pd-05">
+										{userTutorUsage.map(tutorUsage => (
+											<Card key={tutorUsage.id} styles={TutorCardStyles} onClick={() => router.push(`/grxnd-tutor/${tutorUsage.tutorUsageId}`)}>
+												<div className="box full dfb column gap-10">
+													<div className="text-s full bold-600 accent-color-gradient-text">Question</div>
+													<RenderMarkdown content={JSON.parse(tutorUsage.lastTutorResponse).question} />
+													<div className="text-xxs full">Solved on {formatMilliseconds(new Date(tutorUsage.createdAt).getTime(), false)}</div>
+												</div>
+											</Card>
+										))}
+									</div>
+								</div>
+								<Spacing size={5} />
+							</>)}
+						</>) : (<>
+							<GrxndTutorResult 
+								imageUrl={publicPhotoUrl}
+								result={tutorResponse}
+								handleTakeAnother={() => {
+									setPhoto(prev => null)
+									setPublicPhotoUrl("")
+									setTutorResponse(prev => null)
+									scrollAllToTop();
+								}}
+							/>
+						</>)}
+					</motion.div>
+				</AnimatePresence>
          </div>
       </AppWrapper>
    )

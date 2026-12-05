@@ -6,6 +6,7 @@
   --accent-color-50: rgba(17, 33, 255, 0.50);
   --accent-color-30: rgba(17, 33, 255, 0.30);
   --accent-color-10: rgba(17, 33, 255, 0.10);
+  --font-family: "Mona Sans", ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
 }
 
 html,

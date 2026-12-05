@@ -81,6 +81,7 @@ type TempQuiz = {
 type Note = {
    id: number;
    noteName: string;
+   noteType: "summary" | "study",
    folderCodeName: string;
    userid: string;
    noteid: string;

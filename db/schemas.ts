@@ -60,6 +60,7 @@ export const notesTable = pgTable("notes", {
    noteName: text("note_name").default(""),
    folderCodeName: text("folder_code_name").notNull().default(""),
    noteid: text("noteid"),
+   noteType: text("note_type").default("summary"),
    noteJson: text("note_json"),
    createdAt: timestamp("created_at").defaultNow(),
 });

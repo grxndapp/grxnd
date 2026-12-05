@@ -18,6 +18,7 @@ import { subjectCombinator } from "../clientHelper";
 import { useRouter } from "next/navigation";
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
+import { fullFileNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
 
 type FileInfo = {
    filename: string;
@@ -174,6 +175,8 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 				callback()
 				return;
 			}
+			console.log(data.data);
+
 			const noteJson = data.data.note;
 			const savedAutoNoteId = await saveNoteAutomatically(noteJson);
 			if (savedAutoNoteId) {

@@ -13,6 +13,7 @@ import MultiActionDropdown from "@/components/MultiActionDropdown/MultiActionDro
 import DeleteNote from "@/modal-forms/DeleteNote"
 import RenameNote from "@/modal-forms/RenameNote"
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb"
+import FullNoteViewer from "@/components/NoteViewer/FullNoteViewer"
 
 export default function SubjectNotePage ({ note, subject, subjectLevel }: { note: Note, subjectLevel: string, subject: string }) {
    const router = useRouter();
@@ -81,10 +82,16 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
             </div>
          </div>
 
-         <NoteViewer 
-            note={JSON.parse(note.noteJson)} noteName={noteName} noButtons noSubject
-            practiceQuiz={handleCreateQuiz}
-         />
+         {note.noteType == "study" ? (
+            <FullNoteViewer 
+               note={JSON.parse(note.noteJson)} noteName={noteName}
+            />
+         ) : (
+            <NoteViewer 
+               note={JSON.parse(note.noteJson)} noteName={noteName} noButtons noSubject
+               practiceQuiz={handleCreateQuiz}
+            />
+         )}
          <Spacing size={4} />
       </AppWrapper>
    )

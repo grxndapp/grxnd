@@ -311,7 +311,7 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 
 Generate the study note now.
 
-Reminder before you answer: use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
+Reminder before you answer: use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;
 }
 
 export interface FileNotePromptParams {
@@ -664,5 +664,5 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 
 Generate the study note from the uploaded file now.
 
-Reminder before you answer: use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
+Reminder before you answer: use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;
 }

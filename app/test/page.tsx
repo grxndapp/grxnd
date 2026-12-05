@@ -1,119 +1,527 @@
 'use client'
-
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
-import NoteViewer from "@/components/NoteViewer/NoteViewer"
-import RenderMarkdown from "@/components/RenderMarkdown/RenderMarkdown"
-import { normalizeText } from "@/utils/validate"
+import FullNoteViewer from "@/components/NoteViewer/FullNoteViewer";
 
+const circuitDemos = [
+  {
+    "title": "RC low-pass filter",
+    "description": "Take the output across C1. The cutoff frequency is about 15.9 kHz.",
+    "circuit": {
+      "components": [
+        {
+          "id": "V1",
+          "type": "ac_source",
+          "position": {
+            "column": "left",
+            "row": 1
+          },
+          "label": "AC input"
+        },
+        {
+          "id": "R1",
+          "type": "resistor",
+          "position": {
+            "column": "central",
+            "row": 0
+          },
+          "label": "1 kΩ",
+          "rotation": 0
+        },
+        {
+          "id": "C1",
+          "type": "capacitor",
+          "position": {
+            "column": "right",
+            "row": 1
+          },
+          "label": "10 nF"
+        }
+      ],
+      "nets": [
+        {
+          "id": "input",
+          "label": "Vin",
+          "pins": [
+            "V1.1",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "output",
+          "label": "Vout",
+          "pins": [
+            "R1.2",
+            "C1.1"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "0 V",
+          "pins": [
+            "C1.2",
+            "V1.2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "title": "RC high-pass filter",
+    "description": "Take the output across R1. The cutoff frequency is about 159 Hz.",
+    "circuit": {
+      "components": [
+        {
+          "id": "V1",
+          "type": "ac_source",
+          "position": {
+            "column": "left",
+            "row": 1
+          },
+          "label": "AC input"
+        },
+        {
+          "id": "C1",
+          "type": "capacitor",
+          "position": {
+            "column": "central",
+            "row": 0
+          },
+          "label": "100 nF",
+          "rotation": 0
+        },
+        {
+          "id": "R1",
+          "type": "resistor",
+          "position": {
+            "column": "right",
+            "row": 1
+          },
+          "label": "10 kΩ"
+        }
+      ],
+      "nets": [
+        {
+          "id": "input",
+          "label": "Vin",
+          "pins": [
+            "V1.1",
+            "C1.1"
+          ]
+        },
+        {
+          "id": "output",
+          "label": "Vout",
+          "pins": [
+            "C1.2",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "0 V",
+          "pins": [
+            "R1.2",
+            "V1.2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "title": "Op-amp voltage follower",
+    "description": "The output feeds back to the inverting input. With suitable supply rails, Vout follows Vin. Supply pins are omitted.",
+    "circuit": {
+      "components": [
+        {
+          "id": "V1",
+          "type": "dc_source",
+          "position": {
+            "column": "left",
+            "row": 1
+          },
+          "label": "1 V"
+        },
+        {
+          "id": "U1",
+          "type": "op_amp",
+          "position": {
+            "column": "central",
+            "row": 0
+          },
+          "label": "Buffer"
+        },
+        {
+          "id": "RL",
+          "type": "resistor",
+          "position": {
+            "column": "right",
+            "row": 1
+          },
+          "label": "10 kΩ"
+        }
+      ],
+      "nets": [
+        {
+          "id": "input",
+          "label": "Vin",
+          "pins": [
+            "V1.+",
+            "U1.+"
+          ]
+        },
+        {
+          "id": "feedback",
+          "label": "Vout",
+          "pins": [
+            "U1.out",
+            "RL.1",
+            "U1.-"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "0 V",
+          "pins": [
+            "V1.-",
+            "RL.2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "title": "NPN lamp switch",
+    "description": "Closing S1 supplies base current through R1 and lights the lamp. R2 pulls the base low when S1 opens.",
+    "circuit": {
+      "components": [
+        {
+          "id": "V1",
+          "type": "dc_source",
+          "position": {
+            "column": "left",
+            "row": 1
+          },
+          "label": "5 V"
+        },
+        {
+          "id": "S1",
+          "type": "switch",
+          "position": {
+            "column": "left",
+            "row": 0
+          },
+          "label": "Control",
+          "rotation": 0
+        },
+        {
+          "id": "R1",
+          "type": "resistor",
+          "position": {
+            "column": "central",
+            "row": 0
+          },
+          "label": "1 kΩ",
+          "rotation": 0
+        },
+        {
+          "id": "L1",
+          "type": "lamp",
+          "position": {
+            "column": "right",
+            "row": 0
+          },
+          "label": "5 V · 20 mA"
+        },
+        {
+          "id": "Q1",
+          "type": "npn",
+          "position": {
+            "column": "right",
+            "row": 1
+          },
+          "label": "NPN"
+        },
+        {
+          "id": "R2",
+          "type": "resistor",
+          "position": {
+            "column": "central",
+            "row": 2
+          },
+          "label": "100 kΩ"
+        }
+      ],
+      "nets": [
+        {
+          "id": "supply",
+          "label": "+5 V",
+          "pins": [
+            "V1.+",
+            "S1.1",
+            "L1.1"
+          ]
+        },
+        {
+          "id": "control",
+          "pins": [
+            "S1.2",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "base",
+          "pins": [
+            "Q1.B",
+            "R1.2",
+            "R2.1"
+          ]
+        },
+        {
+          "id": "collector",
+          "pins": [
+            "L1.2",
+            "Q1.C"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "0 V",
+          "pins": [
+            "V1.-",
+            "R2.2",
+            "Q1.E"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "title": "Two lamps in parallel",
+    "description": "Closing S1 puts the full 6 V supply across each lamp. The switch is shown closed.",
+    "circuit": {
+      "components": [
+        {
+          "id": "V1",
+          "type": "dc_source",
+          "position": {
+            "column": "left",
+            "row": 1
+          },
+          "label": "6 V"
+        },
+        {
+          "id": "S1",
+          "type": "switch",
+          "position": {
+            "column": "central",
+            "row": 0
+          },
+          "label": "Closed",
+          "rotation": 0,
+          "closed": true
+        },
+        {
+          "id": "L1",
+          "type": "lamp",
+          "position": {
+            "column": "central",
+            "row": 1
+          },
+          "label": "6 V"
+        },
+        {
+          "id": "L2",
+          "type": "lamp",
+          "position": {
+            "column": "right",
+            "row": 1
+          },
+          "label": "6 V"
+        }
+      ],
+      "nets": [
+        {
+          "id": "supply",
+          "pins": [
+            "V1.+",
+            "S1.1"
+          ]
+        },
+        {
+          "id": "switched",
+          "pins": [
+            "S1.2",
+            "L1.1",
+            "L2.1"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "0 V",
+          "pins": [
+            "V1.-",
+            "L1.2",
+            "L2.2"
+          ]
+        }
+      ]
+    }
+  }
+]
 
-const testNote = {
-    "title": "AC Circuit Analysis with Complex Numbers and Phasors",
-    "subject": "physics",
-    "overview": "This note introduces how complex numbers and phasors are used to analyse Alternating Current (AC) circuits, particularly those involving capacitors. You will learn to represent quantities like voltage, current, and impedance as complex numbers, simplifying calculations for circuits with phase shifts. This method allows you to determine the amplitude and phase relationships between signals in AC circuits, which is crucial for understanding components like filters.",
-    "key_concepts": [
-        "**AC Signal**: An electrical signal (voltage or current) that varies periodically over time, often sinusoidally, causing continuous changes in polarity.",
-        "**Impedance ($\\,Z$)**: The total opposition to current flow in an AC circuit, including both resistance and reactance. It is a complex number, measured in Ohms ($\\,\\Omega$).",
-        "**Complex Number**: A number of the form $a+jb$, where $a$ is the real part, $b$ is the imaginary part, and $j$ is the imaginary unit ($j^2 = -1$). Used to represent impedance, voltage, and current in AC circuits.",
-        "**Rectangular Form ($a+jb$)**: Represents a complex number as a sum of its real and imaginary components. Useful for addition and subtraction.",
-        "**Polar Form ($r\\angle\\theta$)**: Represents a complex number by its magnitude ($r$) and phase angle ($\\theta$). Useful for multiplication and division.",
-        "**Phasor**: A rotating vector used to represent a sinusoidal signal (like voltage or current) by its amplitude (length of the vector) and phase angle (angle relative to a reference).",
-        "**Reactance**: The opposition to current flow due to capacitance ($X_C$) or inductance ($X_L$). Unlike resistance, reactance causes a phase shift between voltage and current. Capacitive reactance has an imaginary component.",
-        "**Characteristic Frequency ($\\,f_0$ or $\\,\\omega_0$)**: For an RC circuit, this is the frequency at which the magnitude of the output voltage is $1/\\sqrt{2}$ times the input voltage. It defines the circuit's operating band.",
-        "**RC Low-Pass Filter**: An electronic filter circuit consisting of a resistor and a capacitor that passes low-frequency signals and attenuates (reduces the amplitude of) signals with frequencies higher than the characteristic frequency."
+const mafsDemos = [
+  {
+    title: "Gradient from two points",
+    type: "mafs",
+    xRange: [-2, 5],
+    yRange: [-3, 9],
+    elements: [
+      { kind: "polynomial", coefficients: [2, 1] },
+      { kind: "vector", from: [1, 3], to: [3, 3] },
+      { kind: "vector", from: [3, 3], to: [3, 7] },
+      { kind: "point", at: [1, 3] },
+      { kind: "point", at: [3, 7] },
     ],
-    "rules": [
-        "**Ohm's Law for AC Circuits (Complex Form)**\n\n$$V = IZ$$\n\n- $\\,V$: Complex voltage (Volts, $\\mathrm{V}$)\n- $\\,I$: Complex current (Amperes, $\\mathrm{A}$)\n- $\\,Z$: Complex impedance (Ohms, $\\Omega$)\n\n**Use it when:** Calculating voltage, current, or impedance in AC circuits where phase relationships are important.",
-        "**Complex Impedance of a Capacitor ($Z_C$)**\n\n$$Z_C = \\frac{1}{j\\omega C} = \\frac{-j}{\\omega C}$$\n\n- $\\,Z_C$: Capacitive impedance (Ohms, $\\Omega$)\n- $\\,j$: Imaginary unit ($\\sqrt{-1}$)\n- $\\,\\omega$: Angular frequency (radians per second, $\\mathrm{rad\\,s^{-1}}$), where $\\omega = 2\\pi f$\n- $\\,C$: Capacitance (Farads, $\\mathrm{F}$)\n\n**Use it when:** Determining the impedance of a capacitor in an AC circuit.",
-        "**Converting from Rectangular to Polar Form ($Z = a+jb \\rightarrow Z = |Z|\\angle\\phi$)**\n\n$$|Z| = \\sqrt{a^2 + b^2}$$\n\n$$\\phi = \\arctan\\left(\\frac{b}{a}\\right)$$\n\n- $\\,a$: Real part of the complex number\n- $\\,b$: Imaginary part of the complex number\n- $\\,|Z|$: Magnitude of the complex number\n- $\\,\\phi$: Phase angle (degrees or radians)\n\n**Use it when:** You need to express an impedance, voltage, or current from its real and imaginary components into its magnitude and phase.",
-        "**Multiplying Complex Numbers in Polar Form**\n\n$$Z_1 Z_2 = (r_1\\angle\\theta_1)(r_2\\angle\\theta_2) = (r_1 r_2)\\angle(\\theta_1 + \\theta_2)$$\n\n- $\\,r_1, r_2$: Magnitudes of the complex numbers\n- $\\,\\theta_1, \\theta_2$: Phase angles of the complex numbers\n\n**Use it when:** Calculating the product of complex impedances, voltages, or currents, for example, to find total impedance or voltage across components in series.",
-        "**Dividing Complex Numbers in Polar Form**\n\n$$\\frac{Z_1}{Z_2} = \\frac{r_1\\angle\\theta_1}{r_2\\angle\\theta_2} = \\left(\\frac{r_1}{r_2}\\right)\\angle(\\theta_1 - \\theta_2)$$\n\n- $\\,r_1, r_2$: Magnitudes of the complex numbers\n- $\\,\\theta_1, \\theta_2$: Phase angles of the complex numbers\n\n**Use it when:** Calculating the ratio of complex impedances, voltages, or currents, for example, in a voltage divider circuit or to find current given voltage and impedance.",
-        "**Total Impedance of an RC Series Circuit**\n\n$$Z_{total} = R + Z_C = R - j\\frac{1}{\\omega C}$$\n\n- $\\,Z_{total}$: Total complex impedance (Ohms, $\\Omega$)\n- $\\,R$: Resistance (Ohms, $\\Omega$)\n- $\\,Z_C$: Capacitive impedance (Ohms, $\\Omega$)\n- $\\,\\omega$: Angular frequency (radians per second, $\\mathrm{rad\\,s^{-1}}$)\n- $\\,C$: Capacitance (Farads, $\\mathrm{F}$)\n\n**Use it when:** Analysing an AC circuit where a resistor and capacitor are connected in series.",
-        "**Transfer Function of an RC Low-Pass Filter**\n\n$$\\frac{V_{out}}{V_{in}} = \\frac{1}{1+j\\omega RC}$$\n\n- $\\,V_{out}$: Output voltage\n- $\\,V_{in}$: Input voltage\n- $\\,j$: Imaginary unit\n- $\\,\\omega$: Angular frequency (radians per second, $\\mathrm{rad\\,s^{-1}}$)\n- $\\,R$: Resistance (Ohms, $\\Omega$)\n- $\\,C$: Capacitance (Farads, $\\mathrm{F}$)\n\n**Use it when:** Determining how an RC low-pass filter affects the magnitude and phase of a signal at different frequencies.",
-        "**Characteristic Frequencies of an RC Low-Pass Filter**\n\n$$\\omega_0 = \\frac{1}{RC}$$\n\n$$f_0 = \\frac{1}{2\\pi RC}$$\n\n- $\\,\\omega_0$: Characteristic angular frequency (radians per second, $\\mathrm{rad\\,s^{-1}}$)\n- $\\,f_0$: Characteristic frequency (Hertz, $\\mathrm{Hz}$)\n- $\\,R$: Resistance (Ohms, $\\Omega$)\n- $\\,C$: Capacitance (Farads, $\\mathrm{F}$)\n\n**Use it when:** Identifying the cut-off frequency of an RC low-pass filter, where the output power drops to half its maximum (or voltage to $1/\\sqrt{2}$)."
+    caption: "Moving from (1, 3) to (3, 7) gives a run of 2 and a rise of 4. The gradient is 4 ÷ 2 = 2.",
+  },
+  {
+    title: "Simultaneous equations",
+    type: "mafs",
+    xRange: [-1, 6],
+    yRange: [-2, 8],
+    elements: [
+      { kind: "polynomial", coefficients: [1, 1] },
+      { kind: "polynomial", coefficients: [-1, 7] },
+      { kind: "point", at: [3, 4] },
     ],
-    "examples": [
-        "**Situation:** A current phasor $I_1 = 1\\angle0^\\circ\\,\\mathrm{A}$ flows through an impedance $Z = 0.5\\angle90^\\circ\\,\\Omega$. Calculate the voltage $V_1$ across the impedance.\n\n**Working:**\n\n1. Use Ohm's Law for AC circuits: $V_1 = I_1 Z$.\n2. Multiply the magnitudes and add the phase angles (polar form multiplication rule):\n   $V_1 = (1\\,\\mathrm{A} \\times 0.5\\,\\Omega)\\angle(0^\\circ + 90^\\circ)$\n3. Calculate the resulting magnitude and phase.\n\n**Answer:** $V_1 = 0.5\\angle90^\\circ\\,\\mathrm{V}$",
-        "**Situation:** An RC series circuit has a resistor $R = 100\\,\\Omega$ and a capacitor $C = 10\\,\\mu\\mathrm{F}$. The angular frequency of the AC source is $\\omega = 500\\,\\mathrm{rad\\,s^{-1}}$. Calculate the total impedance $Z_{total}$ in rectangular form.\n\n**Working:**\n\n1. Calculate the capacitive impedance $Z_C = \\frac{-j}{\\omega C}$.\n   $Z_C = \\frac{-j}{500\\,\\mathrm{rad\\,s^{-1}} \\times 10 \\times 10^{-6}\\,\\mathrm{F}} = \\frac{-j}{0.005} = -j200\\,\\Omega$.\n2. Add the resistance to the capacitive impedance: $Z_{total} = R + Z_C$.\n   $Z_{total} = 100\\,\\Omega - j200\\,\\Omega$.\n\n**Answer:** $Z_{total} = (100 - j200)\\,\\Omega$",
-        "**Situation:** For the RC series circuit in the previous example ($R = 100\\,\\Omega$, $C = 10\\,\\mu\\mathrm{F}$), calculate the characteristic angular frequency $\\omega_0$.\n\n**Working:**\n\n1. Use the formula for characteristic angular frequency: $\\omega_0 = \\frac{1}{RC}$.\n2. Substitute the values for R and C:\n   $\\omega_0 = \\frac{1}{100\\,\\Omega \\times 10 \\times 10^{-6}\\,\\mathrm{F}} = \\frac{1}{0.001}\n3. Calculate the result.\n\n**Answer:** $\\omega_0 = 1000\\,\\mathrm{rad\\,s^{-1}}$"
+    caption: "The lines y = x + 1 and y = 7 − x meet at (3, 4). Those coordinates satisfy both equations.",
+  },
+  {
+    title: "A repeated root",
+    type: "mafs",
+    xRange: [-2, 6],
+    yRange: [-2, 7],
+    elements: [
+      { kind: "polynomial", coefficients: [1, -4, 4] },
+      { kind: "point", at: [2, 0] },
     ],
-    "visuals": [],
-    "common_mistakes": [
-        "**Mistake:** Confusing angular frequency ($\\omega$) with standard frequency ($\\,f$) when using formulas.\n\n**Fix:** Remember that $\\omega = 2\\pi f$. Always check which frequency term is required by the formula and convert if necessary. Units are key: $\\mathrm{rad\\,s^{-1}}$ for $\\omega$, $\\mathrm{Hz}$ for $\\,f$.",
-        "**Mistake:** Incorrectly calculating the phase angle ($\\phi$) when converting from rectangular to polar form, especially with negative real or imaginary parts.\n\n**Fix:** Use a calculator function that correctly handles the quadrant (e.g., `atan2(b, a)`). If using `arctan(b/a)`, be mindful of the signs of $a$ and $b$ to place the angle in the correct quadrant. For example, if $a$ is positive and $b$ is negative, the angle is in the 4th quadrant.",
-        "**Mistake:** Forgetting that $j^2 = -1$ when performing calculations with complex numbers in rectangular form.\n\n**Fix:** Always substitute $j^2$ with $-1$. For example, when multiplying, $(a+jb)(c+jd) = ac + jad + jbc + j^2bd = (ac-bd) + j(ad+bc)$.",
-        "**Mistake:** Applying the rules for series/parallel resistors directly to capacitors without considering impedance.\n\n**Fix:** For capacitors, the total impedance $Z_{total}$ in series is $Z_1 + Z_2$, which simplifies to $\\frac{1}{j\\omega C_1} + \\frac{1}{j\\omega C_2}$. For parallel capacitors, $\\frac{1}{Z_{total}} = \\frac{1}{Z_1} + \\frac{1}{Z_2}$, which simplifies to $C_{total} = C_1 + C_2$ (the opposite of resistors). Always use the complex impedance values for AC analysis."
+    caption: "The curve y = (x − 2)² touches the x-axis at (2, 0) and turns upwards. Both factors give the same root, x = 2.",
+  },
+  {
+    title: "Three roots of a cubic",
+    type: "mafs",
+    xRange: [-3, 3],
+    yRange: [-5, 5],
+    elements: [
+      { kind: "polynomial", coefficients: [1, 0, -4, 0] },
+      { kind: "point", at: [-2, 0] },
+      { kind: "point", at: [0, 0] },
+      { kind: "point", at: [2, 0] },
     ],
-    "questions": [
-        "1. An AC voltage is given by $V(t) = 10\\sin(200t + \\pi/4)\\,\\mathrm{V}$. Express this voltage as a phasor in polar form.\n\n**Answer:** $V = 10\\angle45^\\circ\\,\\mathrm{V}$ (since $\\pi/4$ radians is $45^\\circ$)",
-        "2. A capacitor with capacitance $C = 20\\,\\mu\\mathrm{F}$ is connected to an AC supply with a frequency of $50\\,\\mathrm{Hz}$. Calculate the complex impedance of the capacitor in rectangular form.\n\n**Answer:**\n1. Calculate angular frequency: $\\omega = 2\\pi f = 2\\pi (50\\,\\mathrm{Hz}) = 100\\pi\\,\\mathrm{rad\\,s^{-1}}$.\n2. Calculate impedance: $Z_C = \\frac{-j}{\\omega C} = \\frac{-j}{100\\pi\\,\\mathrm{rad\\,s^{-1}} \\times 20 \\times 10^{-6}\\,\\mathrm{F}} = \\frac{-j}{0.002\\pi} \\approx -j159.15\\,\\Omega$.",
-        "3. An RC low-pass filter has $R = 2.2\\,\\mathrm{k\\Omega}$ and $C = 0.1\\,\\mu\\mathrm{F}$. Calculate its characteristic frequency $f_0$.\n\n**Answer:**\n1. Use the formula: $f_0 = \\frac{1}{2\\pi RC}$.\n2. Substitute values: $f_0 = \\frac{1}{2\\pi (2.2 \\times 10^3\\,\\Omega)(0.1 \\times 10^{-6}\\,\\mathrm{F})} = \\frac{1}{2\\pi (0.00022)}\n3. Calculate: $f_0 \\approx 723.4\\,\\mathrm{Hz}$.",
-        "4. For an RC low-pass filter, what is the magnitude of the ratio $\\left|\\frac{V_{out}}{V_{in}}\\right|$ when the input frequency is equal to the characteristic frequency ($\\omega = \\omega_0$)?\n\n**Answer:** At $\\omega = \\omega_0$, the magnitude ratio is $\\left|\\frac{V_{out}}{V_{in}}\\right| = \\frac{1}{\\sqrt{2}} \\approx 0.707$. This means the output voltage amplitude is about $70.7\\%$ of the input voltage amplitude."
+    caption: "The cubic y = x³ − 4x factors into x(x − 2)(x + 2). Each factor gives one of the three x-axis crossings.",
+  },
+  {
+    title: "Translation of a parabola",
+    type: "mafs",
+    xRange: [-3, 6],
+    yRange: [-2, 8],
+    elements: [
+      { kind: "polynomial", coefficients: [1, 0, 0] },
+      { kind: "polynomial", coefficients: [1, -6, 11] },
+      { kind: "vector", from: [0, 0], to: [3, 2] },
+      { kind: "point", at: [0, 0] },
+      { kind: "point", at: [3, 2] },
     ],
-    "summary": [
-        "AC circuits can be analysed effectively by representing voltages, currents, and impedances as complex numbers, simplifying calculations involving phase shifts.",
-        "Impedance is the complex opposition to current flow, with capacitors exhibiting a complex impedance $Z_C = \\frac{-j}{\\omega C}$ that depends on frequency and capacitance.",
-        "Phasors are visual representations of sinusoidal signals, encoding amplitude as length and phase as angle, making it easier to visualise phase relationships.",
-        "Multiplication and division of complex numbers are simpler in polar form (magnitudes multiply/divide, angles add/subtract), while addition and subtraction are easier in rectangular form.",
-        "RC low-pass filters attenuate high-frequency signals, with their behaviour defined by a characteristic frequency $f_0 = \\frac{1}{2\\pi RC}$ at which the output voltage drops to $1/\\sqrt{2}$ of the input."
-    ]
-}
+    caption: "The arrow joins the two vertices. Shifting y = x² three units right and two up gives y = (x − 3)² + 2.",
+  },
+  {
+    title: "Tangent to a curve",
+    type: "mafs",
+    xRange: [-2, 4],
+    yRange: [-2, 8],
+    elements: [
+      { kind: "polynomial", coefficients: [1, 0, 0] },
+      { kind: "polynomial", coefficients: [2, -1] },
+      { kind: "point", at: [1, 1] },
+    ],
+    caption: "At (1, 1), the tangent y = 2x − 1 has the same gradient as y = x². Differentiating gives dy/dx = 2x, so the gradient there is 2.",
+  },
+  {
+    title: "Vector addition",
+    type: "mafs",
+    xRange: [-1, 6],
+    yRange: [-1, 5],
+    elements: [
+      { kind: "vector", from: [0, 0], to: [3, 1] },
+      { kind: "vector", from: [3, 1], to: [4, 3] },
+      { kind: "vector", from: [0, 0], to: [4, 3] },
+    ],
+    caption: "Follow (3, 1), then (1, 2), tip to tail. The single arrow from the origin to (4, 3) shows their sum.",
+  },
+  {
+    title: "Perpendicular vectors",
+    type: "mafs",
+    xRange: [-3, 5],
+    yRange: [-2, 5],
+    elements: [
+      { kind: "vector", from: [0, 0], to: [3, 1] },
+      { kind: "vector", from: [0, 0], to: [-1, 3] },
+    ],
+    caption: "Rotating (3, 1) anticlockwise by 90° gives (−1, 3). Their dot product confirms the right angle: 3 × (−1) + 1 × 3 = 0.",
+  },
+  {
+    title: "Maximum height of a ball",
+    type: "mafs",
+    xRange: [-0.5, 4.5],
+    yRange: [-2, 22],
+    elements: [
+      { kind: "polynomial", coefficients: [-5, 20, 0] },
+      { kind: "point", at: [0, 0] },
+      { kind: "point", at: [2, 20] },
+      { kind: "point", at: [4, 0] },
+    ],
+    caption: "Read x as time in seconds and y as height in metres. From launch to landing (0 ≤ x ≤ 4), the ball reaches its highest point of 20 m at 2 s.",
+  },
+  {
+    title: "Displacement from a velocity–time graph",
+    type: "mafs",
+    xRange: [-1, 7],
+    yRange: [-3, 6],
+    elements: [
+      { kind: "polynomial", coefficients: [-1, 4] },
+      { kind: "point", at: [0, 4] },
+      { kind: "point", at: [4, 0] },
+      { kind: "point", at: [6, -2] },
+    ],
+    caption: "Time is in seconds and velocity is in m/s. From 0 to 4 s, the triangle above the axis gives +8 m. From 4 to 6 s, the triangle below gives −2 m. Total displacement is 6 m.",
+  },
+]
+
 
 export default function page() {
-    const matrixTest = String.raw`$$
-\begin{pmatrix}
-1 & 2 \\\
-3 & 4
-\end{pmatrix}
-\begin{pmatrix}
-5 \\\
-6
-\end{pmatrix}
-=
-\begin{pmatrix}
-17 \\\
-39
-\end{pmatrix}
-$$`;
-
-	const matrixText2 = String.raw`$$
-A = \begin{pmatrix}
-1 & 2 & 3 \\
-4 & 5 & 6 \\
-7 & 8 & 9
-\end{pmatrix}
-$$`;
 
    return (
 		<AppWrapper>
-			<div className="box full h-full" style={{ overflowY: "scroll" }}>
-					<div className="box full pd-4 pdx-4">
-						<RenderMarkdown
-							// content={testNote.key_concepts[4]}
-							content={`Consider the equation $\\frac{(x+3)^2}{16} - \\frac{(y-2)^2}{25} = 1$. Which type of conic section does this equation represent?`}
-						/>
-					</div>
-					{/* <div className="box full pd-4 pdx-4">
-						<NoteViewer
-							note={testNote}
-						/>
-					</div> */}
-			</div>
+      <FullNoteViewer />
+         {/* <div className="box full pd-2">
+            {mafsDemos.map((data, index) => (
+               <figure key={index} style={{ maxWidth: 640 }}>
+                  <h2>{data.title}</h2>
+                  <MafsDiagram graph={data as any} />
+                  <figcaption>{data.caption}</figcaption>
+               </figure>
+            ))}
+         </div>
 
-			<div className="box full pd-2">
-				<RenderMarkdown content={matrixTest} />
-			</div>
-
-			<div className="box full pd-2">
-				<RenderMarkdown content={matrixText2} />
-			</div>
-
-			<div className="box full pd-2">
-				<RenderMarkdown content="\boldsymbol " />
-			</div>
-
-            <div className="box full pd-2">
-                <RenderMarkdown content={String.raw`$\ce{H2NCH2COOH}$`} />
-            </div>
+         <div className="box full pd-2">
+            {circuitDemos.map(({ title, description, circuit }) => (
+               <figure key={title}>
+                  <h2>{title}</h2>
+                  <CircuitDiagram circuit={circuit as Circuit} title={title} size={520} />
+                  <figcaption>{description}</figcaption>
+               </figure>
+            ))}
+         </div> */}
 		</AppWrapper>
     )
 }

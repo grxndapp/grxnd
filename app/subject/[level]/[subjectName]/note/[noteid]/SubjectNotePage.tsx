@@ -1,7 +1,7 @@
 'use client'
 import { useModal } from "@/components/Modal/ModalContext"
 import { titleCase } from "@/lib/str"
-import { BookCheck, ChevronDown, NotebookPen, Trash2 } from "lucide-react"
+import { BookCheck, ChevronDown, Notebook, NotebookPen, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { subjectCombinator } from "../../clientHelper"
@@ -53,6 +53,10 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
                   {
                      label: <>{subjectInfo.isDefaultSubject ? subjectIcon[subjectInfo.subject] : anySubjectDefIcon} {titleCase(subjectLevel)} {titleCase(subject)}</>,
                      link: subjectInfo.subjectPageUrl
+                  },
+                  {
+                     label: <><Notebook size={17} /> Notes</>,
+                     link: `${subjectInfo.subjectPageUrl}/notes`
                   }
                ]}
             />

@@ -5,14 +5,15 @@ import { notesTable, subjectFoldersTable } from "@/db/schemas"
 import { uuid } from "@/utils/uuid"
 import { and, eq, inArray } from "drizzle-orm"
 
-export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string) {
+export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, noteType?: Note['noteType']) {
    const result = await dalRequireAuth((user) => 
       dalDbOperation(async () => {
          const res = await db.insert(notesTable).values({
             userid: user.userid,
             noteid: uuid(),
             folderCodeName: `${subject.toLowerCase()}`.trim(),
-            noteJson: JSON.stringify(noteInfo)
+            noteJson: JSON.stringify(noteInfo),
+            noteType: noteType ?? "summary"
          }).returning({
             noteid: notesTable.noteid
          });
@@ -23,13 +24,14 @@ export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string) {
    return result.success ? result.data : false;
 }
 
-export async function addNoteToFolder (noteInfo: NoteMaker, folderCodeName: string) {
+export async function addNoteToFolder (noteInfo: NoteMaker, folderCodeName: string, noteType?: Note['noteType']) {
    const result = await dalRequireAuth((user) => 
       dalDbOperation(async () => {
          const res = await db.insert(notesTable).values({
             userid: user.userid,
             noteid: uuid(), folderCodeName,
-            noteJson: JSON.stringify(noteInfo)
+            noteJson: JSON.stringify(noteInfo),
+            noteType: noteType ?? "summary"
          }).returning({
             noteid: notesTable.noteid
          });

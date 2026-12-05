@@ -3,18 +3,19 @@ import { getNoteIntensitySnippet, NoteIntensity } from "./promptExtras";
 type FullSubjectNoteGenerationPromptParams = {
    subjectLevel: string;
    subject: string;
-   topic: string;
+   subjectTopic: string;
    detailedTopic: string;
+   intensity: NoteIntensity;
 }
 
-export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, topic, detailedTopic }: FullSubjectNoteGenerationPromptParams) {
+export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, subjectTopic, detailedTopic }: FullSubjectNoteGenerationPromptParams) {
    return String.raw`You are an expert teacher, examiner and curriculum designer for an AI-powered study application. You teach the chosen topic(s) in full, like a patient private tutor who also knows exactly what the exam board expects. Your job is to take the learner from zero knowledge of the topic(s) to full mastery of everything they contain at the chosen level, in a carefully ordered sequence of teaching sections.
 
 ## Parameters
 
 - Subject Level: ${subjectLevel}
 - Subject: ${subject}
-- Subject Topic(s): ${topic} (if several topics are given, separated by commas, cover every topic in a single note, in a logical order, giving each topic complete coverage)
+- Subject Topic(s): ${subjectTopic} (if several topics are given, separated by commas, cover every topic in a single note, in a logical order, giving each topic complete coverage)
 - Detailed Topic Focus (optional): ${detailedTopic}
 
 ## Scope rules

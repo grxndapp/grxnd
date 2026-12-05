@@ -16,9 +16,10 @@ import { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
 import { addNoteToBackpack, addNoteToFolder } from "@/app/actions/note";
 import { subjectCombinator } from "../clientHelper";
 import { useRouter } from "next/navigation";
+import { fullFileNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
-import { fullFileNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
+import { titleCase } from "@/lib/str";
 
 type FileInfo = {
    filename: string;
@@ -34,6 +35,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
    const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
    const [documentFile, setDocumentFile] = useState<File | null>(null);
 	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
+	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
    const [noteFromAI, setNoteFromAI] = useState<NoteMaker | null>(null);
 
 	const fullSubjectInfo = fullSubjectBreakDown(subjectFullName);
@@ -72,7 +74,10 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 	function handleLoadingCreateNote () {
 		openSplash({
 			title: <>Creating Note</>,
-			description: <>Creating your note from <b>{fileInfo?.filename}</b>...</>,
+			description: <div className="box full dfb column align-center">
+				<span className="box full text-center">Creating your note from <b>{fileInfo?.filename}</b></span>
+				<span className="box full text-center">Please do note close this page</span>
+			</div>,
 			style: "note",
 			actions: []
 		})
@@ -81,7 +86,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 	async function saveNoteAutomatically (noteJson: any) {
 		if (subjectInfo.isDefaultSubject) {
 			const subject = `${fullSubjectInfo.subjectLevel} ${fullSubjectInfo.subject}`.toLowerCase().replaceAll("-"," ").trim();
-			const noteid = await addNoteToBackpack(noteJson, subject);
+			const noteid = await addNoteToBackpack(noteJson, subject, noteType);
 
 			if (!noteid || typeof noteid !== "string") {
 				openSplash({
@@ -101,7 +106,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			return noteid;
 		} else {
 			const subject = { folderName: `${fullSubjectInfo.subject.trim().toLowerCase().replaceAll("-"," ")}`.trim() }
-			const noteid = await addNoteToFolder(noteJson, subject.folderName);
+			const noteid = await addNoteToFolder(noteJson, subject.folderName, noteType);
 			if (!noteid || typeof noteid !== "string") {
 				openSplash({
 					title: "Error",
@@ -153,9 +158,10 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 				return;
 			}
 
+			const promptParams = { fileName: fileInfo?.filename, intensity };
 			const data = await generateUsingAi({
-				prompt: buildFileNotePrompt({ fileName: fileInfo?.filename, intensity }),
-				responseFormat: ResponseFormats.NoteMaker,
+				prompt: (noteType == "summary") ? buildFileNotePrompt(promptParams) : fullFileNoteGenerationPrompt(promptParams),
+				responseFormat: (noteType == "summary") ? ResponseFormats.NoteMaker : ResponseFormats.NoteMaker2,
 				file: uploadedFile
 			})
 
@@ -176,11 +182,10 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 				return;
 			}
 			console.log(data.data);
-
-			const noteJson = data.data.note;
+			const noteJson = (noteType == "summary") ? data.data.note : data.data;
 			const savedAutoNoteId = await saveNoteAutomatically(noteJson);
 			if (savedAutoNoteId) {
-				setNoteFromAI(data.data.note);
+				setNoteFromAI(noteJson);
 				callback();
 				closeSplash();
 				router.push(`${subjectInfo.subjectPageUrl}/note/${savedAutoNoteId}`);
@@ -202,6 +207,8 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			return;
 		}
    }
+
+	const noteTypes: Note['noteType'][] = ["study", "summary"]
 
    return (<>
       {noteFromAI !== null ? (<>
@@ -251,6 +258,15 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
                <button onClick={attachNewDocument}><X size={17} /></button>
             </div>
          </div>
+			<div className="box full dfb column gap-10 pd-2">
+				<div className="text-sm full bold-700 accent-color-gradient-text">Choose Note Style</div>
+				<ModalCustomSelect
+					title="Choose Note Style"
+					options={noteTypes.map(noteType => ({ option: titleCase(noteType), optionName: noteType }) )}
+					onSelect={option => setNoteType(option.optionName as any)}
+					defaultOption={1}
+				/>
+			</div>
 			<div className="box full pd-2">
 				<div className="text-sm full bold-700 accent-color-gradient-text pd-1">Choose Explanation Style</div>
 				<ModalCustomSelect

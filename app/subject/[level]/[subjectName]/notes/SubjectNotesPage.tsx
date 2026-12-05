@@ -133,13 +133,6 @@ function DisplaySubjectNotes ({ notes: rawNotes, subjectColor, subjectPastelColo
                </div>
             </div>
          )}
-         {applyNoteFilter().length > 0 && (
-            <div className="box full pd-1">
-               <div className="text-xs fit visible-link accent-color mt-1" onClick={() => router.push(`${subjectPageUrl}/notes`)}>
-                  View all notes
-               </div>
-            </div>
-         )}
          <div className="box full pd-1 dfb column gap-10">
             {applyNoteFilter().length == 0 && (
                <div className="text-xxs full">No notes yet</div>

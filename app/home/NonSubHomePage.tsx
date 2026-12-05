@@ -3,17 +3,17 @@ import "@/styles/paywall.css"
 import { useEffect, useState } from "react";
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowRight, Bell, Check, Crown, UserRoundCog } from 'lucide-react';
+import { ArrowRight, Bell, Crown } from 'lucide-react';
 import { BiSolidZap } from "react-icons/bi";
 import { CustomRawIcon } from "@/components/Icons/Icon";
 import { useModal } from "@/components/Modal/ModalContext";
-import Spacing from '@/components/Spacing/Spacing';
-import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
-import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import { AnimatePresence, motion } from "framer-motion";
 import { CustomIconUrls } from "@/lib/icons";
 import { FillInTheBlankIllustration, NotesIllustration, QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
 import { EyebrowIconContainerStyles, NormalCardStyles } from "@/styles-extra/styles";
+import Spacing from '@/components/Spacing/Spacing';
+import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
+import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import StudyMethodCard from "@/components/StudyMethodCard/StudyMethodCard";
 import Card from "@/components/Card/Card";
 import ProUpgradeCta from "@/components/ProUpgradeCta/ProUpgradeCta";
@@ -25,7 +25,7 @@ export default function NonSubHomePage ({ welcomeString }: { welcomeString: stri
    const { data: session } = useSession();
    const { showModal, close } = useModal();
    const studyMethodIconSize = 40;
-   const [useGrxndFree, setUseGrxndFree] = useState(false);
+   const [useGrxndFree, setUseGrxndFree] = useState(true);
 
    function handleUseGrxndFree() {
       if (window.localStorage) {

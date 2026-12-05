@@ -1,7 +1,7 @@
 'use client'
 import { titleCase } from "@/lib/str";
 import { anySubjectDefIcon, subjectIcon } from "@/utils/subjects";
-import { File, LibraryBig } from "lucide-react";
+import { File, LibraryBig, Notebook } from "lucide-react";
 import { useRef, useState } from "react";
 import { subjectCombinator } from "../clientHelper";
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
@@ -34,6 +34,10 @@ export default function CreateNewNote ({ subject, subjectLevel, isDefaultSubject
                   {
                      label: <>{subjectInfo.isDefaultSubject ? subjectIcon[subjectInfo.subject] : anySubjectDefIcon} {titleCase(subjectLevel)} {titleCase(subject)}</>,
                      link: subjectInfo.subjectPageUrl
+                  },
+                  {
+                     label: <><Notebook size={17} /> Notes</>,
+                     link: `${subjectInfo.subjectPageUrl}/notes`
                   }
                ]}
             />
@@ -46,11 +50,11 @@ export default function CreateNewNote ({ subject, subjectLevel, isDefaultSubject
             {isDefaultSubject ? (<>
                <SwitchSlide 
                   items={[
-                     { label: <><File size={17} /> Upload</>, key: "document" },
                      { label: <><LibraryBig size={17} /> Choose Subject</>, key: "subject" },
+                     { label: <><File size={17} /> Upload</>, key: "document" },
                   ]}
                   onItemSelected={(key: any) => setFormType(key)}
-                  defaultKeySelectedIndex={1}
+                  defaultKeySelectedIndex={0}
                />
 
                {(formType == "document") && (<DocumentNoteMaker subjectFullName={subjectInfo.subjectFullName}  />)}

@@ -1,0 +1,107 @@
+.study-plan-subject-btn {
+   width: 100%;
+   max-width: 340px;
+   border-radius: 30px;
+   border: 1px solid var(--accent-color-10);
+   cursor: pointer;
+   background: white;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   text-align: center;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
+   padding: 30px;
+}
+
+.study-plan-subject-btn.selected {
+   font-weight: 900;
+   background: #f0f0ff;
+   background-image: url("/grxnd-study.svg");
+   background-repeat: repeat, no-repeat;
+   background-size: 480px auto, cover;
+   background-position: center top;
+}
+
+@media screen and (min-width: 1200px) {
+   .study-plan-subject-btn:hover {
+      transform: rotate(2deg) scale(1.1);
+   }
+}
+
+.study-plan-subject-btn:active {
+   transform: rotate(-5deg) scale(0.9);
+}
+
+.task-checkbox {
+   width: 25px;
+   aspect-ratio: 1;
+   border: 3px solid var(--accent-color-50);
+   border-radius: 100%;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   padding: 2px;
+   color: white;
+}
+
+.task-checkbox.selected {
+   border: 3px solid var(--accent-color);
+   background-color: var(--accent-color);
+}
+
+.study-plan-page-up-next-card-container {
+   width: 100%;
+   padding: 15px;
+   border-radius: 20px;
+   background-color: white;
+   border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+}
+
+.study-plan-page-up-next-card-container > .study-plan-page-up-next-card {
+   width: 100%;
+   display: flex;
+   align-items: start;
+   justify-content: center;
+   gap: 10px;
+}
+
+.study-plan-page-up-next-card > .study-plan-page-up-next-card-icon {
+   width: fit-content;
+   height: fit-content;
+}
+
+.study-plan-page-up-next-card > .study-plan-page-up-next-card-info {
+   width: 100%;
+   display: flex;
+   flex-direction: column;
+   padding: 10px 0;
+}
+
+@media screen and (max-width: 1000px) {
+   .study-plan-page-up-next-card {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      gap: 10px;
+      padding: 10px;
+   }
+
+   .study-plan-page-up-next-card > .study-plan-page-up-next-card-info {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0;
+   }
+}
+
+.study-plan-page-task-box {
+   width: 100%;
+   border-radius: 20px;
+   padding: 15px;
+   background-color: var(--accent-color-10);
+}

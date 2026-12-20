@@ -4,7 +4,7 @@ import { anySubjectDefIcon, customSubjectToBoldColor, customSubjectToPastelColor
 import { getSubjectPageUrl } from "./helper";
 
 export function subjectCombinator (subject: string, subjectLevel: string) {
-   const subjectFullName = titleCase(`${subjectLevel} ${subject}`);
+   const subjectFullName = titleCase(`${subjectLevel} ${subject}`.trim());
    const subjectInfo = titleCase(`${subjectLevel} ${subject}`.trim());
 
    const fullSubjectInfo = fullSubjectBreakDown(subjectInfo);

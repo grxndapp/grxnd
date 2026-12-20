@@ -20,7 +20,6 @@ export default function SubjectNotesPage ({ notes, subject, subjectLevel }: { no
       <AppWrapper>
          <div className="box full">
             <BackpackBreadcrumb
-               startingBackpack
                links={[
                   {
                      label: <>{subjectInfo.isDefaultSubject ? subjectIcon[subjectInfo.subject] : anySubjectDefIcon} {titleCase(subjectLevel)} {titleCase(subject)}</>,
@@ -28,8 +27,9 @@ export default function SubjectNotesPage ({ notes, subject, subjectLevel }: { no
                   }
                ]}
             />
-            <div className="box full mb-1">
-               <div className="text-xl full bold-700 accent-color-gradient-dark-text">{subjectInfo.subjectLevel} {subjectInfo.subject} Notes</div>
+            <div className="box full">
+               <div className="text-xl full bold-700" style={{ color: subjectInfo.subjectColor }}>{subjectInfo.subjectLevel} {subjectInfo.subject} Notes</div>
+               <div className="text-xs full">You have {notes.length} {pluralSuffixer('note', notes.length, 's')}</div>
             </div>
 
             <DisplaySubjectNotes
@@ -108,7 +108,7 @@ function DisplaySubjectNotes ({ notes: rawNotes, subjectColor, subjectPastelColo
       <div className="box full no-select">
          <div className="box full dfb align-center gap-10 pd-1">
             <input 
-               type="text" className="xxs pd-14 pdx-2 radius-20 full mw-600" placeholder="Search Notes..."
+               type="text" className="xs pd-14 pdx-2 radius-20 full mw-600" placeholder="Search Notes..."
                value={searchNotesQuery} onChange={e => setSearchNotesQuery(e.target.value)}
             />
             <button 
@@ -135,7 +135,7 @@ function DisplaySubjectNotes ({ notes: rawNotes, subjectColor, subjectPastelColo
          )}
          <div className="box full pd-1 dfb column gap-10">
             {applyNoteFilter().length == 0 && (
-               <div className="text-xxs full">No notes yet</div>
+               <div className="text-xs full">No notes found</div>
             )}
             {applyNoteFilter().map(note => {
                const fullSubjectInfo = fullSubjectBreakDown(note.folderCodeName);

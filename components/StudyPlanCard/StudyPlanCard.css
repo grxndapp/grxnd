@@ -1,0 +1,75 @@
+.study-plan-card {
+   width: 100%;
+   border-radius: 25px;
+   padding: 25px;
+   border: 1px solid var(--accent-color-10);
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+   background-color: white;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 4px;
+   background-image: none;
+   user-select: none;
+}
+
+@media screen and (min-width: 1200px) {
+   .study-plan-card {
+      max-width: calc(600px - 10px);
+      /* background-image: url("/grxnd-study.svg");
+      background-size: 480px auto, cover;
+      background-position: center top; */
+   }
+}
+
+.study-plan-card > .study-plan-card-icon {
+   width: fit-content;
+   height: fit-content;
+}
+
+.study-plan-up-next-card-container {
+   width: 100%;
+   padding: 15px;
+   border-radius: 20px;
+   background-color: var(--accent-color-10);
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+}
+
+.study-plan-up-next-card-container > .study-plan-up-next-card {
+   width: 100%;
+   display: flex;
+   align-items: start;
+   justify-content: center;
+   gap: 10px;
+}
+
+.study-plan-up-next-card > .study-plan-up-next-card-icon {
+   width: fit-content;
+   height: fit-content;
+}
+
+.study-plan-up-next-card > .study-plan-up-next-card-info {
+   width: 100%;
+   display: flex;
+   flex-direction: column;
+   padding: 10px 0;
+}
+
+@media screen and (max-width: 1000px) {
+   .study-plan-up-next-card {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      gap: 10px;
+      padding: 10px;
+   }
+
+   .study-plan-up-next-card > .study-plan-up-next-card-info {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0;
+   }
+}

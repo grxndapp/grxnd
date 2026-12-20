@@ -1,4 +1,5 @@
 .mafs-diagram-wrapper {
+   width: fit-content;
    overflow: hidden;
    border-radius: 20px;
 }

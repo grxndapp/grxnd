@@ -1,7 +1,7 @@
 'use client'
-import { NotebookPen, RotateCcw, Settings } from "lucide-react";
+import { Edit2, NotebookPen, RotateCcw, Settings } from "lucide-react";
 import { fullSubjectBreakDown, retrieveSubjectTopic } from "@/utils/subjects";
-import { RefObject, useState } from "react";
+import { useEffect, useState } from "react";
 import { generateUsingAi } from "@/app/actions/ai";
 import { subjectNoteMakerPrompt } from "@/prompts/subjectNoteMaker";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
@@ -13,28 +13,53 @@ import { addNoteToBackpack, addNoteToFolder } from "@/app/actions/note";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { titleCase } from "@/lib/str";
+import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
 import { fullSubjectNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
+import { HomePageCardStyles } from "@/styles-extra/styles";
+import { NotesIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
+import { trackPlanActivity } from "@/app/actions/record-study-plan";
 import Spacing from "@/components/Spacing/Spacing"
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
+import Card from "@/components/Card/Card";
 
 type StepSection = "topic" | "detailed-create";
 
-export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { contentRef: RefObject<HTMLDivElement | null>, subjectFullName: string }) {
+export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName: string }) {
 	const router = useRouter();
    const { openSplash, closeSplash } = useSplashScreen();
+
+	const fullSubjectInfo = fullSubjectBreakDown(subjectFullName);
+	const subjectInfo = subjectCombinator(fullSubjectInfo.subject, fullSubjectInfo.subjectLevel);
+	const topicChoices = retrieveSubjectTopic(fullSubjectInfo.subjectLevel, fullSubjectInfo.subject);
+
+   const { activity } = useStudyActivity();
+   const presetTopic = (
+      activity?.type === "notes" && 
+      activity.subjectInformation == subjectInfo.subjectFullName &&
+      activity.topic
+   )
 	
 	const [stepSections, setStepSections] = useState<StepSection>("topic");
-	const [topicSelected, setTopicSelected] = useState<string>('');
+	const [topicSelected, setTopicSelected] = useState<string>(presetTopic ? activity.topic : '');
    const [detailedTopic, setDetailedTopic] = useState('');
 	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
    const [noteFromAI, setNoteFromAI] = useState<any | null>(null);
 	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
 	const [showMoreSettings, setShowMoreSettings] = useState(false);
 
-	const fullSubjectInfo = fullSubjectBreakDown(subjectFullName);
-	const subjectInfo = subjectCombinator(fullSubjectInfo.subject, fullSubjectInfo.subjectLevel);
-	const topicChoices = retrieveSubjectTopic(fullSubjectInfo.subjectLevel, fullSubjectInfo.subject);
+	useEffect(() => {
+		if (activity) {
+			const presetTopic = (
+				activity?.type === "notes" && 
+				activity.subjectInformation == subjectInfo.subjectFullName &&
+				activity.topic
+			)
+			if (presetTopic) {
+				setStepSections("detailed-create")
+			}
+		}
+	}, [activity])
 
 	function handleLoadingCreateNote () {
 		openSplash({
@@ -47,8 +72,23 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 			actions: []
 		})
 	}
+		
+	async function updateStudySessionNotes (noteid: string) {
+		if (!activity) return;
+		const { subjectLevel, subject } = subjectInfo;
+		await trackPlanActivity({
+			planId: activity?.planTask?.planId,
+			subjectInformation: activity.subjectInformation,
+			sourceId: `${subjectLevel} ${subject}/${topicSelected}`.toLowerCase(),
+			type: "notes",
+			resourceId: noteid,
+			day: activity.planTask?.studyDay!,
+			event: { kind: "finish", score: null },
+		});
+	}
 	
 	async function saveNoteAutomatically (noteJson: any) {
+		// add the default topic names to the notes title
 		if (subjectInfo.isDefaultSubject) {
 			const subject = `${fullSubjectInfo.subjectLevel} ${fullSubjectInfo.subject}`.toLowerCase().replaceAll("-"," ").trim();
 			const noteid = await addNoteToBackpack(noteJson, subject, noteType);
@@ -68,6 +108,7 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 				})
 				return false;
 			}
+			await updateStudySessionNotes(noteid);
 			return noteid;
 		} else {
 			const subject = { folderName: `${fullSubjectInfo.subject.trim().toLowerCase().replaceAll("-"," ")}`.trim() }
@@ -87,6 +128,7 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 				})
 				return false;
 			}
+			await updateStudySessionNotes(noteid);
 			return noteid;
 		}
 	}
@@ -108,7 +150,8 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 			}
 			const data = await generateUsingAi({
 				prompt: (noteType == "summary") ? subjectNoteMakerPrompt(promptParams) : fullSubjectNoteGenerationPrompt(promptParams),
-				responseFormat: (noteType == "summary") ? ResponseFormats.NoteMaker : ResponseFormats.NoteMaker2
+				responseFormat: (noteType == "summary") ? ResponseFormats.NoteMaker : ResponseFormats.NoteMaker2,
+				customModel: (noteType == "summary") ? undefined : "z-ai/glm-5.3-flash"
 			})
 
 			if (data.success == false) {
@@ -127,11 +170,14 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 				callback()
 				return;
 			}
-			console.log(data.data)
 			const noteJson = (noteType == "summary") ? data.data.note : data.data;
-			const savedAutoNoteId = await saveNoteAutomatically(noteJson);
+			
+			// add the selected as the title of the note
+			const formattedNoteJson = { ...noteJson, title: topicSelected ?? noteJson.title }
+			const savedAutoNoteId = await saveNoteAutomatically(formattedNoteJson);
+			
 			if (savedAutoNoteId) {
-				setNoteFromAI(noteJson);
+				setNoteFromAI(formattedNoteJson);
 				callback();
 				closeSplash();
 				router.push(`${subjectInfo.subjectPageUrl}/note/${savedAutoNoteId}`);
@@ -158,7 +204,6 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 	const noteTypes: Note['noteType'][] = ["study", "summary"]
 
    return (<>
-      <Spacing />
       {(noteFromAI !== null) && (<>
 			<div className="text-s full pd-1">Redirecting you to your note...</div>
       </>)}
@@ -175,10 +220,34 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 							setTopicSelected(option)
 							setStepSections("detailed-create")
 						}}
+						styles={{ maxWidth: "600px" }}
+						defaultOption={topicSelected ? topicChoices?.indexOf(topicSelected) : undefined}
 					/>
 				</div>)}
 				
 				{(stepSections == "detailed-create") && (<>
+					<div className="box full pd-2 dfb column gap-15 align-center">
+						<Card styles={{ ...HomePageCardStyles, maxWidth: "600px", cursor: "pointer" }}>
+							<div className="box full dfb align-center gap-10">
+								<div className="box fit h-full pd-05 dfb align-center justify-center">
+									<NotesIllustration size={50} />
+								</div>
+								<div className="box full dfb column">
+									<div className="text-xs full bold-600 break-word">{topicSelected}</div>
+									<div 
+										className="text-xxs dfb align-center break-word gap-5 accent-color bold-600 full visible-link"
+										onClick={() => {
+											setTopicSelected("")
+											setStepSections("topic")
+										}}
+									>
+										<Edit2 size={17} /> Change Topic
+									</div>
+								</div>
+							</div>
+						</Card>
+					</div>
+					
 					{(showMoreSettings) ? (<>
 						<Spacing />
 						<div className="text-sm bold-600 full">Detailed Topic (optional)</div>
@@ -222,19 +291,15 @@ export default function SubjectNoteMaker ({ contentRef, subjectFullName }: { con
 						</div>
 					</>)}
 					
-					<Spacing />
-					<div className="box full pd-1">
-						<AwaitButton className="xxs full mw-500 pd-15 tiny-shadow accent-hover radius-20" onClick={createNoteAI}>
-							<div className="box full dfb column align-center">
-								<span className="text-xs full bold-600 dfb justify-center align-center gap-5"><NotebookPen size={17} /> Generate Note</span>
-								<div className="text-t full bold-500" style={{ opacity: 0.8 }}>Deep dive learning</div>
-							</div>
+					<div className="box full pd-1 mt-1">
+						<AwaitButton className="xs full pd-15 tiny-shadow accent-hover radius-20" onClick={createNoteAI}>
+							<NotebookPen size={17} /> Generate Note
 						</AwaitButton>
 					</div>
 					<Spacing size={2} />
 				</>)}
 
-				<Spacing size={7} />
+				<Spacing size={6} />
 			</div>
       )}
    </>)

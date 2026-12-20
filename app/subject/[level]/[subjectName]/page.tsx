@@ -5,6 +5,7 @@ import { and, desc, eq, or } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import SubjectStatPage from "./SubjectStatPage";
 import LoadingPage from "./loading";
+import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
 
 type SubjectStatProps = {
    params: Promise<{
@@ -54,15 +55,19 @@ export default async function SubjectStat ({ params }: SubjectStatProps) {
    )
 
    if (quizzes.success) {
-      return (
-         <SubjectStatPage 
-            subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
-            subject={subjectName.replaceAll("-"," ")} 
-            quizzes={quizzes.data.quizzes as any}
-            notes={quizzes.data.notes as any}
-         />
-      );
+      if ((quizzes.data.notes.length + quizzes.data.quizzes.length) > 0) {
+         return (
+            <SubjectStatPage 
+               subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
+               subject={subjectName.replaceAll("-"," ")} 
+               quizzes={quizzes.data.quizzes as any}
+               notes={quizzes.data.notes as any}
+            />
+         );
+      } else {
+         return <NotFoundPage item="subject" />
+      }
    } else {
-      return <LoadingPage />;
+      return <NotFoundPage item="subject" />
    }
 }

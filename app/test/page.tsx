@@ -1,6 +1,7 @@
-'use client'
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import FullNoteViewer from "@/components/NoteViewer/FullNoteViewer";
+import OnboardingAnimationsDemo from "@/components/Onboarding/OnboardingAnimationsDemo";
+import QuizStudyLoader from "../onboarding/QuizStudyLoader";
 
 const circuitDemos = [
   {
@@ -498,30 +499,12 @@ const mafsDemos = [
 ]
 
 
-export default function page() {
+export default async function page() {
 
    return (
 		<AppWrapper>
-      123 hi
-         {/* <div className="box full pd-2">
-            {mafsDemos.map((data, index) => (
-               <figure key={index} style={{ maxWidth: 640 }}>
-                  <h2>{data.title}</h2>
-                  <MafsDiagram graph={data as any} />
-                  <figcaption>{data.caption}</figcaption>
-               </figure>
-            ))}
-         </div>
-
-         <div className="box full pd-2">
-            {circuitDemos.map(({ title, description, circuit }) => (
-               <figure key={title}>
-                  <h2>{title}</h2>
-                  <CircuitDiagram circuit={circuit as Circuit} title={title} size={520} />
-                  <figcaption>{description}</figcaption>
-               </figure>
-            ))}
-         </div> */}
+      <QuizStudyLoader />
+      <OnboardingAnimationsDemo />
 		</AppWrapper>
     )
 }

@@ -8,6 +8,8 @@ import Card from "../Card/Card";
 import RenderMarkdown from "../RenderMarkdown/RenderMarkdown";
 import StudyDiagram from "../StudyDiagram/StudyDiagram";
 import ProgressBar from "../ProgressBar/ProgressBar";
+import { scrollAllToTop } from "@/utils/ui";
+import { isValidDiagram } from "@/utils/diagramValidator";
 
 type FullNoteViewerProps = {
    note: DeepDiveNote;
@@ -24,15 +26,6 @@ export default function FullNoteViewer ({ note, noteName }: FullNoteViewerProps)
       setNoteOpenSections(prev => (['key_concepts']))
       setShowPracticeSolutions(false);
    }, [sectionIndex])
-
-   function scrollAllToTop() {
-      document.scrollingElement?.scrollTo({ top: 0, behavior: "instant" });
-      document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
-         if (el.scrollTop !== 0) {
-            el.scrollTo({ top: 0, behavior: "smooth" });
-         }
-      });
-   }
 
    function handleToggleNoteSection (sectionName: string) {
       setNoteOpenSections(prev => (
@@ -52,11 +45,11 @@ export default function FullNoteViewer ({ note, noteName }: FullNoteViewerProps)
    }
    
    function hasDiagram (diagram: object) {
-      return Object.keys(diagram).includes("type");
+      return Object.keys(diagram).includes("type") && isValidDiagram(diagram);
    }
 
    function handleGotoPreviousSection () {
-      setSectionIndex(prev => ((prev > 1) ? prev-1 : prev));
+      setSectionIndex(prev => ((prev > 0) ? prev-1 : prev));
       scrollAllToTop();
    }
    
@@ -65,8 +58,7 @@ export default function FullNoteViewer ({ note, noteName }: FullNoteViewerProps)
       scrollAllToTop();
    }
    
-   const noteSectionTitleClassname = "text-xl bold-700 mb-05 full accent-color-gradient-dark-text cursor-pointer no-select"
-   const noteSectionClassname = "text-m fit bold-700 mt-1 accent-color-gradient-dark-text cursor-pointer dfb align-center gap-5"
+   const noteSectionClassname = "text-m fit bold-700 mt-1 accent-color-gradient-dark-text cursor-pointer dfb align-center gap-5 no-select"
    const diagramSize = 420;
 
    return (
@@ -126,10 +118,10 @@ export default function FullNoteViewer ({ note, noteName }: FullNoteViewerProps)
                            : (
                               <div className="text-xxs pd-05 dfb column mb-15" style={lineStyles} key={index}>
                                  <div className="text-xs bold-600 full"><u><RenderMarkdown content={rule.title} styles={{lineHeight:2}} /></u></div>
+                                 {rule.diagram && (<div className="text-xxs full pd-1 pdx-1">
+                                    <StudyDiagram diagram={rule.diagram} size={diagramSize} />
+                                 </div>)}
                                  <div className="text-xxs full pdx-1"><RenderMarkdown content={rule.rule} /></div>
-                                 {/* <div className="text-xxs full pdx-1">
-                                    <RenderMarkdown content={rule.diagram} />
-                                 </div> */}
                               </div>
                            )
                      ))}
@@ -236,7 +228,9 @@ export default function FullNoteViewer ({ note, noteName }: FullNoteViewerProps)
                      )}
                   </> : <></>}
                   
-                  <div className="text-xxs full pd-1">{currNoteSect().shortMessage}</div>
+                  <div className="text-xxs full pd-1">
+                     <RenderMarkdown content={currNoteSect().shortMessage} />
+                  </div>
                   <div className="box full pd-1 dfb wrap gap-10">
                      {(sectionIndex > 0) && (
                         <button className="xxs pd-14 pdx-2 outline-black tiny-shadow radius-20" onClick={handleGotoPreviousSection}>

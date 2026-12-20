@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { grxndTutorUsageTable } from "@/db/schemas";
 import { uuid } from "@/utils/uuid";
 
-export async function addTutorUsage (tutorResponse: TutorResponse, imageUrl: string) {
+export async function addTutorUsage (tutorResponse: SolverResponse, imageUrl: string) {
    try {
       const result = await dalRequireAuth((user) => 
          dalDbOperation(async () => {

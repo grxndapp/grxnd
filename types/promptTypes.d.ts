@@ -46,6 +46,7 @@ type NoteMaker = {
 
 type QuizQuestion = {
    question: string;
+   diagram: Diagram;
    options: string[];
    answerIndex: number;
    answerExplanation: string;

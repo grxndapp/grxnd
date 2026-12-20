@@ -22,7 +22,8 @@ export function convertToMilliseconds(
   return dateObj.getTime();
 }
 
-export function formatMilliseconds(ms: number, withoutTime?: boolean): string {
+export function formatMilliseconds(milliseconds: number | string, withoutTime?: boolean, showDay?: boolean, shortHandMonth?: boolean): string {
+  const ms = (typeof milliseconds == "string") ? parseInt(milliseconds) : milliseconds;
   const date = new Date(ms);
 
   const day = date.getDate();
@@ -42,9 +43,16 @@ export function formatMilliseconds(ms: number, withoutTime?: boolean): string {
 
   const formattedMinutes = minutes.toString().padStart(2, '0');
 
+  const dayNames = [
+    "Sunday", "Monday", "Tuesday", "Wednesday",
+    "Thursday", "Friday", "Saturday"
+  ];
+
+  const dayName = showDay ? `${dayNames[date.getDay()]} ` : "";
+
   return withoutTime
-    ? `${day} ${month} ${year}`
-    : `${day} ${month} ${year}, ${hours}:${formattedMinutes} ${timePeriod}`
+    ? `${dayName}${day} ${shortHandMonth ? month.substring(0,3) : month} ${year}`
+    : `${dayName}${day} ${shortHandMonth ? month.substring(0,3) : month} ${year}, ${hours}:${formattedMinutes} ${timePeriod}`
 }
 
 export function getWeekRange(date?: Date) {
@@ -96,4 +104,46 @@ export function timeAgo(date: number): string {
 
   const years = Math.floor(days / 365);
   return `${years} year${years === 1 ? "" : "s"} ago`;
+}
+
+export function getToday (timezone?: string) {
+  const format = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  return format.format(new Date(Date.now()));
+}
+
+export function formatDuration (minutes: number): string {
+  if (minutes >= 300) return "5+ hours";
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return [
+    hours > 0 && `${hours} hour${hours !== 1 ? "s" : ""}`,
+    remainingMinutes > 0 &&
+      `${remainingMinutes} min${remainingMinutes !== 1 ? "s" : ""}`,
+  ]
+    .filter(Boolean)
+    .join(" ") || "0 mins";
+}
+
+export function compareDates (date1: Date | string, date2: Date | string, type: "date-eq" | "earlier" | "later") {
+  try {
+    const cleanedDate1 = new Date(date1); 
+    const cleanedDate2 = new Date(date2); 
+    if (type == "date-eq") {
+      return (cleanedDate1.toDateString() == cleanedDate2.toDateString());
+    } else if (type == "earlier") {
+      return (cleanedDate1.toDateString() < cleanedDate2.toDateString());
+    } else if (type == "later") {
+      return (cleanedDate1.toDateString() > cleanedDate2.toDateString());
+    }
+  } catch (err) {
+    console.log(err);
+    return false;
+  }
 }

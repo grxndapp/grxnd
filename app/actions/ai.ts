@@ -19,7 +19,7 @@ type GenerateUsingAiParams = {
 }
 
 const OpenRouterApiUrl = "https://openrouter.ai/api/v1/chat/completions";
-const AiModel = "anthropic/claude-haiku-5.5" // "google/gemini-2.5-flash"
+const AiModel = "anthropic/claude-haiku-5.5" // "moonshotai/kimi-k3.1-pro"
 const SystemPrompt = `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher).
 
 ## SQA STYLE
@@ -133,6 +133,8 @@ If any check fails, fix it before responding.`;
 
 export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat, customModel }: GenerateUsingAiParams) {
    try {
+      console.info("[Grxnd] generateUsingAi called");
+
       // Use your existing server-side session helper
       const user = await getCurrentUser();
       if (!user) {

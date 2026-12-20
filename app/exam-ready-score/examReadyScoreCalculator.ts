@@ -10,7 +10,7 @@ import { subjectPastelBgColors } from "@/utils/subjects";
 
 
 // ---------- Types ----------
-type TargetGrade = "A" | "B";
+type TargetGrade = "A" | "B" | "C";
 export type ReadinessStatus =
 	| "Just Getting Started"
 	| "Building Momentum"
@@ -70,7 +70,7 @@ export type ExamReadyScore = {
 
 // Quiz average the student should aim for to be safe on the real exam.
 // (Set slightly above the grade boundary: A = 70%, B = 60%.)
-const QUIZ_AVERAGE_NEEDED: Record<TargetGrade, number> = { A: 80, B: 70 };
+const QUIZ_AVERAGE_NEEDED: Record<TargetGrade, number> = { A: 80, B: 70, C: 60 };
 
 const DEFAULT_THEME_COLOUR = "#e3eef8";
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -106,8 +106,8 @@ function getStatus(score: number): ReadinessStatus {
 
 // ---------- Main function ----------
 
-export function createExamReadyScore(subjectLevel: string, subject: string, targetGrade: TargetGrade, examDate: Date, quizzes: SavedQuiz[]): ExamReadyScore {
-	const topics = retrieveSubjectTopic(subjectLevel, subject) ?? [];
+export function createExamReadyScore(subjectLevel: string, subject: string, targetGrade: TargetGrade, examDate: Date, quizzes: SavedQuiz[], defaultSubTopics?: string[]): ExamReadyScore {
+	const topics = retrieveSubjectTopic(subjectLevel, subject) ?? (defaultSubTopics ?? []);
 	const averageNeeded = QUIZ_AVERAGE_NEEDED[targetGrade];
 
 	// Only quizzes for this level + subject + a valid topic

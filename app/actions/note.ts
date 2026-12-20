@@ -1,9 +1,10 @@
 "use server"
 import { dalDbOperation, dalRequireAuth, dalRequireSubscribedAuth } from "@/dal/helpers"
 import { db } from "@/db"
-import { notesTable, subjectFoldersTable } from "@/db/schemas"
+import { notesTable, studyPlansTable, studySessionsTable, subjectFoldersTable } from "@/db/schemas"
 import { uuid } from "@/utils/uuid"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, exists, inArray, sql } from "drizzle-orm"
+import { recordStudyStreak } from "./studyStreak"
 
 export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, noteType?: Note['noteType']) {
    const result = await dalRequireAuth((user) => 
@@ -20,6 +21,8 @@ export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, n
          return res[0].noteid!;
       })
    );
+   
+   await recordStudyStreak();
 
    return result.success ? result.data : false;
 }
@@ -38,6 +41,8 @@ export async function addNoteToFolder (noteInfo: NoteMaker, folderCodeName: stri
          return res[0].noteid!;
       })
    );
+   
+   await recordStudyStreak();
 
    return result.success ? result.data : false;
 }
@@ -62,8 +67,61 @@ export async function addNoteToNewFolder (noteInfo: NoteMaker, folderCodeName: s
          }
       })
    );
+   
+   await recordStudyStreak();
 
    return result.success ? result.data : false;
+}
+
+async function removeTasksNeedingDeletedNote (noteId: string) {
+   if (!noteId.trim()) return false;
+
+   const referencesNote = sql`(item.task #>> '{source,id}') = ${noteId}`;
+
+   try {
+      const result = await dalRequireAuth(user =>
+         dalDbOperation(async () => {
+            await db
+               .update(studySessionsTable)
+               .set({
+                  tasks: sql`
+                     (
+                        select coalesce(
+                           jsonb_agg(item.task order by item.position),
+                           '[]'::jsonb
+                        )
+                        from jsonb_array_elements(${studySessionsTable.tasks})
+                           with ordinality as item(task, position)
+                        where (${referencesNote}) is not true
+                     )
+                  `,
+                  version: sql`${studySessionsTable.version} + 1`,
+               })
+               .where(and(
+                  exists(
+                     db.select({ id: studyPlansTable.planId })
+                        .from(studyPlansTable)
+                        .where(and(
+                           eq(studyPlansTable.planId, studySessionsTable.planId),
+                           eq(studyPlansTable.userid, user.userid!),
+                        ))
+                  ),
+                  sql`exists (
+                     select 1
+                     from jsonb_array_elements(${studySessionsTable.tasks}) as item(task)
+                     where ${referencesNote}
+                  )`,
+               ));
+
+            return true;
+         })
+      );
+
+      return result.success;
+   } catch (err) {
+      console.error("Failed to remove study tasks for deleted note", err);
+      return false;
+   }
 }
 
 export async function deleteSubjectNote (noteId: string) {
@@ -77,7 +135,8 @@ export async function deleteSubjectNote (noteId: string) {
             return res.rowCount === 1;
          })
       );
-      return deleted.success ? deleted.data : false;
+      const deletedStudySessions = await removeTasksNeedingDeletedNote(noteId);
+      return (deleted.success && deletedStudySessions) ? deleted.data : false;
    } catch (err) {
       console.error(err);
       return false;
@@ -95,7 +154,17 @@ export async function deleteSubjectNotes (noteIds: string[]) {
             return res.rowCount === noteIds.length;
          })
       );
-      return deleted.success ? deleted.data : false;
+
+      let deletedAllStudySessions = true;
+      for (const noteId of noteIds) {
+         const deletedStudySession = await removeTasksNeedingDeletedNote(noteId);
+         if (!deletedStudySession) {
+            deletedAllStudySessions = false;
+            break;
+         }
+      }
+
+      return (deleted.success && deletedAllStudySessions) ? deleted.data : false;
    } catch (err) {
       console.error(err);
       return false;

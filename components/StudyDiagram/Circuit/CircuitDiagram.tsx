@@ -327,7 +327,10 @@ export default function CircuitDiagram({circuit,size="100%",color="currentColor"
 }) {
   let diagram:ReturnType<typeof makeLayout>;
   try { diagram=makeLayout(circuit); }
-  catch (error) { return <p role="alert">Circuit diagram: {error instanceof Error?error.message:"Invalid circuit"}</p>; }
+  catch (error) {
+    console.log(error); 
+    return null;
+  }
   return <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label={title} viewBox={diagram.viewBox}
     className={className} style={{display:"block",width:size,maxWidth:"100%",height:"auto",color,...style}}>
     <title>{title}</title>

@@ -24,7 +24,11 @@
    cursor: pointer;
    background-color: white;
 }
-.modal-select:hover > .selected-option { background-color: var(--accent-color-10) !important; }
+
+@media screen and (min-width: 1200px) {
+   .modal-select:hover > .selected-option { background-color: var(--accent-color-10) !important; }
+}
+
 .modal-select > .selected-option:active { background-color: var(--accent-color-30) !important; }
 
 .modal-select .selected-option .content {
@@ -108,10 +112,12 @@
    position: relative;
 }
 
-.modal-select .options-modal-container .options-modal-box .options-list .option:hover {
-   background: #f7f7f7;
-   cursor: pointer;
-   user-select: none;
+@media screen and (min-width: 1200px) {
+   .modal-select .options-modal-container .options-modal-box .options-list .option:hover {
+      background: #f7f7f7;
+      cursor: pointer;
+      user-select: none;
+   }
 }
 
 .modal-select .options-modal-container .options-modal-box .options-list .option.selected {
@@ -156,5 +162,7 @@
    cursor: pointer;
 }
 
-.modal-select .options-modal-container .options-modal-box .close-ms .close-btn:hover { scale: 1.1; }
+@media screen and (min-width: 1200px) {
+   .modal-select .options-modal-container .options-modal-box .close-ms .close-btn:hover { scale: 1.1; }
+}
 .modal-select .options-modal-container .options-modal-box .close-ms .close-btn:active { scale: 0.9; }

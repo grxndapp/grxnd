@@ -5,9 +5,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import { sanitise } from "@/utils/extractJson";
 import { fullSubjectBreakDown, isAmongstDefaultSubjects, retrieveSubjectTopic } from "@/utils/subjects";
-import LoadingPage from "./loading";
 import SubjectStartQuiz from "./SubjectStartQuiz";
 import DefaultSubjectStartQuiz from "./DefaultSubjectStartQuiz";
+import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
 
 type SubjectStatProps = {
    params: Promise<{
@@ -55,16 +55,21 @@ export default async function SubjectNotesStartQuiz ({ params, searchParams }: S
       );
    
       if (subjectNotesForQuiz.success) {
-         return (
-            <DefaultSubjectStartQuiz 
-               subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
-               subject={subjectName.replaceAll("-"," ")} 
-               subjectTopics={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
-               noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
-            />
-         );
+         const { noteSelected, notes } = subjectNotesForQuiz.data;
+         if (noteSelected || notes) {
+            return (
+               <DefaultSubjectStartQuiz 
+                  subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
+                  subject={subjectName.replaceAll("-"," ")} 
+                  subjectTopics={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
+                  noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
+               />
+            );
+         } else {
+            return <NotFoundPage item="note" />;
+         }
       } else {
-         return <LoadingPage />;
+         return <NotFoundPage item="note" />;
       }
 
    } else {
@@ -89,16 +94,21 @@ export default async function SubjectNotesStartQuiz ({ params, searchParams }: S
       );
    
       if (subjectNotesForQuiz.success) {
-         return (
-            <SubjectStartQuiz 
-               subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
-               subject={subjectName.replaceAll("-"," ")} 
-               notes={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
-               noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
-            />
-         );
+         const { noteSelected, notes } = subjectNotesForQuiz.data;
+         if (noteSelected || notes) {
+            return (
+               <SubjectStartQuiz 
+                  subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
+                  subject={subjectName.replaceAll("-"," ")} 
+                  notes={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
+                  noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
+               />
+            );
+         } else {
+            return <NotFoundPage item="note" />;
+         }
       } else {
-         return <LoadingPage />;
+         return <NotFoundPage item="note" />;
       }
    }
 }

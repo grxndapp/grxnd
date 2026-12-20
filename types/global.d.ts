@@ -18,6 +18,7 @@ type User = {
    user_role: "user" | "admin";
    is_subscribed: boolean;
    studentType: string;
+   onboarded: boolean;
    referralChannel: string;
    stripeCustomerId: string;
    createdAt: Date;
@@ -29,6 +30,17 @@ type ClientUser = {
    email: string;
    user_role: "user" | "admin";
    is_subscribed: boolean;
+}
+
+type UserPersonality = {
+   studentType: "school" | "college" | "university" | "independent";
+   goal: "pass" | "target_grade" | "confidence" | "consistency";
+   targetGrade: string;
+   motivation: "future" | "proud"| "family" | "potential" | "stress" | "improvement";
+   studyBlocker: "starting" | "recall" | "application" | "procrastination" | "challenge" | "exploring"; 
+   confidence: "need_help" | "can_start" | "confident";
+   studyDays: string[];
+   sessionMinutes: string;
 }
 
 type UserGraphDetails = {
@@ -49,25 +61,31 @@ type UserDetails = {
 }
 
 type QuizT = {
-   id: number;
+   quizId: string;
+   noteid: string;
    userid: string;
    subjectLevel: string;
    subject: string;
    topic: string;
+   quizJson: string;
    score: number;
+   scorePercentage: number;
    scorePoints: number;
    createdAt: Date;
 }
 type QuizT = quizzesTable.$in
 
 type SavedQuiz = {
-   id: string;
+   quizId: string;
+   noteid: string;
    userid: string;
    subjectLevel: string;
    subject: string;
    topic: string;
-   score: number;
    quizJson: string;
+   score: number;
+   scorePercentage: number;
+   scorePoints: number;
    createdAt: Date;
 }
 
@@ -107,7 +125,7 @@ type Feedback = {
 type StudentType = "high-school" | "uni";
 type ReferralChannel = "tiktok" | "instagram" | "google" | "chatgpt" | "friends" | "other"
 
-type TutorResponse = {
+type SolverResponse = {
    question: string;
    answer: string[];
 }
@@ -119,4 +137,51 @@ type TutorUsage = {
    tutorUsageId: string;
    lastTutorResponse: string;
    createdAt: Date;
+}
+
+type Note = {
+   id: number;
+   noteName: string;
+   noteType: "summary" | "study",
+   folderCodeName: string;
+   userid: string;
+   noteid: string;
+   noteJson: string;
+   createdAt: Date;
+}
+
+type StudyTask = {
+   id: string;
+   source: Source;
+   type: "notes" | "quiz" | "flashcards";
+   minutes: number;
+   resourceId: string | null;
+   done: boolean;
+   score: number | null;
+};
+
+type StudySource = {
+   id: string;
+   name: string;
+};
+
+type UserOnboardingAnswers = {
+   id: string;
+   userid: string;
+   studentType: "school" | "college" | "university" | "independent";
+   subject: string;
+   subjectLevel: string;
+   milestone: "test" | "practice_exam" | "final_exam" | "assignment" | "keep_up" | "something_other";
+   goal: "pass" | "target_grade" | "confidence" | "consistency";
+   targetGrade: string;
+   motivation: "future" | "proud"| "family" | "potential" | "stress" | "improvement";
+   studyBlocker: "starting" | "recall" | "application" | "procrastination" | "challenge" | "exploring"; 
+   confidence: "need_help" | "can_start" | "confident";
+   studyDays: string[];
+   sessionMinutes: string;
+   activity: "quiz" | "study_plan";
+   topic: string;
+   quiz: number | null;
+   createdAt: Date;
+   updatedAt: Date;
 }

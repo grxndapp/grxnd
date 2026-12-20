@@ -5,9 +5,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import { sanitise } from "@/utils/extractJson";
 import { isAmongstDefaultSubjects } from "@/utils/subjects";
-import LoadingPage from "./loading";
 import DefaultFitbPage from "./DefaultFitbPage";
 import CustomFitbPage from "./CustomFitbPage";
+import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
 
 type SubjectFillInTheBlankProps = {
    params: Promise<{
@@ -52,15 +52,20 @@ export default async function SubjectFillInTheBlank ({ params, searchParams }: S
       );
    
       if (subjectNotesForQuiz.success) {
-         return (
-            <DefaultFitbPage 
-               subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
-               subject={subjectName.replaceAll("-"," ")}
-               noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
-            />
-         );
+         const { noteSelected, notes } = subjectNotesForQuiz.data;
+         if (noteSelected || notes) {
+            return (
+               <DefaultFitbPage 
+                  subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
+                  subject={subjectName.replaceAll("-"," ")}
+                  noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
+               />
+            );
+         } else {
+            return <NotFoundPage item="note" />;
+         }
       } else {
-         return <LoadingPage />;
+         return <NotFoundPage item="note" />;
       }
 
    } else {
@@ -85,16 +90,21 @@ export default async function SubjectFillInTheBlank ({ params, searchParams }: S
       );
    
       if (subjectNotesForQuiz.success) {
-         return (
-            <CustomFitbPage 
-               subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
-               subject={subjectName.replaceAll("-"," ")} 
-               notes={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
-               noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
-            />
-         );
+         const { noteSelected, notes } = subjectNotesForQuiz.data;
+         if (noteSelected || notes) {
+            return (
+               <CustomFitbPage 
+                  subjectLevel={titleCase(actualLevel.replaceAll("-"," "))}
+                  subject={subjectName.replaceAll("-"," ")} 
+                  notes={subjectNotesForQuiz.data.notes ? sanitise(subjectNotesForQuiz.data.notes) : undefined}
+                  noteSelected={subjectNotesForQuiz.data.noteSelected ? sanitise(subjectNotesForQuiz.data.noteSelected) : undefined}
+               />
+            );
+         } else {
+            return <NotFoundPage item="note" />;
+         }
       } else {
-         return <LoadingPage />;
+         return <NotFoundPage item="note" />;
       }
    }
 }

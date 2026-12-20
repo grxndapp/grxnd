@@ -3,9 +3,11 @@ import { useModal } from "@/components/Modal/ModalContext"
 import { titleCase } from "@/lib/str"
 import { BookCheck, ChevronDown, Notebook, NotebookPen, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { subjectCombinator } from "../../clientHelper"
-import { anySubjectDefIcon, subjectIcon } from "@/utils/subjects"
+import { StudyActivity, useStudyActivity } from "@/components/StudyActivity/StudyActivityContext"
+import { trackPlanActivity } from "@/app/actions/record-study-plan"
+import { getToday } from "@/utils/date"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import NoteViewer from "@/components/NoteViewer/NoteViewer"
 import Spacing from "@/components/Spacing/Spacing"
@@ -21,6 +23,8 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
    const [noteName, setNoteName] = useState(note['noteName'] ?? '');
    
    const subjectInfo = subjectCombinator(subject, subjectLevel);
+
+   const { activity } = useStudyActivity();
 
    function handleCreateQuiz () {
       router.push(`${subjectInfo.subjectPageUrl}/start-quiz?noteId=${encodeURIComponent(note.noteid)}`)
@@ -44,23 +48,42 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
       })
    }
 
+   async function updateReviewNoteSessions (activity: StudyActivity) {
+      if (!activity) return;
+
+      const planTask = (
+         activity?.type === "notes" &&
+         activity.noteid == note.noteid &&
+         activity.subjectInformation.toLowerCase() === note.folderCodeName
+            ? activity.planTask
+            : undefined
+      )
+
+      await trackPlanActivity({
+         subjectInformation: activity.subjectInformation,
+         sourceId: note?.noteid!,
+         type: "notes",
+         resourceId: note.noteid,
+         day: planTask?.studyDay! ?? getToday(),
+         planId: planTask?.planId,
+         event: { kind: "finish", score: null },
+      })
+   }
+
+   useEffect(() => {
+      if (activity) updateReviewNoteSessions(activity);
+   }, [activity])
+
    return (
       <AppWrapper>
          <div className="box full pd-1 dfb align-center gap-10">
             <BackpackBreadcrumb
-               startingBackpack
-               links={[
-                  {
-                     label: <>{subjectInfo.isDefaultSubject ? subjectIcon[subjectInfo.subject] : anySubjectDefIcon} {titleCase(subjectLevel)} {titleCase(subject)}</>,
-                     link: subjectInfo.subjectPageUrl
-                  },
-                  {
-                     label: <><Notebook size={17} /> Notes</>,
-                     link: `${subjectInfo.subjectPageUrl}/notes`
-                  }
-               ]}
+               links={[{
+                  label: <><Notebook size={17} /> {titleCase(subjectLevel)} {titleCase(subject)} Notes</>,
+                  link: `${subjectInfo.subjectPageUrl}/notes`
+               }]}
             />
-            <div className="box full dfb align-center justify-end">
+            <div className="box fit dfb align-center justify-end">
                <MultiActionDropdown
                   className="xxxs pd-11 pdx-2 outline-black no-shadow radius-20"
                   actions={[

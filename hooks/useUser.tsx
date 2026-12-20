@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 
 type UserContextType = {
    user: ClientUser | null;
+   userScore: number;
+   userPersonality: UserPersonality | null;
    authentication: "unloaded" | "loading" | "authenticated" | "no-user";
 };
 
@@ -17,23 +19,23 @@ export const useUser = () => {
 
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
    const [user, setUser] = useState<ClientUser | null>(null);
+   const [userScore, setUserScore] = useState<number>(0);
+   const [userPersonality, setUserPersonality] = useState<UserPersonality | null>(null);
    const [authentication, setAuthentication] = useState<UserContextType['authentication']>("unloaded");
 
    const onLoad =  useCallback(async () => {
       setAuthentication("loading");
-      const user = await getUserClient();
+      const { user, userPersona, userScore } = await getUserClient();
       setUser(user);
+      setUserScore(userScore ?? 0);
+      setUserPersonality(userPersona);
       setAuthentication( user ? "authenticated" : "no-user" );
    }, []);
-
-   function useUser () {
-      return { user, authentication }
-   }
 
    useEffect(() => { onLoad() }, [])
 
    return (
-      <UserContext.Provider value={{ user, authentication }}>
+      <UserContext.Provider value={{ user, userScore, userPersonality, authentication }}>
          {children}
       </UserContext.Provider>
    );

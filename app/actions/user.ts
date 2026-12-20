@@ -1,7 +1,7 @@
 "use server"
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { feedbackTable, forgotPasswordTable, notesTable, quizzesTable, scoresTable, subjectFoldersTable, usersTable } from "@/db/schemas";
+import { feedbackTable, forgotPasswordTable, notesTable, quizzesTable, scoresTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { authOptions } from "@/lib/authOptions"
 import { hashPwd, uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
@@ -32,12 +32,18 @@ export async function getCurrentUser (): Promise<User | null> {
    }
 }
 
-export async function getUserClient (): Promise<ClientUser | null> {
+type GetUserClientResult = {
+   user: ClientUser | null;
+   userScore: number | null;
+   userPersona: UserPersonality | null;
+}
+
+export async function getUserClient (): Promise<GetUserClientResult> {
    try {
       const session = await getServerSession(authOptions);
 
-      if (!session) return null;
-      if (!session.user) return null;
+      if (!session) return { user: null, userPersona: null, userScore: null };
+      if (!session.user) return { user: null, userPersona: null, userScore: null };
 
       const [user] = await db.select({
          userid: usersTable.userid,
@@ -46,10 +52,31 @@ export async function getUserClient (): Promise<ClientUser | null> {
          user_role: usersTable.user_role,
          is_subscribed: usersTable.is_subscribed,
       }).from(usersTable).where(eq(usersTable.email, session.user.email!)).limit(1);
+
+      if (!user) return { user: null, userPersona: null, userScore: null };
+
+      const [userPersona] = await db.select({
+         studentType: userOnboardingTable.studentType,
+         goal: userOnboardingTable.goal,
+         targetGrade: userOnboardingTable.targetGrade,
+         motivation: userOnboardingTable.motivation,
+         milestone: userOnboardingTable.milestone,
+         studyBlocker: userOnboardingTable.studyBlocker,
+         confidence: userOnboardingTable.confidence,
+         studyDays: userOnboardingTable.studyDays,
+         sessionMinutes: userOnboardingTable.sessionMinutes,
+      }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1);
+
       
-      return (user || null) as any;
+      const [userScore] = await db.select({
+         score: scoresTable.score
+      }).from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1);
+      
+      if (user == null || userPersona == null || userScore == null) return { user: null, userPersona: null, userScore: null };
+
+      return { user: user as any, userPersona: userPersona as any, userScore: userScore.score ?? 0 }
    } catch (err) {
-      return null;
+      return { user: null, userPersona: null, userScore: null };
    }
 }
 

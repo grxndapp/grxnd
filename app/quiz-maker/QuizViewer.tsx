@@ -1,20 +1,25 @@
 'use client'
 import '@/styles/quiz.css'
 import { useRouter } from 'next/navigation';
-import { cloneElement, useState } from 'react'
+import { cloneElement, useEffect, useState } from 'react'
 import { toast } from 'sonner';
-import { ArrowRightFromLine, Bookmark, CircleCheck, Home, RotateCcw, TrendingUp } from 'lucide-react';
-import { CustomIcon } from '@/components/Icons/Icon';
-import { addQuizScore, userSavedQuiz } from '../actions/quiz';
+import { ArrowRightFromLine, CircleCheck, RotateCcw, TrendingUp } from 'lucide-react';
+import { saveUserQuiz } from '../actions/quiz';
 import { titleCase } from '@/lib/str';
-import { fullSubjectBreakDown, isAmongstDefaultSubjects } from '@/utils/subjects';
+import { subjectCombinator } from '../subject/[level]/[subjectName]/clientHelper';
+import { scrollAllToTop } from '@/utils/ui';
+import { AnimatePresence, motion } from 'framer-motion';
 import ProgressRing from '@/components/ProgressRing/ProgressRing';
 import Spacing from '@/components/Spacing/Spacing';
 import RenderMarkdown from '@/components/RenderMarkdown/RenderMarkdown';
-import AwaitButton from '@/components/AwaitButton/AwaitButton';
-import { subjectCombinator } from '../subject/[level]/[subjectName]/clientHelper';
-import { AnimatePresence, motion } from 'framer-motion';
+import Card from '@/components/Card/Card';
+import { HomePageCardStyles } from '@/styles-extra/styles';
+import { StudyActivity } from '@/components/StudyActivity/StudyActivityContext';
+import { StudyPlanIllustration } from '@/components/StudyMethodIcons/StudyMethodIcons';
+import StudyDiagram from '@/components/StudyDiagram/StudyDiagram';
 
+
+const SCORE_INCREMENTOR_VAL = 50;
 const decideColor = (score: number) => {
    if (score < 40) {
       return '#ef4444'; // red-500 (bad)
@@ -68,14 +73,19 @@ type QuizViewerProps = {
    subjectLevel: string;
    subject: string;
    subjectTopic: string;
+   noteid?: string;
+   currentStudyActivity?: StudyActivity | null;
    makeNewQuiz?: () => void;
    backButton?: {
       label: React.ReactNode | string;
       href: string;
    }
+   onCompleteQuiz?: (info: { quizId: string, scorePercentage: number, score: number }) => void;
 }
 
-export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic, makeNewQuiz, backButton }: QuizViewerProps) {
+export default function QuizViewer ({
+   noteid, quiz, subject, subjectLevel, subjectTopic, onCompleteQuiz, currentStudyActivity
+}: QuizViewerProps) {
    const router = useRouter();
 
    // quiz functionality
@@ -87,6 +97,7 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
    const [score, setScore] = useState(0)
    const [retake, setRetake] = useState(false);
    const [showAnswerExplanation, setShowAnswerExplanation] = useState(false);
+   const [savedQuizId, setSavedQuizId] = useState<string | null>(null);
 
    const answerQuestion = () => {
       if (!quizQuestions) return;
@@ -97,6 +108,11 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
          if (optionChosen == quizQuestions[questionIndex].answerIndex) setScore((prev)=>prev+1);
       }
    }
+
+   useEffect(() => {
+      if (quizFormDisplay == "end") {
+      }
+   }, [quizFormDisplay])
 
    const retakeQuiz = () => {
       setRetake(true)
@@ -109,12 +125,28 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
 
    const nextQuestionBtn = async () => {
       if (!quizQuestions) return;
+      scrollAllToTop();
       setShowAnswerExplanation(false);
       if (questionIndex+1 >= quizQuestions.length) {
          setQuizFormDisplay('end');
          if (!retake) {
-            await userSavedQuiz(subjectLevel, subject, subjectTopic, score, JSON.stringify(quiz));
-            await addQuizScore(titleCase(subjectLevel), titleCase(subject), titleCase(subjectTopic), ((score/quizQuestions.length)*100), (score*5));
+            const res: any = await saveUserQuiz({
+               subjectLevel: titleCase(subjectLevel),
+               subject: titleCase(subject),
+               subjectTopic: titleCase(subjectTopic),
+               score,
+               scorePercentage: ((score/quizQuestions.length)*100),
+               pointsGained: (score*SCORE_INCREMENTOR_VAL),
+               quizJson: JSON.stringify(quiz),
+               noteid
+            })
+            setSavedQuizId(res);
+            if (res && onCompleteQuiz) {
+               onCompleteQuiz({
+                  quizId: res, score,
+                  scorePercentage: ((score/quizQuestions.length)*100)
+               })
+            }
          }
       } else {
          setOptionChosen(undefined);
@@ -123,7 +155,6 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
       }
    }
 
-   const canGetSubjectIcon = isAmongstDefaultSubjects(`${subjectLevel} ${subject}`);
    const subjectInfo = subjectCombinator(subject, subjectLevel);
 
    return <div className='quiz-container'>
@@ -167,6 +198,11 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
                      <div className="text-ml bold-700 pd-1 mt-05 no-trans accent-color-gradient-dark-text">{titleCase(subjectTopic)}</div>
                      <div className="text-xxxs no-trans grey-5">Question {questionIndex+1} of {quizQuestions.length}</div>
                      <div className="question text-xs pd-1 no-trans"><RenderMarkdown content={quizQuestions[questionIndex].question} /></div>
+                     {quizQuestions[questionIndex].diagram && (
+                        <div className="box full">
+                           <StudyDiagram diagram={quizQuestions[questionIndex].diagram} size={300} />
+                        </div>
+                     )}
                      <div className="text-xxs no-trans">{questionTypeFormatting(quizQuestions[questionIndex].questionType)}</div>
                      
                      {(questionAnswered) ? <>
@@ -226,46 +262,89 @@ export default function QuizViewer ({ quiz, subject, subjectLevel, subjectTopic,
                   </div>
 
                </> : <>
-                  {/* once the quiz ends */}
-                  <div className="text-ml text-left bold-700 pd-1 accent-color-gradient-dark-text">{subjectTopic}</div>
-                  <br />
-                  <div className="box dfb full">
-                     <ProgressRing
-                        color={decideColor((score/quizQuestions.length)*100)}
-                        progress={(score/quizQuestions.length)*100}
-                     />
-                  </div>
-                  <br />
+                  <div className="box full dfb column align-center">
+                     {/* once the quiz ends */}
+                     <div className="text-ml text-left bold-700 pd-1 accent-color-gradient-dark-text text-center">{subjectTopic}</div>
+                     <br />
 
-                  <div className="text-m bold-600 text-left">{getProgressMessage((score/quizQuestions.length)*100).title}</div>
-                  <div className="text-xs grey text-left pd-05">{getProgressMessage((score/quizQuestions.length)*100).message}</div>
-                  <div className="text-xs grey text-left">{getProgressMessage((score/quizQuestions.length)*100).advice}</div>
-                  <br />
+                     <div className="box full mw-600 dfb column align-center">
+                        <div className="box dfb">
+                           <ProgressRing
+                              color={decideColor((score/quizQuestions.length)*100)}
+                              progress={(score/quizQuestions.length)*100}
+                           />
+                        </div>
+                        <div className="text-m bold-600 full accent-color text-center dfb justify-center align-center wrap gap-4 break-word pd-1">
+                           {score*SCORE_INCREMENTOR_VAL} points
+                        </div>
+                        <br />
 
-                  <div className="actions">
-                     <div className="box full">
-                        <div className="box full dfb column gap-10">
-                           {(score/quizQuestions.length)*100 >= 70 ? (<>
-                              <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={() => router.push(`${subjectInfo.subjectPageUrl}/notes`)}>
-                                 <div className="box full dfb column align-center">
-                                    <span className="text-xs full bold-600 dfb justify-center align-center gap-5"><TrendingUp size={17} /> Practice More</span>
-                                    <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Study another note and take a quiz</div>
-                                 </div>
-                              </button>
-                              <button className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow' onClick={retakeQuiz}>
-                                 <div className="box full dfb column align-center">
-                                    <span className="text-xs full bold-600 dfb justify-center align-center gap-5"><RotateCcw size={17} /> Retake Quiz</span>
-                                    <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Polish my grade</div>
-                                 </div>
-                              </button>
-                           </>) : (<>
-                              <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={retakeQuiz}>
-                                 <div className="box full dfb column align-center">
-                                    <span className="text-xs full bold-600 dfb justify-center align-center gap-5"><RotateCcw size={17} /> Retake Quiz</span>
-                                    <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Polish my grade</div>
-                                 </div>
-                              </button>
-                           </>)}
+                        <Card styles={{ ...HomePageCardStyles, maxWidth: "600px" }}>
+                           <div className="text-m bold-600 text-left accent-color">{getProgressMessage((score/quizQuestions.length)*100).title}</div>
+                           <div className="text-xs grey text-left pd-05">{getProgressMessage((score/quizQuestions.length)*100).message}</div>
+                           <div className="text-xs grey text-left">{getProgressMessage((score/quizQuestions.length)*100).advice}</div>
+                        </Card>
+
+                        <br />
+
+                        <div className="actions">
+                           <div className="box full dfb column align-center gap-10">
+
+                              {currentStudyActivity ? (<>
+                                 {(score/quizQuestions.length)*100 >= 70 ? (<>
+                                    <button 
+                                       className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
+                                       onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
+                                    >
+                                       <StudyPlanIllustration size={23} /> Continue Session
+                                    </button>
+                                 </>) : (<>
+                                    {savedQuizId ? (<>
+                                       <button 
+                                          className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
+                                          onClick={() => router.push(`${subjectInfo.subjectPageUrl}/saved-quiz/${savedQuizId}`)}
+                                       >
+                                          <CircleCheck size={17} /> Check Answers
+                                       </button>
+                                       <button 
+                                          className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow'
+                                          onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
+                                       >
+                                          <StudyPlanIllustration size={17} /> Continue Session
+                                       </button>
+                                    </>) : (<>
+                                       <button 
+                                          className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
+                                          onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
+                                       >
+                                          <StudyPlanIllustration size={17} /> Continue Session
+                                       </button>
+                                       <button 
+                                          className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow'
+                                          onClick={retakeQuiz}
+                                       >
+                                          <RotateCcw size={17} /> Retake Quiz
+                                       </button>
+                                    </>)}
+                                 </>)}
+                              </>) : (<>
+                                 {(score/quizQuestions.length)*100 >= 70 ? (<>
+                                    <button 
+                                       className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
+                                       onClick={() => router.push(`${subjectInfo.subjectPageUrl}/notes`)}
+                                    >
+                                       <TrendingUp size={17} /> Practice More
+                                    </button>
+                                    <button className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow' onClick={retakeQuiz}>
+                                       <RotateCcw size={17} /> Retake Quiz
+                                    </button>
+                                 </>) : (<>
+                                    <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={retakeQuiz}>
+                                       <RotateCcw size={17} /> Retake Quiz
+                                    </button>
+                                 </>)}
+                              </>)}
+                           </div>
                         </div>
                      </div>
                   </div>

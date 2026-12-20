@@ -1,6 +1,7 @@
 .backpack-breadcrumb {
    width: 100%;
    margin-bottom: 10px;
+   user-select: none;
 }
 
 .backpack-breadcrumb > .backpack-breadcrumb-container {
@@ -12,7 +13,7 @@
    justify-content: start;
 }
 
-.backpack-breadcrumb > .backpack-breadcrumb-container > .breadcrumb-item {
+.backpack-breadcrumb > .backpack-breadcrumb-container .breadcrumb-item {
    width: fit-content;
    padding: 10px 15px;
    border-radius: 18px;
@@ -23,6 +24,6 @@
    gap: 5px;
 }
 
-.backpack-breadcrumb > .backpack-breadcrumb-container > .breadcrumb-item:hover {
+.backpack-breadcrumb > .backpack-breadcrumb-container .breadcrumb-item:hover {
    background-color: var(--accent-color-10);
 }

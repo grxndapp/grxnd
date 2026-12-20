@@ -1,8 +1,8 @@
 import { dalDbOperation, dalRequireAuth, dalRequireSubscriber } from "@/dal/helpers";
 import { db } from "@/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
-import { savedQuizzesTable } from "@/db/schemas";
+import { quizzesTable } from "@/db/schemas";
 import LoadingPage from "./loading";
 import QuizzesPage from "./QuizzesPage";
 
@@ -26,13 +26,14 @@ export default async function SubjectSavedQuizzes ({ params }: SubjectStatProps)
    const savedQuizzes = await dalRequireAuth(user => 
       dalDbOperation(async () => {
          return await db
-            .select().from(savedQuizzesTable)
+            .select().from(quizzesTable)
             .where(and(
-               eq(savedQuizzesTable.userid, user.userid!),
-               eq(savedQuizzesTable.subjectLevel, actualLevel),
-               eq(savedQuizzesTable.subject, subject)
+               eq(quizzesTable.userid, user.userid!),
+               eq(quizzesTable.subjectLevel, actualLevel),
+               eq(quizzesTable.subject, subject),
+               isNotNull(quizzesTable.quizJson)
             ))
-            .orderBy(desc(savedQuizzesTable.createdAt))
+            .orderBy(desc(quizzesTable.createdAt))
       })
    );
 

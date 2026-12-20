@@ -2,9 +2,14 @@
 	--background: #eff0ff;
 	--foreground: #0a0a0a;
   --accent-color: #1121ff;
+  --accent-color-90: rgba(17, 33, 255, 0.90);
+  --accent-color-80: rgba(17, 33, 255, 0.80);
   --accent-color-70: rgba(17, 33, 255, 0.70);
+  --accent-color-60: rgba(17, 33, 255, 0.60);
   --accent-color-50: rgba(17, 33, 255, 0.50);
+  --accent-color-40: rgba(17, 33, 255, 0.40);
   --accent-color-30: rgba(17, 33, 255, 0.30);
+  --accent-color-20: rgba(17, 33, 255, 0.20);
   --accent-color-10: rgba(17, 33, 255, 0.10);
   --font-family: "Mona Sans", ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
 }
@@ -378,6 +383,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.2s;
 }
 button.tiny-shadow {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.096);
@@ -387,8 +393,11 @@ button.no-shadow {
   box-shadow: none;
 }
 
-button:hover { scale: 1.03; }
-button:active { scale: 0.94; }
+@media screen and (min-width: 1200px) {
+  button:hover { scale: 1.03; }
+}
+
+button:active { scale: 0.9; }
 button:disabled { opacity: 0.7; cursor: not-allowed; }
 
 button.green {
@@ -543,6 +552,7 @@ textarea.border-radius-30 { border-radius: 30px; }
 .no-trans { transition: none; }
 .no-select { user-select: none; }
 .no-drag { -webkit-user-drag: none; }
+.break-word { word-break: break-word; }
 
 /** rechart styles  */
 .recharts-tooltip-wrapper > .recharts-default-tooltip {

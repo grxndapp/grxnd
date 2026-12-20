@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { chartCurrentMonth, chartGroupByMonth, chartLast7Days, chartTodayHourly, getUniqueYears } from "@/utils/chart";
 import { useSession } from "next-auth/react";
 import { pluralSuffixer, titleCase } from "@/lib/str";
-import { NormalCardStyles, UserCardStyles } from "@/styles-extra/styles";
+import { HomePageCardStyles, NormalCardStyles, UserCardStyles } from "@/styles-extra/styles";
 import { adminUpgradeUserSubscription } from "../actions/user";
 import { toast } from "sonner";
 import { useModal } from "@/components/Modal/ModalContext";
@@ -36,12 +36,23 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
    const [searchUsers, setSearchUsers] = useState("");
    const [filterRefChannelBy, setFilterRefChannelBy] = useState("all");
    const [filterStudentTypeBy, setFilterStudentTypeBy] = useState("all");
+   const [filterStudentSubscriptionBy, setFilterStudentSubscriptionBy] = useState<"all" | "Subscribed" | "Not-Subscribed">("all");
+
+   const subscribedOptions = [ 'All', 'Subscribed', 'Not-Subscribed' ];
 
    function applySearchFilters () {
       return usersGraph.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
          .filter(user => (
             user.name.toLowerCase().includes(searchUsers.toLowerCase()) ||
             user.email.toLowerCase().includes(searchUsers.toLowerCase())
+         ))
+         .filter(user => (
+            (filterStudentSubscriptionBy == "all" 
+               ? true
+               : (filterStudentSubscriptionBy == "Subscribed")
+                  ? user.is_subscribed
+                  : !user.is_subscribed
+            )
          ))
          .filter(user => (
             (filterRefChannelBy == "all" ? true : user.referralChannel == filterRefChannelBy)
@@ -95,7 +106,7 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
 
    return (
       <Card styles={{ ...NormalCardStyles, padding: "30px" }}>
-         <div className="text-m full bold-600">All Users</div>
+         <div className="text-l full bold-700 accent-color-gradient-dark-text">All Users</div>
          <div className="text-xxs pd-1 full">All the wonderful users of Grxnd</div>
          <div className="box full">
             <input 
@@ -115,6 +126,13 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
             <Selections 
                selections={[ 'All', ...studentTypes.map(studentType => titleCase(studentType.studentType)) ]}
                onSelect={(index: number) => setFilterStudentTypeBy(index == 0 ? 'all' : studentTypes[index-1].studentType)}
+            />
+         </div>
+         <div className="box full pd-1 mb-1 dfb column gap-5">
+            <div className="text-sm bold-600 full">Subscribed</div>
+            <Selections 
+               selections={subscribedOptions}
+               onSelect={(index: number) => setFilterStudentSubscriptionBy((index == 0 ? 'all' : subscribedOptions[index]) as any)}
             />
          </div>
          <div className="box full dfb wrap gap-10 pd-15">
@@ -190,11 +208,13 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
    return (
       <AppWrapper>
          <div className="box full pd-3">
-            <div className="text-xxl bold-700 full">Admin Dashboard</div>
-            <div className="text-xs full pd-1">Welcome to the Admin Page {session?.user?.name}</div>
+            <div className="text-xxl bold-700 full accent-color-gradient-dark-text">Admin Dashboard</div>
+            <div className="text-xs full">Welcome to the Admin Page {session?.user?.name}</div>
+            <Spacing />
 
-            <div className="box full pd-2 dfb column gap-10">
+            <div className="box full pd-05 dfb column gap-10">
                <Card styles={{
+                  ...HomePageCardStyles, maxWidth: "none",
                   width: "100%", height: "fit-content", padding: "15px", borderRadius: "25px",
                   display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"
                }}>
@@ -215,9 +235,9 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
                </Card>
             </div>
 
-            <div className="box full pd-2 dfb column gap-10">
-               <Card styles={{ width: "100%", padding: "25px", borderRadius: "25px" }}>
-                  <div className="text-xxs full">Current Users</div>
+            <div className="box full pd-05 dfb wrap gap-10">
+               <Card styles={HomePageCardStyles}>
+                  <div className="text-xxs full">All Grxnd Users</div>
                   <div className="text-xxl bold-700 full accent-color">{usersGraph.length}</div>
                   <div className="text-xxxs full pd-1">
                      <b className="accent-color">{filterUsersBySubscription(true).length}</b> subscribed {pluralSuffixer('user', filterUsersBySubscription(true).length)}
@@ -226,27 +246,51 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
                      <b className="accent-color">{filterUsersBySubscription(false).length}</b> non-subscribed {pluralSuffixer('user', filterUsersBySubscription(false).length)}
                   </div>
                </Card>
+               <Card styles={HomePageCardStyles}>
+                  <div className="text-xxs full">Subscribed Users</div>
+                  <div className="text-xxl bold-700 full accent-color">{filterUsersBySubscription(true).length}</div>
+                  <div className="text-xxxs full pd-1">
+                     <b className="accent-color">
+                        {((filterUsersBySubscription(true).length / usersGraph.length)*100).toFixed(2)}%
+                     </b>
+                     {" "}
+                     of users are subscribed
+                  </div>
+               </Card>
             </div>
             
-            <Card styles={NormalCardStyles}>
-               <div className="text-m full bold-600">Authentication</div>
-               <div className="box full dfb column gap-10 pd-1">
-                  <ProgressBar percentage={(filterUsersByOauth("google").length/usersGraph.length)*100} label="Google Auth" />
-                  <ProgressBar percentage={(filterUsersByOauth("credentials").length/usersGraph.length)*100} label="Credentials Auth" />
-               </div>
-            </Card>
+            <div className="box full pd-05 dfb wrap gap-10">
+               <Card styles={HomePageCardStyles}>
+                  <div className="text-xxs full">Unsubscribed Users</div>
+                  <div className="text-xxl bold-700 full accent-color">{filterUsersBySubscription(false).length}</div>
+                  <div className="text-xxxs full pd-1">
+                     <b className="accent-color">
+                        {((filterUsersBySubscription(false).length / usersGraph.length)*100).toFixed(2)}%
+                     </b>
+                     {" "}
+                     of users are not subscribed
+                  </div>
+               </Card>
+               <Card styles={HomePageCardStyles}>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">Authentication</div>
+                  <div className="box full dfb column gap-10 pd-1">
+                     <ProgressBar percentage={(filterUsersByOauth("google").length/usersGraph.length)*100} label="Google Auth" />
+                     <ProgressBar percentage={(filterUsersByOauth("credentials").length/usersGraph.length)*100} label="Credentials Auth" />
+                  </div>
+               </Card>
+            </div>
 
-            <div className="box full pd-2 dfb wrap gap-10" style={{ justifyContent: "space-between" }}>
-               <Card styles={{ ...NormalCardStyles, maxWidth: "580px" }}>
-                  <div className="text-m full bold-600">User Referral Channels</div>
+            <div className="box full pd-05 dfb wrap gap-10">
+               <Card styles={{ ...HomePageCardStyles }}>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">User Referral Channels</div>
                   <div className="box full dfb column gap-10 pd-1">
                      {referralChannels.map((refChannel, index) => (
                         <ProgressBar key={index} percentage={(filterUsersByRefChannel(refChannel.channel).length/usersGraph.length)*100} label={refChannel.label} />
                      ))}
                   </div>
                </Card>
-               <Card styles={{ ...NormalCardStyles, maxWidth: "580px" }}>
-                  <div className="text-m full bold-600">Student Types</div>
+               <Card styles={{ ...HomePageCardStyles }}>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">Student Types</div>
                   <div className="box full dfb column gap-10 pd-1">
                      {studentTypes.map((studentType, index) => (
                         <ProgressBar key={index} percentage={(filterUsersByStudentType(studentType.studentType).length/usersGraph.length)*100} label={studentType.label} />

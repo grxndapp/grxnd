@@ -1,0 +1,136 @@
+.onboarding-options {
+   width: 100%;
+   display: flex;
+   justify-content: center;
+   flex-wrap: wrap;
+   max-width: 1000px;
+   gap: 15px;
+   padding: 10px 0;
+   user-select: none;
+}
+
+.onboarding-options > .onboarding-option-btn {
+   width: 100%;
+   max-width: 340px;
+   border-radius: 30px;
+   border: 1px solid var(--accent-color-30);
+   cursor: pointer;
+   background: white;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   text-align: center;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 4px 12px;
+   padding: 30px;
+}
+
+.onboarding-options > .onboarding-option-btn.selected {
+   font-weight: 900;
+   background: #f0f0ff;
+   background-image: url("/grxnd-study.svg");
+   background-repeat: repeat, no-repeat;
+   background-size: 480px auto, cover;
+   background-position: right top;
+}
+
+@media screen and (min-width: 1200px) {
+   .onboarding-options > .onboarding-option-btn:hover {
+      transform: rotate(2deg) scale(1.1);
+   }
+}
+
+.onboarding-options > .onboarding-option-btn:active {
+   transform: rotate(-5deg) scale(0.9);
+}
+
+.study-personality {
+   width: 100%;
+   max-width: 520px;
+   margin: 0 auto;
+   padding: 24px 16px;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 20px;
+   box-sizing: border-box;
+}
+
+.personality-traits {
+   display: flex;
+   justify-content: center;
+   flex-wrap: wrap;
+   gap: 8px;
+}
+
+.personality-traits span {
+   padding: 7px 14px;
+   border-radius: 30px;
+   font-size: 13px;
+   font-weight: 600;
+}
+
+.personality-stats {
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: 10px;
+   width: 100%;
+}
+
+.personality-stats > div {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   text-align: center;
+   gap: 6px;
+   background: rgba(255, 255, 255, 0.85);
+   border: 1px solid rgba(17, 33, 255, 0.08);
+   border-radius: 20px;
+   padding: 18px 6px;
+}
+
+.personality-stats span {
+   font-size: 24px;
+}
+
+.personality-stats strong {
+   font-size: 24px;
+   color: #1121ff;
+   font-weight: 700;
+}
+
+.personality-stats small {
+   font-size: 12px;
+   opacity: 0.75;
+}
+
+.personality-feature {
+   display: flex;
+   align-items: center;
+   gap: 14px;
+   padding: 16px;
+   border-radius: 18px;
+   background: rgba(255, 255, 255, 0.85);
+   border: 1px solid rgba(17, 33, 255, 0.08);
+}
+
+.personality-feature-icon {
+   width: 48px;
+   height: 48px;
+   flex-shrink: 0;
+   display: grid;
+   place-items: center;
+   background: #eff0ff;
+   border-radius: 15px;
+   font-size: 24px;
+}
+
+.personality-message {
+   box-sizing: border-box;
+   width: 100%;
+   padding: 20px;
+   background: rgba(17, 33, 255, 0.06);
+   border: 1px solid rgba(17, 33, 255, 0.1);
+   border-radius: 20px;
+   line-height: 1.7;
+}

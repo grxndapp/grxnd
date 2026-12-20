@@ -1,0 +1,27 @@
+.progress {
+   display: inline-flex;
+   align-items: center;
+   gap: 10px;
+   margin-inline-start: auto;
+   color: #151528;
+   font-family: inherit;
+   font-size: 16px;
+   font-weight: 600;
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap;
+}
+
+.progress svg {
+   display: block;
+   flex-shrink: 0;
+}
+
+.arc {
+   transition: stroke-dashoffset 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .arc {
+      transition: none;
+   }
+}

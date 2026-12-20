@@ -1,7 +1,7 @@
 'use client'
 import './BackpackBreadcrumb.css'
 import { Backpack, ChevronLeft, ChevronRight, Home } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 type BackpackBreadcrumbProps = {
    links: { label: string | React.ReactNode; link: string; }[]
@@ -10,13 +10,7 @@ type BackpackBreadcrumbProps = {
 }
 
 export default function BackpackBreadcrumb ({ links, startingBackpack, startingHome }: BackpackBreadcrumbProps) {
-   const router = useRouter();
-
-   function breadcrumbOpen (link: string) {
-      router.push(link);
-   }
-
-   const breadcrumbClassname = "breadcrumb-item text-xxs accent-color";
+   const breadcrumbClassname = "breadcrumb-item text-xxs accent-color bold-500";
    const breadcrumbIconSize = 16
 
    return (
@@ -26,23 +20,29 @@ export default function BackpackBreadcrumb ({ links, startingBackpack, startingH
                <ChevronLeft size={breadcrumbIconSize+4} />
             )}
             {startingHome && (
-               <div className={breadcrumbClassname} onClick={() => breadcrumbOpen("/home")}>
-                  <Home size={breadcrumbIconSize} /> Home
-               </div>
+               <Link href="/home" className='box fit'>
+                  <div className={breadcrumbClassname}>
+                     <Home size={breadcrumbIconSize} /> Home
+                  </div>
+               </Link>
             )}
             {startingBackpack && (
-               <div className={breadcrumbClassname} onClick={() => breadcrumbOpen("/backpack")}>
-                  <Backpack size={breadcrumbIconSize} /> Backpack
-               </div>
+               <Link href="/backpack" className='box fit'>
+                  <div className={breadcrumbClassname}>
+                     <Backpack size={breadcrumbIconSize} /> Backpack
+                  </div>
+               </Link>
             )}
-            {links.length > 0 && (
+            {(links.length > 0 && (startingHome || startingBackpack)) && (
                <ChevronRight size={breadcrumbIconSize} />
             )}
             {links.map((fullLink, index) => (
                <EmptyEl key={fullLink.link}>
-                  <div className={breadcrumbClassname} onClick={() => breadcrumbOpen(fullLink.link)}>
-                     {fullLink.label}
-                  </div>
+                  <Link href={fullLink.link} className='box fit'>
+                     <div className={breadcrumbClassname}>
+                        {fullLink.label}
+                     </div>
+                  </Link>
                   {links.length-1 !== index && ( <ChevronRight size={breadcrumbIconSize} /> )}
                </EmptyEl>
             ))}

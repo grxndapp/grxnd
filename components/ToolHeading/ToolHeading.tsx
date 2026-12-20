@@ -1,33 +1,31 @@
 'use client'
 import './ToolHeading.css'
 import { ReactNode } from 'react';
-import { BookCheck, ClipboardCheck, Drama, NotebookPen, UserRoundPen } from 'lucide-react';
+import { FlashcardMakingLoader, NoteMakingLoader, QuizLoader, StudyPlannerLoader } from '../SubjectLoaders/SubjectLoaders';
 
 type ToolHeadingProps = {
    title: string;
-   description: string;
-   idClassName: string;
+   description: ReactNode | string;
+   type: "notes" | "flashcards" | "quiz" | "study-plan";
+   noLoader?: boolean;
 }
 
-export default function ToolHeading ({ title, description, idClassName }: ToolHeadingProps) {
-   const headingIconsSize = 16;
-   const headingIcons: Record<string, ReactNode> = {
-      "essay-grader": <ClipboardCheck size={headingIconsSize} />,
-      "human-writer": <UserRoundPen size={headingIconsSize} />,
-      "note-maker": <NotebookPen size={headingIconsSize} />,
-      "quiz-maker": <BookCheck size={headingIconsSize} />,
-      "imposter": <Drama size={headingIconsSize} />,
+export default function ToolHeading ({ title, description, type, noLoader }: ToolHeadingProps) {
+   const headingIconsSize = 100;
+   const headingIcons: Record<ToolHeadingProps['type'], ReactNode> = {
+      "notes": <NoteMakingLoader size={headingIconsSize} />,
+      "flashcards": <FlashcardMakingLoader size={headingIconsSize} />,
+      "quiz": <QuizLoader size={headingIconsSize} />,
+      "study-plan": <StudyPlannerLoader size={headingIconsSize} />,
    }
 
    return (
-      <div className='box full dfb column'>
-         <div className={`tool-headline ${idClassName}`}>
-            <div className="icon">
-               {headingIcons[idClassName]}
-            </div>
-            <div className="title">{title}</div>
+      <div className='box full dfb column no-select'>
+         <div className="box full dfb column gap-5">
+            {(!noLoader) && (<div className="box full dfb align-center justify-center">{headingIcons[type]}</div>)}
+            <div className="text-xl full bold-700 accent-color-gradient-dark-text text-center">{title}</div>
          </div>
-         <div className="text-xxs pd-1 grey-4 full">{description}</div>
+         <div className="text-s full dfb align-center justify-center text-center">{description}</div>
       </div>
    )
 }

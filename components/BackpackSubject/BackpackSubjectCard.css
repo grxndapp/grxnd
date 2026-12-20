@@ -1,21 +1,28 @@
 .backpack-subject-item {
    width: 100%;
+   max-width: calc(600px - 10px);
    height: fit-content;
-   padding: 20px 10px;
+   padding: 25px;
    display: flex;
    align-items: center;
    justify-content: center;
    gap: 15px;
    cursor: pointer;
-   border-radius: 20px;
+   border-radius: 25px;
    background: #ffffff;
    border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.048) 0px 4px 4px;
    user-select: none;
 }
 
-.backpack-subject-item:hover {
-   scale: 1.005;
-   background: #d8d8ffd4;
+@media screen and (min-width: 1200px) {
+   .backpack-subject-item {
+      max-width: calc(600px - 10px);
+   }
+
+   .backpack-subject-item:hover {
+      background: #f1f1ffd4;
+   }
 }
 
 .backpack-subject-item .backpack-subject-bar {

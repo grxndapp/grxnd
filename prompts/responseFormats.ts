@@ -1,3 +1,87 @@
+const diagram = { type: "object" }; // checked by isValidDiagram, not by the schema
+
+const rule = {
+   type: "object",
+   properties: {
+      title: { type: "string" },
+      rule: { type: "string" },
+      diagram
+   },
+   required: ["title", "rule", "diagram"]
+};
+
+const questionItem = {
+   type: "object",
+   properties: {
+      question: { type: "string" },
+      solution: {
+         type: "object",
+         properties: { diagram, solution: { type: "string" } },
+         required: ["diagram", "solution"]
+      },
+      diagram
+   },
+   required: ["question", "solution", "diagram"]
+};
+
+const section = {
+   type: "object",
+   properties: {
+      title: { type: "string" },
+      overview: { type: "string" },
+      diagram,
+      key_concepts: { type: "array", items: { type: "string" } },
+      rules: { type: "array", items: rule },
+      examples: { type: "array", items: questionItem },
+      practiceQuestions: { type: "array", items: questionItem },
+      summary: {
+         type: "object",
+         properties: { diagram, summaryContent: { type: "string" } },
+         required: ["diagram", "summaryContent"]
+      },
+      shortMessage: { type: "string" }
+   },
+   required: [
+      "title", "overview", "diagram", "key_concepts", "rules",
+      "examples", "practiceQuestions", "summary", "shortMessage"
+   ]
+};
+
+// Subject / level / topic notes
+export const NoteMaker2 = {
+  type: "json_schema",
+  json_schema: {
+    name: "deep_dive_note",
+    strict: false,
+    schema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        note: { type: "array", items: section }
+      },
+      required: ["title", "note"]
+    }
+  }
+};
+
+// File notes: the prompt can return { "error": "..." } instead of a note
+export const FileNoteMaker = {
+  type: "json_schema",
+  json_schema: {
+    name: "file_note",
+    strict: false,
+    schema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        note: { type: "array", items: section },
+        error: { type: "string" }
+      },
+      required: []
+    }
+  }
+};
+
 
 export const ResponseFormats = {
    QuizMaker: {
@@ -14,6 +98,7 @@ export const ResponseFormats = {
                      type: "object",
                      properties: {
                         question: { type: "string" },
+                        diagram: diagram,
                         options: {
                            type: "array",
                            items: { type: "string" }
@@ -22,7 +107,7 @@ export const ResponseFormats = {
                         answerExplanation: { type: "string" },
                         questionType: { type: "string"}
                      },
-                     required: [ "question", "options", "answerIndex", "answerExplanation", "questionType" ],
+                     required: [ "question", "diagram", "options", "answerIndex", "answerExplanation", "questionType" ],
                      additionalProperties: false
                   }
                }
@@ -123,253 +208,17 @@ export const ResponseFormats = {
       }
    },
    NoteMaker2: {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "DeepDiveNote",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["note"],
-      "properties": {
-         "title": {
-            "type": "string"
-         },
-         "note": {
-            "type": "array",
-            "minItems": 1,
-            "items": { "$ref": "#/definitions/section" }
-         }
-      },
-      "definitions": {
-         "section": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-               "title", "overview", "diagram", "key_concepts", "rules",
-               "examples", "practiceQuestions", "summary", "shortMessage"
-            ],
-            "properties": {
-            "title": { "type": "string", "minLength": 1 },
-            "overview": { "type": "string", "minLength": 1 },
-            "diagram": { "$ref": "#/definitions/diagram" },
-            "key_concepts": {
-               "type": "array",
-               "minItems": 3,
-               "maxItems": 8,
-               "items": { "type": "string", "minLength": 1 }
+      type: "json_schema",
+      json_schema: {
+         name: "deep_dive_note",
+         strict: false,
+         schema: {
+            type: "object",
+            properties: {
+               title: { type: "string" },
+               note: { type: "array", items: section }
             },
-            "rules": {
-               "type": "array",
-               "minItems": 1,
-               "maxItems": 5,
-               "items": { "$ref": "#/definitions/rule" }
-            },
-            "examples": {
-               "type": "array",
-               "minItems": 2,
-               "maxItems": 5,
-               "items": { "$ref": "#/definitions/questionItem" }
-            },
-            "practiceQuestions": {
-               "type": "array",
-               "minItems": 3,
-               "maxItems": 6,
-               "items": { "$ref": "#/definitions/questionItem" }
-            },
-            "summary": {
-               "type": "object",
-               "additionalProperties": false,
-               "required": ["diagram", "summaryContent"],
-               "properties": {
-                  "diagram": { "$ref": "#/definitions/diagram" },
-                  "summaryContent": { "type": "string", "minLength": 1 }
-               }
-            },
-            "shortMessage": { "type": "string", "minLength": 1 }
-            }
-         },
-
-         "rule": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["title", "rule", "diagram"],
-            "properties": {
-               "title": { "type": "string", "minLength": 1 },
-               "rule": { "type": "string", "minLength": 1 },
-               "diagram": { "$ref": "#/definitions/diagram" }
-            }
-         },
-
-         "questionItem": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["question", "solution", "diagram"],
-            "properties": {
-            "question": { "type": "string", "minLength": 1 },
-            "solution": {
-               "type": "object",
-               "additionalProperties": false,
-               "required": ["diagram", "solution"],
-               "properties": {
-                  "diagram": { "$ref": "#/definitions/diagram" },
-                  "solution": { "type": "string", "minLength": 1 }
-               }
-            },
-            "diagram": { "$ref": "#/definitions/diagram" }
-            }
-         },
-
-         "diagram": {
-            "oneOf": [
-               { "$ref": "#/definitions/emptyDiagram" },
-               { "$ref": "#/definitions/mafsDiagram" },
-               { "$ref": "#/definitions/circuitDiagram" }
-            ]
-         },
-
-         "emptyDiagram": {
-            "type": "object",
-            "additionalProperties": false,
-            "maxProperties": 0
-         },
-
-         "mafsDiagram": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["type", "xRange", "yRange", "elements"],
-            "properties": {
-               "type": { "const": "mafs" },
-               "xRange": { "$ref": "#/definitions/range" },
-               "yRange": { "$ref": "#/definitions/range" },
-               "elements": {
-                  "type": "array",
-                  "items": {
-                     "oneOf": [
-                        { "$ref": "#/definitions/polynomialElement" },
-                        { "$ref": "#/definitions/vectorElement" },
-                        { "$ref": "#/definitions/pointElement" }
-                     ]
-                  }
-               }
-            }
-         },
-
-         "range": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": { "type": "number" }
-         },
-
-         "coordinate": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": { "type": "number" }
-         },
-
-         "polynomialElement": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind", "coefficients"],
-            "properties": {
-            "kind": { "const": "polynomial" },
-            "coefficients": {
-               "type": "array",
-               "minItems": 1,
-               "items": { "type": "number" }
-            }
-            }
-         },
-
-         "vectorElement": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind", "from", "to"],
-            "properties": {
-            "kind": { "const": "vector" },
-            "from": { "$ref": "#/definitions/coordinate" },
-            "to": { "$ref": "#/definitions/coordinate" }
-            }
-         },
-
-         "pointElement": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind", "at"],
-            "properties": {
-            "kind": { "const": "point" },
-            "at": { "$ref": "#/definitions/coordinate" }
-            }
-         },
-
-         "circuitDiagram": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["type", "circuit"],
-            "properties": {
-            "type": { "const": "circuit-diagram" },
-            "circuit": {
-               "type": "object",
-               "additionalProperties": false,
-               "required": ["components", "nets"],
-               "properties": {
-                  "components": {
-                  "type": "array",
-                  "minItems": 2,
-                  "items": { "$ref": "#/definitions/component" }
-                  },
-                  "nets": {
-                  "type": "array",
-                  "minItems": 2,
-                  "items": { "$ref": "#/definitions/net" }
-                  }
-               }
-            }
-            }
-         },
-
-         "component": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "type", "position", "label"],
-            "properties": {
-            "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
-            "type": {
-               "enum": [
-                  "ac_source", "dc_source", "resistor", "capacitor",
-                  "op_amp", "switch", "lamp", "npn"
-               ]
-            },
-            "position": {
-               "type": "object",
-               "additionalProperties": false,
-               "required": ["column", "row"],
-               "properties": {
-                  "column": { "enum": ["left", "central", "right"] },
-                  "row": { "enum": [0, 1, 2] }
-               }
-            },
-            "label": { "type": "string" },
-            "rotation": { "const": 0 },
-            "closed": { "type": "boolean" }
-            }
-         },
-
-         "net": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "pins"],
-            "properties": {
-            "id": { "type": "string", "minLength": 1 },
-            "label": { "type": "string" },
-            "pins": {
-               "type": "array",
-               "minItems": 2,
-               "items": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_]*\\.(1|2|\\+|-|out|B|C|E)$"
-               }
-            }
-            }
+            required: ["title", "note"]
          }
       }
    },

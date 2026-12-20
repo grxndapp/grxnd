@@ -194,7 +194,7 @@ export default function NoteViewer ({
       callback();
    }
 
-   const noteSectionClassname = "text-m fit bold-700 mt-1 accent-color-gradient-dark-text cursor-pointer dfb align-center gap-5"
+   const noteSectionClassname = "text-m fit bold-700 mt-1 accent-color-gradient-dark-text cursor-pointer dfb align-center gap-5 no-select"
 
    return (
       <div className="note note-viewer-container">

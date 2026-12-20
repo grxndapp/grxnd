@@ -30,16 +30,6 @@ export const routes = [
       href: '/exam-ready-score'
    },
    {
-      icon: <BookCheck size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,
-      label: "Essay Grader",
-      href: '/essay-grader'
-   },
-   {
-      icon: <FlaskConical size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,
-      label: "Lab Report Grader",
-      href: '/lab-grader'
-   },
-   {
       icon: <MessagesCircle size={sidebarIconSize} strokeWidth={sidebarStrokeWidth} />,
       label: "Feedback",
       href: '/comms'

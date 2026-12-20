@@ -20,7 +20,6 @@ export default function GrxndTutorSolutionPage ({ tutorUsage }: { tutorUsage: Tu
             <GrxndTutorResult 
                imageUrl={tutorUsage.imageUrl}
                result={JSON.parse(tutorUsage.lastTutorResponse)}
-               handleTakeAnother={() => router.push("/grxnd-tutor")}
             />
             <Spacing size={5} />
          </div>

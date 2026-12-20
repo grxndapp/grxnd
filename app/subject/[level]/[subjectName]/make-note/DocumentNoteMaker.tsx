@@ -20,6 +20,8 @@ import { fullFileNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import { titleCase } from "@/lib/str";
+import { trackPlanActivity } from "@/app/actions/record-study-plan";
+import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
 
 type FileInfo = {
    filename: string;
@@ -29,6 +31,8 @@ type FileInfo = {
 export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullName: string }) {
 	const { user } = useUser();
    const { openSplash, closeSplash } = useSplashScreen();
+	const { activity } = useStudyActivity();
+
 	const router = useRouter();
    const [inputFileValue, setInputFileValue] = useState<any | null>('');
    const [isDragging, setIsDragging] = useState(false);
@@ -82,6 +86,19 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			actions: []
 		})
 	}
+	
+	async function updateStudySessionNotes (noteid: string) {
+		if (!activity) return;
+		await trackPlanActivity({
+			planId: activity?.planTask?.planId,
+			subjectInformation: activity.subjectInformation,
+			sourceId: noteid,
+			type: "notes",
+			resourceId: noteid,
+			day: activity.planTask?.studyDay!,
+			event: { kind: "finish", score: null },
+		});
+	}
 
 	async function saveNoteAutomatically (noteJson: any) {
 		if (subjectInfo.isDefaultSubject) {
@@ -103,6 +120,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 				})
 				return false;
 			}
+			await updateStudySessionNotes(noteid);
 			return noteid;
 		} else {
 			const subject = { folderName: `${fullSubjectInfo.subject.trim().toLowerCase().replaceAll("-"," ")}`.trim() }
@@ -122,6 +140,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 				})
 				return false;
 			}
+			await updateStudySessionNotes(noteid);
 			return noteid;
 		}
 	}
@@ -142,7 +161,9 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 		try {
 			let uploadedFile;
 			if (documentFile) {
-				const blob = await uploadPresigned(`grxnd-uploads/${user.email}/${documentFile.name}`, documentFile, {
+				const extension = documentFile.name.match(/\.[^.]+$/)?.[0] ?? "";
+				const blobName = `uploaded_file_doc_${Date.now()}_${user.userid}${extension}`;
+				const blob = await uploadPresigned(`grxnd-uploads/${user.email}/${blobName}`, documentFile, {
 					access: "private",
 					handleUploadUrl: "/api/file/upload"
 				});
@@ -162,6 +183,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			const data = await generateUsingAi({
 				prompt: (noteType == "summary") ? buildFileNotePrompt(promptParams) : fullFileNoteGenerationPrompt(promptParams),
 				responseFormat: (noteType == "summary") ? ResponseFormats.NoteMaker : ResponseFormats.NoteMaker2,
+				customModel: (noteType == "summary") ? undefined : "openai/gpt-6.1-terra",
 				file: uploadedFile
 			})
 

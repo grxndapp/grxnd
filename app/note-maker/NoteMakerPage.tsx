@@ -4,6 +4,7 @@ import { subjectLevels } from "@/utils/subjects"
 import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react"
 import { toast } from "sonner"
 import { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect"
+import { useSearchParams } from "next/navigation"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import DocumentNoteMaker from "./DocumentNoteMaker"
 import SubjectNoteMaker from "./SubjectNoteMaker"
@@ -13,10 +14,12 @@ import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcru
 type StepSection = "subject-level" | "custom-subject" | "document" | "subject";
 
 export default function NoteMakerPage ({ allUserFolders }: { allUserFolders: string[] }) {
+   const searchParams = useSearchParams();
    const contentRef = useRef<HTMLDivElement | null>(null);
-   const [stepSections, setStepSections] = useState<StepSection>("subject-level");
+   const [stepSections, setStepSections] = useState<StepSection>(searchParams.get("custom-subject") == "1" ? "custom-subject" : "subject-level");
 
    // note creation states
+   const [presetSubjectLevel, setPresetSubjectLevel] = useState((searchParams.get("custom-subject") === "1"));
    const [subjectLevelSelected, setSubjectLevelSelected] = useState('');
    const [nameOfCustomSubject, setNameOfCustomSubject] = useState("");
 
@@ -42,12 +45,9 @@ export default function NoteMakerPage ({ allUserFolders }: { allUserFolders: str
 
    return (
       <AppWrapper contentRef={contentRef}>
-         <div className="box full h-full dfb column align-center">
-            <BackpackBreadcrumb
-               startingHome links={[]}
-            />
-            <div className="text-l full bold-700 accent-color-gradient-dark-text">LEARN ANYTHING</div>
-            <div className="text-xxs full">Make notes on any subject in the world, just tell us what you want to learn</div>
+         <div className="box full h-full dfb column align-center pd-15">
+            <div className="text-xl full bold-700 accent-color-gradient-dark-text">Learn Anything</div>
+            <div className="text-xs full">Make notes on any subject in the world, just tell us what you want to learn</div>
             
             {(stepSections == "subject-level") && (<>
                <div className="box full dfb column pd-2">
@@ -84,17 +84,19 @@ export default function NoteMakerPage ({ allUserFolders }: { allUserFolders: str
                      type="text" className="xs pd-14 pdx-2 full mw-500" placeholder="Name here..."
                      value={nameOfCustomSubject} onChange={e => setNameOfCustomSubject(e.target.value)}
                   />
-                  <Spacing size={2} />
-                  <div className="box full dfb align-center wrap gap-10">
+                  <Spacing />
+                  <div className="box full dfb column align-center gap-10 mw-500">
                      <button 
-                        className="xxs pd-13 pdx-3 radius-20" 
+                        className="xs pd-15 pdx-3 full radius-20 accent-hover" 
                         onClick={validateCustomSubjectName}
                      >
-                        <CircleCheck size={18} /> Choose
+                        <CircleCheck size={18} /> Continue <ArrowRight size={18} />
                      </button>
-                     <button className="xxs pd-13 pdx-3 radius-20 outline-black tiny-shadow" onClick={() => setStepSections("subject-level")}>
-                        <ArrowLeft size={18} /> Back
-                     </button>
+                     {(!presetSubjectLevel) && (
+                        <button className="xxs pd-15 pdx-3 full radius-20 outline-black tiny-shadow" onClick={() => setStepSections("subject-level")}>
+                           <ArrowLeft size={18} /> Back
+                        </button>
+                     )}
                   </div>
                </div>
             )}

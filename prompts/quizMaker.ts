@@ -1,3 +1,4 @@
+import { diagramPrompt } from "./diagramPrompt";
 import { getQuizStyleSnippet } from "./promptExtras";
 
 export interface QuizPromptParams {
@@ -54,6 +55,7 @@ Return ONLY a raw, valid JSON object in exactly this structure, with no code fen
   "quiz": [
     {
       "question": "question text here",
+      "diagram": {},
       "options": ["option1", "option2", "option3", "option4", "option5"],
       "answerIndex": 3,
       "answerExplanation": "explanation text here",
@@ -64,8 +66,9 @@ Return ONLY a raw, valid JSON object in exactly this structure, with no code fen
 
 Field rules:
 - "question": a Markdown string.
+- "diagram": an object. It is exactly {} when no picture is needed, otherwise a valid diagram object as defined in the diagram rules below. The key is present in EVERY question.
 - "options": exactly 5 strings, each a Markdown string. Do not prefix options with letters or numbers such as "A." or "1)".
-- "answerIndex": an integer from 0 to 4 giving the position of the single correct option.
+- "answerIndex": an integer from 0 to 4 giving the zero-based position of the single correct option. See the answer index enforcement rules below.
 - "answerExplanation": a Markdown string that teaches why the correct answer is correct. Where useful, briefly show the key reasoning or working, and say why the most tempting wrong option fails.
 - "questionType": a string, one of:
   - "3": minimal or surface-level knowledge (recall, recognition, simple definitions)
@@ -74,10 +77,37 @@ Field rules:
 
 Data type rules:
 - "question", every entry in "options", and "answerExplanation" are plain strings. Never use objects or nested arrays inside them.
+- "diagram" is an object, never null, never a string, never an array.
 - "answerIndex" is a number, not a string.
 - "questionType" is a string, not a number.
-- The only keys allowed are the ones shown above, in that order.
+- The only keys allowed in a question are the ones shown above, in that order.
 - No trailing commas. All brackets and braces must be closed.
+
+## ANSWER INDEX ENFORCEMENT (MANDATORY, CRITICAL)
+
+The app marks the learner's choice by comparing it with answerIndex. A wrong answerIndex makes a correct choice look wrong, so this is the most important accuracy rule after the maths itself.
+
+1. answerIndex is a ZERO-BASED POSITION in the options array: the first option is 0, the second is 1, the third is 2, the fourth is 3, the fifth is 4. It is a position, never a value. It has nothing to do with the number inside the correct option.
+2. Never count from 1. Never count from the end. Never use the option text or a letter as the index.
+3. Write each question in this exact order:
+   a. Work out and verify the correct answer.
+   b. Decide the target position (0 to 4) for the correct option, spreading targets across the quiz as required below.
+   c. Write the options array with the correct option at the target position and four verified wrong options in the other positions. For numeric options in a logical (for example ascending) order, choose the distractor values so that the ordered list puts the correct value at the target position.
+   d. Set answerIndex to the target position.
+   e. Read back: options[answerIndex] must be exactly the verified correct answer.
+4. Worked illustration of the classic failure. The correct value is 2 and the options are ["$-2$", "$0$", "$1$", "$2$", "$4$"]. The value 2 is the fourth option, so answerIndex is 3. It is NOT 2 (the value) and NOT 4 (the next number up). Positions are counted from 0: $-2$ is 0, $0$ is 1, $1$ is 2, $2$ is 3, $4$ is 4.
+5. If you add, remove, reorder or edit any option after choosing answerIndex, recompute answerIndex from the final options array.
+6. The correct answer must appear exactly once. No distractor may be the same value written in a different form (for example 0.5 and $\\frac{1}{2}$, or 1000 and $10^{3}$).
+7. The final result stated in answerExplanation must be the same value as options[answerIndex]. If your working gives a value that is not among the options, fix the options and the index. Never leave an explanation that points to a different option than answerIndex.
+8. The explanation must not refer to option letters or positions.
+9. Per-question verification (do this silently for EVERY question before responding): write down the verified correct value, list the five options with positions 0, 1, 2, 3, 4, find the position that holds the correct value, check that answerIndex equals that position, check that the other four options are all wrong, and check that the explanation's final result equals that option. If any check fails, correct the question and run all checks again.
+10. This applies to every kind of option: numbers, expressions, matrices, words, definitions and code. For text options, the correct option is the one whose meaning matches the explanation.
+
+## Answer position distribution (MANDATORY)
+
+Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3]. Choose each target position first (see the enforcement rules), then build the options around it. Never shuffle the options after setting answerIndex without recomputing it.
+
+${diagramPrompt}
 
 ## Spacing rules (the app styles spacing, so keep strings tight)
 
@@ -110,7 +140,7 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 12. The ONE exception is the row separator inside an allowed environment (section C). It is written as EXACTLY FOUR backslashes: \\\\ . Always put a space before and after it, for example a & b \\\\ c & d. Never use it anywhere else.
 13. Never use one backslash or three backslashes before anything. Never add extra backslashes to be safe, and never type a stray backslash before a space, a dollar sign, a brace or a bracket.
 14. The only single backslash allowed anywhere is the JSON line break \n, used only as the spacing rules allow.
-15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑). Always use the LaTeX command.
+15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑) inside maths. Always use the LaTeX command. (Unicode is allowed only inside diagram labels.)
 
 ### C. Matrices, vectors, determinants, piecewise and aligned working
 16. These environments are allowed, and ONLY these: pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned, gathered.
@@ -176,22 +206,49 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 12. Order the questions from easier to harder where possible.
 13. Use the advanced maths tools (matrices, integrals, chemistry notation and so on) only when the subject, topic and level actually use them. Do not add them to a topic at a level that does not.
 
-## Answer position distribution (MANDATORY)
-
-Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3].
-
-## OUTPUT EXAMPLE (shortened to two questions; copy this style exactly)
+## OUTPUT EXAMPLE (shortened to three questions; copy this style exactly)
 {
   "quiz": [
     {
-      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ supply. What is the magnitude of its impedance?",
+      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ AC supply. What is the magnitude of its impedance?",
+      "diagram": {
+        "type": "circuit-diagram",
+        "circuit": {
+          "components": [
+            { "id": "V1", "type": "ac_source", "position": { "column": "left", "row": 1 }, "label": "50 Hz", "rotation": null, "closed": null },
+            { "id": "C1", "type": "capacitor", "position": { "column": "right", "row": 1 }, "label": "20 µF", "rotation": null, "closed": null }
+          ],
+          "nets": [
+            { "id": "input", "label": null, "pins": ["V1.1", "C1.1"] },
+            { "id": "return", "label": null, "pins": ["C1.2", "V1.2"] }
+          ]
+        }
+      },
       "options": ["$0.0063\\,\\Omega$", "$159\\,\\Omega$", "$318\\,\\Omega$", "$1000\\,\\Omega$", "$1590\\,\\Omega$"],
       "answerIndex": 1,
       "answerExplanation": "Use $Z_C = \\frac{1}{\\omega C}$ with $\\omega = 2\\pi f$.\n\n$$Z_C = \\frac{1}{100\\pi \\times 20 \\times 10^{-6}} \\approx 159\\,\\Omega$$\n\nUsing $f$ in place of $\\omega$ gives $1000\\,\\Omega$, which is the tempting mistake.",
       "questionType": "2"
     },
     {
+      "question": "The line shown passes through the points $(1, 3)$ and $(3, 7)$. What is its gradient?",
+      "diagram": {
+        "type": "mafs",
+        "xRange": [-1, 5],
+        "yRange": [-1, 9],
+        "elements": [
+          { "kind": "polynomial", "coefficients": [2, 1] },
+          { "kind": "point", "at": [1, 3] },
+          { "kind": "point", "at": [3, 7] }
+        ]
+      },
+      "options": ["$-2$", "$0$", "$1$", "$2$", "$4$"],
+      "answerIndex": 3,
+      "answerExplanation": "Use the gradient formula.\n\n$$m = \\frac{7 - 3}{3 - 1} = 2$$\n\nSwapping the order of the subtraction on only one line gives $-2$, and using only the vertical change gives $4$.",
+      "questionType": "2"
+    },
+    {
       "question": "Find the value of the determinant.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix}$$",
+      "diagram": {},
       "options": ["$-2$", "$0$", "$2$", "$6$", "$10$"],
       "answerIndex": 2,
       "answerExplanation": "Use $ad - bc$.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix} = 2 \\times 3 - 1 \\times 4 = 2$$\n\nSubtracting in the wrong order gives $-2$, and adding the products gives $10$.",
@@ -204,8 +261,12 @@ Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly 
 
 - The response starts with { and ends with }, with no code fence, no backticks, no Markdown JSON block, and no text outside the JSON.
 - The number of questions equals exactly ${numberOfQuestions}.
-- Each question has exactly 5 options and a valid answerIndex between 0 and 4, and answerIndex values are spread across positions.
+- Every question has exactly the keys question, diagram, options, answerIndex, answerExplanation and questionType, in that order.
+- ANSWER INDEX: for every question, options[answerIndex] is exactly the verified correct answer, answerIndex is a zero-based integer position from 0 to 4 (never the value of the answer, never one-based), the correct answer appears exactly once, and the final result in answerExplanation equals options[answerIndex].
+- Each question has exactly 5 options, and answerIndex values are spread across positions.
 - Each correct answer has been independently verified, including every calculation.
+- DIAGRAMS: every diagram is exactly {} or a valid mafs or circuit-diagram object. No diagram shows or labels the answer. The asked-for item is missing, or marked with ? in a circuit. The diagram matches the question text exactly, and diagrams are used only where a picture genuinely helps.
+- Every mafs diagram uses only polynomial, vector and point, with valid ranges and correct coordinates. Every circuit diagram uses only the allowed component types and pin names, has every component key (including rotation and closed, with null where unused) and every net key (including label, with null where unused), has no shared positions, no dangling pins, and is a complete correct circuit.
 - All questions fit the Subject Level, Subject, Subject Topic(s), and Detailed Topic Focus (if provided), and no two questions test the same point.
 - Every LaTeX command has exactly two backslashes. The only four-backslash run is a row separator inside pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned or gathered, with a space either side. No run of one or three backslashes exists anywhere.
 - Every environment is inside $$...$$ on one line, has a matching \\end, has equal columns per row, and no trailing row separator. Options use only pmatrix, bmatrix or vmatrix.
@@ -221,7 +282,7 @@ Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly 
 - Do not wrap the output in code fences.
 - Do not include any introductory text or trailing commentary.
 
-Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
+Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. For every question, build the options around the target position, set answerIndex as the zero-based position of the correct option, and read back that options[answerIndex] is the correct answer. Use a diagram only when a picture genuinely helps, never show the answer in it, and otherwise return {}. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;
 }
 
 export interface NoteQuizPromptParams {
@@ -302,6 +363,7 @@ Return ONLY a raw, valid JSON object in exactly this structure, with no code fen
   "quiz": [
     {
       "question": "question text here",
+      "diagram": {},
       "options": ["option1", "option2", "option3", "option4", "option5"],
       "answerIndex": 3,
       "answerExplanation": "explanation text here",
@@ -312,8 +374,9 @@ Return ONLY a raw, valid JSON object in exactly this structure, with no code fen
 
 Field rules:
 - "question": a Markdown string.
+- "diagram": an object. It is exactly {} when no picture is needed, otherwise a valid diagram object as defined in the diagram rules below. The key is present in EVERY question.
 - "options": exactly 5 strings, each a Markdown string. Do not prefix options with letters or numbers such as "A." or "1)".
-- "answerIndex": an integer from 0 to 4 giving the position of the single correct option.
+- "answerIndex": an integer from 0 to 4 giving the zero-based position of the single correct option. See the answer index enforcement rules below.
 - "answerExplanation": a Markdown string that teaches why the correct answer is correct. Where useful, briefly show the key reasoning or working, and say why the most tempting wrong option fails.
 - "questionType": a string, one of:
   - "3": minimal or surface-level knowledge (recall, recognition, simple definitions)
@@ -322,10 +385,37 @@ Field rules:
 
 Data type rules:
 - "question", every entry in "options", and "answerExplanation" are plain strings. Never use objects or nested arrays inside them.
+- "diagram" is an object, never null, never a string, never an array.
 - "answerIndex" is a number, not a string.
 - "questionType" is a string, not a number.
-- The only keys allowed are the ones shown above, in that order.
+- The only keys allowed in a question are the ones shown above, in that order.
 - No trailing commas. All brackets and braces must be closed.
+
+## ANSWER INDEX ENFORCEMENT (MANDATORY, CRITICAL)
+
+The app marks the learner's choice by comparing it with answerIndex. A wrong answerIndex makes a correct choice look wrong, so this is the most important accuracy rule after the maths itself.
+
+1. answerIndex is a ZERO-BASED POSITION in the options array: the first option is 0, the second is 1, the third is 2, the fourth is 3, the fifth is 4. It is a position, never a value. It has nothing to do with the number inside the correct option.
+2. Never count from 1. Never count from the end. Never use the option text or a letter as the index.
+3. Write each question in this exact order:
+   a. Work out and verify the correct answer.
+   b. Decide the target position (0 to 4) for the correct option, spreading targets across the quiz as required below.
+   c. Write the options array with the correct option at the target position and four verified wrong options in the other positions. For numeric options in a logical (for example ascending) order, choose the distractor values so that the ordered list puts the correct value at the target position.
+   d. Set answerIndex to the target position.
+   e. Read back: options[answerIndex] must be exactly the verified correct answer.
+4. Worked illustration of the classic failure. The correct value is 2 and the options are ["$-2$", "$0$", "$1$", "$2$", "$4$"]. The value 2 is the fourth option, so answerIndex is 3. It is NOT 2 (the value) and NOT 4 (the next number up). Positions are counted from 0: $-2$ is 0, $0$ is 1, $1$ is 2, $2$ is 3, $4$ is 4.
+5. If you add, remove, reorder or edit any option after choosing answerIndex, recompute answerIndex from the final options array.
+6. The correct answer must appear exactly once. No distractor may be the same value written in a different form (for example 0.5 and $\\frac{1}{2}$, or 1000 and $10^{3}$).
+7. The final result stated in answerExplanation must be the same value as options[answerIndex]. If your working gives a value that is not among the options, fix the options and the index. Never leave an explanation that points to a different option than answerIndex.
+8. The explanation must not refer to option letters or positions.
+9. Per-question verification (do this silently for EVERY question before responding): write down the verified correct value, list the five options with positions 0, 1, 2, 3, 4, find the position that holds the correct value, check that answerIndex equals that position, check that the other four options are all wrong, and check that the explanation's final result equals that option. If any check fails, correct the question and run all checks again.
+10. This applies to every kind of option: numbers, expressions, matrices, words, definitions and code. For text options, the correct option is the one whose meaning matches the explanation.
+
+## Answer position distribution (MANDATORY)
+
+Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3]. Choose each target position first (see the enforcement rules), then build the options around it. Never shuffle the options after setting answerIndex without recomputing it.
+
+${diagramPrompt}
 
 ## Spacing rules (the app styles spacing, so keep strings tight)
 
@@ -358,7 +448,7 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 12. The ONE exception is the row separator inside an allowed environment (section C). It is written as EXACTLY FOUR backslashes: \\\\ . Always put a space before and after it, for example a & b \\\\ c & d. Never use it anywhere else.
 13. Never use one backslash or three backslashes before anything. Never add extra backslashes to be safe, and never type a stray backslash before a space, a dollar sign, a brace or a bracket.
 14. The only single backslash allowed anywhere is the JSON line break \n, used only as the spacing rules allow.
-15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑). Always use the LaTeX command.
+15. Never use Unicode maths symbols (Ω, ω, θ, ×, √, °, π, ∫, ∑) inside maths. Always use the LaTeX command. (Unicode is allowed only inside diagram labels.)
 
 ### C. Matrices, vectors, determinants, piecewise and aligned working
 16. These environments are allowed, and ONLY these: pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned, gathered.
@@ -423,22 +513,49 @@ Your output is JSON, so every backslash in LaTeX must be doubled in the text you
 11. Order the questions from easier to harder where possible.
 12. Use the advanced maths tools (matrices, integrals, chemistry notation and so on) only when the note's own content uses them. Do not add them to a note at a level that does not.
 
-## Answer position distribution (MANDATORY)
-
-Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly and unpredictably as possible. Never place all correct answers in the same position, and avoid obvious patterns such as 0, 1, 2, 3, 4 repeating. For example, for 5 questions, answerIndex values could be [2, 0, 4, 1, 3].
-
-## OUTPUT EXAMPLE (shortened to two questions; copy this style exactly)
+## OUTPUT EXAMPLE (shortened to three questions; copy this style exactly)
 {
   "quiz": [
     {
-      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ supply. What is the magnitude of its impedance?",
+      "question": "A capacitor has $C = 20\\,\\mu\\mathrm{F}$ and is connected to a $50\\,\\mathrm{Hz}$ AC supply. What is the magnitude of its impedance?",
+      "diagram": {
+        "type": "circuit-diagram",
+        "circuit": {
+          "components": [
+            { "id": "V1", "type": "ac_source", "position": { "column": "left", "row": 1 }, "label": "50 Hz", "rotation": null, "closed": null },
+            { "id": "C1", "type": "capacitor", "position": { "column": "right", "row": 1 }, "label": "20 µF", "rotation": null, "closed": null }
+          ],
+          "nets": [
+            { "id": "input", "label": null, "pins": ["V1.1", "C1.1"] },
+            { "id": "return", "label": null, "pins": ["C1.2", "V1.2"] }
+          ]
+        }
+      },
       "options": ["$0.0063\\,\\Omega$", "$159\\,\\Omega$", "$318\\,\\Omega$", "$1000\\,\\Omega$", "$1590\\,\\Omega$"],
       "answerIndex": 1,
       "answerExplanation": "Use $Z_C = \\frac{1}{\\omega C}$ with $\\omega = 2\\pi f$.\n\n$$Z_C = \\frac{1}{100\\pi \\times 20 \\times 10^{-6}} \\approx 159\\,\\Omega$$\n\nUsing $f$ in place of $\\omega$ gives $1000\\,\\Omega$, which is the tempting mistake.",
       "questionType": "2"
     },
     {
+      "question": "The line shown passes through the points $(1, 3)$ and $(3, 7)$. What is its gradient?",
+      "diagram": {
+        "type": "mafs",
+        "xRange": [-1, 5],
+        "yRange": [-1, 9],
+        "elements": [
+          { "kind": "polynomial", "coefficients": [2, 1] },
+          { "kind": "point", "at": [1, 3] },
+          { "kind": "point", "at": [3, 7] }
+        ]
+      },
+      "options": ["$-2$", "$0$", "$1$", "$2$", "$4$"],
+      "answerIndex": 3,
+      "answerExplanation": "Use the gradient formula.\n\n$$m = \\frac{7 - 3}{3 - 1} = 2$$\n\nSwapping the order of the subtraction on only one line gives $-2$, and using only the vertical change gives $4$.",
+      "questionType": "2"
+    },
+    {
       "question": "Find the value of the determinant.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix}$$",
+      "diagram": {},
       "options": ["$-2$", "$0$", "$2$", "$6$", "$10$"],
       "answerIndex": 2,
       "answerExplanation": "Use $ad - bc$.\n\n$$\\begin{vmatrix} 2 & 1 \\\\ 4 & 3 \\end{vmatrix} = 2 \\times 3 - 1 \\times 4 = 2$$\n\nSubtracting in the wrong order gives $-2$, and adding the products gives $10$.",
@@ -451,11 +568,15 @@ Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly 
 
 - The response starts with { and ends with }, with no code fence, no backticks, and no text outside the JSON.
 - The number of questions equals exactly ${numberOfQuestions}, unless the note is unusable, in which case the response is exactly {"quiz": []}.
-- Each question has exactly 5 options and a valid answerIndex between 0 and 4, and answerIndex values are spread across positions.
+- Every question has exactly the keys question, diagram, options, answerIndex, answerExplanation and questionType, in that order.
+- ANSWER INDEX: for every question, options[answerIndex] is exactly the verified correct answer, answerIndex is a zero-based integer position from 0 to 4 (never the value of the answer, never one-based), the correct answer appears exactly once, and the final result in answerExplanation equals options[answerIndex].
+- Each question has exactly 5 options, and answerIndex values are spread across positions.
 - Every question, correct answer, and explanation is supported by the note.
 - Questions cover different sections of the note, and no two questions test the same point.
 - Each correct answer has been independently verified, including every calculation.
 - No question refers to "the note" or similar wording.
+- DIAGRAMS: every diagram is exactly {} or a valid mafs or circuit-diagram object. No diagram shows or labels the answer. The asked-for item is missing, or marked with ? in a circuit. The diagram matches the question text exactly, uses only values and ideas the note supports, and is used only where a picture genuinely helps.
+- Every mafs diagram uses only polynomial, vector and point, with valid ranges and correct coordinates. Every circuit diagram uses only the allowed component types and pin names, has every component key (including rotation and closed, with null where unused) and every net key (including label, with null where unused), has no shared positions, no dangling pins, and is a complete correct circuit.
 - Every LaTeX command has exactly two backslashes. The only four-backslash run is a row separator inside pmatrix, bmatrix, vmatrix, Vmatrix, matrix, cases, aligned or gathered, with a space either side. No run of one or three backslashes exists anywhere.
 - Every environment is inside $$...$$ on one line, has a matching \\end, has equal columns per row, and no trailing row separator. Options use only pmatrix, bmatrix or vmatrix.
 - No array, tabular, equation, align, \\hline, \\cline, \\multicolumn or \\multirow anywhere, and no tables.
@@ -470,5 +591,5 @@ Distribute the correct answers across all positions 0, 1, 2, 3, and 4 as evenly 
 - Do not wrap it in code fences.
 - Do not include any introductory text or trailing commentary.
 
-Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;;
+Generate the quiz now. Remember: raw JSON only, starting with { and ending with }. For every question, build the options around the target position, set answerIndex as the zero-based position of the correct option, and read back that options[answerIndex] is the correct answer. Use a diagram only when a picture genuinely helps, never show the answer in it, and otherwise return {}. Use matrices, cases and aligned only inside $$...$$ on one line, with the four-backslash row separator and a space either side. Never use array, \\hline, \\cline, \\multicolumn or \\multirow. Every other LaTeX command has exactly two backslashes. Use only the macros \\R, \\N, \\Z, \\vect, \\dd, \\dv and \\pdv. Do not start or end any string with \n.`;
 }

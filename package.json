@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "email": "email dev",
-    "upgrade": "next upgrade"
+    "upgrade": "next upgrade --agent=security"
   },
   "dependencies": {
     "@azure-rest/ai-inference": "^1.0.0-beta.6",

@@ -27,7 +27,7 @@ export default function SwitchSlide({ items, onItemSelected, defaultKeySelectedI
                className={`switch-item ${index == selectedOption && 'selected'}`} 
                onClick={() => selectOption(index)}
             >
-               <div className="text-xxxs dfb align-center justify-center gap-5">{item.label}</div>
+               <div className="text-xxs dfb align-center justify-center gap-5">{item.label}</div>
             </div>
          ))}
       </div>

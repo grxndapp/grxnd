@@ -5,6 +5,7 @@ import { sanitise } from "@/utils/extractJson";
 import { and, eq } from "drizzle-orm";
 import LoadingPage from "./loading";
 import GrxndTutorSolutionPage from "./GrxndTutorSolutionPage";
+import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
 
 type GrxndTutorSolutionProps = {
    params: Promise<{
@@ -32,9 +33,9 @@ export default async function GrxndTutorSolution ({ params }: GrxndTutorSolution
       if (usageData.data.length > 0) {
          return <GrxndTutorSolutionPage tutorUsage={sanitise(usageData.data[0] as any)} />
       } else {
-         return <LoadingPage />;
+         return <NotFoundPage item="grxnd-tutor-question" />
       }
    } else {
-      return <LoadingPage />;
+      return <NotFoundPage item="grxnd-tutor-question" />
    }
 }

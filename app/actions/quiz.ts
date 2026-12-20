@@ -1,55 +1,58 @@
 "use server"
 import { dalDbOperation, dalRequireAuth } from "@/dal/helpers"
 import { db } from "@/db"
-import { quizzesTable, savedQuizzesTable, scoresTable, tempQuizzesTable } from "@/db/schemas"
-import { titleCase } from "@/lib/str";
+import { quizzesTable, scoresTable, tempQuizzesTable } from "@/db/schemas"
+import { uuid } from "@/utils/uuid";
 import { eq, sql } from "drizzle-orm";
+import { recordStudyStreak } from "./studyStreak";
 
-export async function addQuizScore (subjectLevel: string, subject: string, subjectTopic: string, score: number, pointsGained: number) {
+type SaveUserQuizParams = {
+   subjectLevel: string;
+   subject: string;
+   subjectTopic: string;
+   score: number;
+   scorePercentage: number;
+   pointsGained: number;
+   quizJson: string;
+   noteid?: string;
+}
+
+export async function saveUserQuiz (params: SaveUserQuizParams) {
+   const {
+      subjectLevel, subject, subjectTopic,
+      score, scorePercentage, pointsGained,
+      quizJson, noteid,
+   } = params;
+   const newQuizId = uuid();
    const result = await dalRequireAuth((user) => 
       dalDbOperation(async () => {
          const [newQuiz] = await db.insert(quizzesTable).values({
-            userid: user.userid,
-            subjectLevel, subject, score,
-            scorePoints: pointsGained,
-            topic: subjectTopic
+            quizId: newQuizId,
+            userid: user.userid!,
+            subjectLevel, subject, topic: subjectTopic,
+            score, scorePercentage, scorePoints: pointsGained,
+            quizJson,
+            noteid: noteid ?? null
          })
-         .returning({ id: quizzesTable.userid });
+         .returning({ quizId: quizzesTable.quizId });
 
-         await db
+         const updatedScore = await db
             .update(scoresTable)
             .set({
                score: sql`${scoresTable.score} + ${pointsGained}`
             })
             .where(eq(scoresTable.userid, user.userid!))
-   
-         return (newQuiz.id === user.userid);
+         
+         console.log(newQuiz);
+         return (newQuiz && updatedScore.rowCount == 1)
+            ? newQuiz.quizId
+            : null;
       })
    );
 
-   return result.success ? result.data : false;
-}
+   await recordStudyStreak();
 
-export async function userSavedQuiz(subjectLevel: string, subject: string, subjectTopic: string, score: number, quizJson: string) {
-   try {
-      const result = await dalRequireAuth((user) => 
-         dalDbOperation(async () => {
-            const res = await db.insert(savedQuizzesTable).values({
-               userid: user.userid!,
-               subjectLevel, subject: titleCase(subject),
-               topic: subjectTopic,
-               score, quizJson
-            });
-      
-            return res.rowCount === 1;
-         })
-      );
-
-      return result.success ? result.data : false;
-   } catch (err) {
-      console.error(err)
-      return false;
-   }
+   return result.success ? result.data : null;
 }
 
 export async function createTempQuiz (title: string, subject: string, quizJson: string) {

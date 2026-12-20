@@ -1,0 +1,89 @@
+.create-note-decision-btn {
+   width: 100%;
+   max-width: 360px;
+   border-radius: 30px;
+   border: 1px solid var(--accent-color-10);
+   cursor: pointer;
+   background: white;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   text-align: center;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
+   padding: 30px;
+}
+
+.create-note-decision-btn.selected {
+   font-weight: 900;
+   background: #f0f0ff;
+   background-image: url("/grxnd-study.svg");
+   background-repeat: repeat, no-repeat;
+   background-size: 480px auto, cover;
+   background-position: center top;
+}
+
+@media screen and (min-width: 1200px) {
+   .create-note-decision-btn:hover {
+      transform: rotate(2deg) scale(1.1);
+   }
+}
+
+.create-note-decision-btn:active {
+   transform: rotate(-5deg) scale(0.9);
+}
+
+.subject-page-my-work-card-btn {
+   width: 100%;
+   max-width: 340px;
+   border-radius: 30px;
+   border: 1px solid var(--accent-color-10);
+   cursor: pointer;
+   background: white;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 4px 12px;
+   padding: 30px;
+}
+
+.subject-page-my-work-card-btn.selected {
+   font-weight: 900;
+   background: #f0f0ff;
+   background-image: url("/grxnd-study.svg");
+   background-repeat: repeat, no-repeat;
+   background-size: 480px auto, cover;
+   background-position: right top;
+}
+
+@media screen and (min-width: 1200px) {
+   .subject-page-my-work-card-btn:hover {
+      transform: rotate(1deg) scale(1.1);
+   }   
+}
+
+.subject-page-my-work-card-btn:active {
+   transform: rotate(-2deg) scale(0.9);
+   background: var(--accent-color-10);
+}
+
+.backpack-subject-quiz-item {
+   width: 100%;
+   max-width: 550px;
+   height: fit-content;
+   background-color: white;
+   border: 1px solid var(--accent-color-10);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 10px;
+   border-radius: 30px;
+   padding: 25px;
+   cursor: pointer;
+   box-shadow: rgba(29, 36, 65, 0.219) 0px 2px 12px -10px;
+}
+
+@media screen and (min-width: 900px) {
+   .backpack-subject-quiz-item:hover { background-color: var(--accent-color-10); }
+}
+
+.backpack-subject-quiz-item:active { background-color: var(--accent-color-30); }

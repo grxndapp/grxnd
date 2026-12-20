@@ -10,6 +10,12 @@ export const SubjectIconBubble: React.CSSProperties = {
    alignItems: "center", justifyContent: "center"
 }
 
+export const GreenCheckIconBubble: React.CSSProperties = {
+   width: "35px", height: "35px", aspectRatio: "1/1", padding: "10px",
+   borderRadius: "100%", background: "#028f0c", display: "flex",
+   alignItems: "center", justifyContent: "center", color: "white"
+}
+
 export const BackpackOpenIconBubble: React.CSSProperties = {
    width: "fit-content", aspectRatio: "1/1", padding: "10px",
    borderRadius: "100%", background: "white", display: "flex",
@@ -25,9 +31,10 @@ export const BackpackCardStyles : React.CSSProperties = {
 }
 
 export const NotebookCardStyles: React.CSSProperties = {
-   backgroundColor: "white", border: "1px solid #f3f3f3",
+   backgroundColor: "white", border: "1px solid var(--accent-color-10)",
    padding: "30px", borderRadius: "30px", cursor: "pointer",
-   width: "100%", maxWidth: "500px", boxShadow: "0 1px 4px 2px rgba(0, 0, 0, 0.01)"
+   width: "100%", maxWidth: "500px",
+   boxShadow: "rgba(0, 37, 160, 0.11) 0px 2px 4px",
 }
 
 export const AiToolsCardStyles: React.CSSProperties = {
@@ -129,8 +136,31 @@ export const LabReportCriteriaCardStyles: React.CSSProperties = {
 export const HomePageCardStyles: React.CSSProperties = {
    backgroundColor: "white", border: "1px solid var(--accent-color-10)",
    padding: "20px 25px", borderRadius: "30px", cursor: "initial",
-   width: "100%", boxShadow: "rgba(33, 35, 38, 0.1) 0px 8px 10px -10px",
-   maxWidth: "550px"
+   width: "100%", boxShadow: "rgba(0, 37, 160, 0.11) 0px 2px 4px",
+   maxWidth: "calc(600px - 10px)"
+}
+
+export const SessionCompletedCardStyles: React.CSSProperties = {
+   backgroundColor: "white", border: "1px solid var(--accent-color-10)",
+   padding: "20px 25px", borderRadius: "30px", cursor: "initial",
+   width: "100%", boxShadow: "rgba(0, 37, 160, 0.11) 0px 2px 4px",
+   maxWidth: "calc(600px - 10px)", backgroundImage: "url('/grxnd-study.svg')",
+   backgroundPosition: "center"
+}
+
+export const TopicTaskCardStyles: React.CSSProperties = {
+   backgroundColor: "white", border: "1px solid var(--accent-color-10)",
+   padding: "25px", borderRadius: "25px", cursor: "initial",
+   width: "100%", boxShadow: "rgba(0, 37, 160, 0.11) 0px 2px 4px",
+   maxWidth: "calc(600px - 10px)"
+}
+
+export const MakeStudyPlanCtaCardStyles: React.CSSProperties = {
+   backgroundColor: "#ffffff", border: "1px solid var(--accent-color-10)",
+   padding: "20px 25px", borderRadius: "30px",
+   width: "100%", boxShadow: "rgba(0, 37, 160, 0.11) 0px 2px 4px",
+   maxWidth: "calc(600px - 10px)", userSelect: "none", backgroundImage: "url('/grxnd-study.svg')",
+   backgroundPosition: "center"
 }
 
 export const EyebrowIconContainerStyles: React.CSSProperties = {
@@ -145,6 +175,6 @@ export const Image200SquareStyles: React.CSSProperties = {
 }
 
 export const Image200SquareImgStyles: React.CSSProperties = {
-   width: "100%", height: "100%", objectFit: "cover",
+   width: "100%", height: "100%", objectFit: "contain",
    objectPosition: "center", aspectRatio: "1"
 }

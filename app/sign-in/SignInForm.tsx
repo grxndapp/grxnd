@@ -81,7 +81,7 @@ export default function SignInForm() {
          return;
       }
 
-      const createAcc = await createUserAccount({ name, email, password, studentType, referralChannel });
+      const createAcc = await createUserAccount({ name, email, password, studentType, referralChannel, onboarded: false });
       if (createAcc) {
          if (createAcc == "google-auth") {
             await handleGoogleSignup();

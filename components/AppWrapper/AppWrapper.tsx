@@ -3,30 +3,33 @@ import "./AppWrapper.css"
 import "@/styles/app.css"
 import { ReactNode, RefObject, useEffect, useState } from 'react'
 import { ChevronRight, House, Menu, UserRoundCog } from 'lucide-react'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { CustomIcon } from '../Icons/Icon'
 import { useModal } from "../Modal/ModalContext"
-import { getCurrentUserScore } from "@/app/actions/user"
 import { formatNumber } from "@/utils/num"
+import { useUser } from "@/hooks/useUser"
 import userDefaultImage from "@/public/user-def.png"
 import Sidebar, { routes } from "../Sidebar/Sidebar"
 
-export default function AppWrapper ({ children, noNavbar, contentRef }: { children: ReactNode, noNavbar?: boolean, contentRef?: RefObject<any | null> }) {
+type AppWrapperProps = {
+   children: ReactNode;
+   noSidebar?: boolean;
+   noNavbar?: boolean;
+   noAccountBar?: boolean;
+   contentRef?: RefObject<any | null>;
+}
+
+export default function AppWrapper ({ children, noNavbar, contentRef, noAccountBar, noSidebar }: AppWrapperProps) {
    const router = useRouter();
-   const pathname = usePathname();
+   const { user, userScore } = useUser();
    const { data: session } = useSession();
    const { showModal, close } = useModal();
-   const [score, setScore] = useState(0);
-
-   async function getUserScore () {
-      const score = await getCurrentUserScore();
-      setScore(score ?? 0);
-   }
+   const [score, setScore] = useState(userScore ?? 0);
 
    useEffect(() => {
-      getUserScore();
-   }, [])
+      setScore(userScore ?? 0);
+   }, [userScore])
    
    function handleNavbarModal () {
       showModal({
@@ -36,10 +39,12 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
                   <div className="box full pd-1 mb-1">
                      <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={120} round />
                   </div>
-                  <div className="text-l full dfb align-center wrap gap-5">Hello, <span className="text-l bold-600 fit" style={{ wordBreak: "break-all" }}>{session?.user?.name}</span></div>
+                  <div className="text-l full dfb align-center wrap gap-5">
+                     Hello, <span className="text-l bold-600 fit" style={{ wordBreak: "break-all" }}>{user?.name ?? session?.user?.name}</span>
+                  </div>
 
                   <div className="box full dfb column pd-15">
-                     <div className="text-xxs grey-5 full">Your Points</div>
+                     <div className="text-xxs grey-5 full line-height-10">Your Points</div>
                      <div 
                         className="text-xxb full h-full bold-700 mb-1"
                         style={{
@@ -51,9 +56,9 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
                      </div>
                      <div 
                         className="text-xxs fit visible-link accent-color dfb align-center"
-                        onClick={() => { router.push("/leaderboard"); close(); }}
+                        onClick={() => { router.push("/my-score"); close(); }}
                      >
-                        Global Leaderboard <ChevronRight size={17} />
+                        My Score <ChevronRight size={17} />
                      </div>
                   </div>
                   
@@ -85,14 +90,11 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
       })
    }
 
-   const mobilePagesBackPackAllow = [
-      '/backpack', '/home', '/comms',
-      '/essay-grader', '/lab-grader', '/note-maker', '/leaderboard'
-   ]
-
    return (
       <div className="app">
-         <Sidebar />
+         {(!noSidebar) && (
+            <Sidebar />
+         )}
          <div className="content-container">
             <div className="content" ref={contentRef}>
                <div className="content-header">
@@ -110,16 +112,16 @@ export default function AppWrapper ({ children, noNavbar, contentRef }: { childr
                         </>) : (
                            <div />
                         )}
-                        <div className="account-image" onClick={handleNavbarModal}>
-                           <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={50} round />
-                        </div>
+                        {(!noAccountBar) && (
+                           <div className="account-image" onClick={handleNavbarModal}>
+                              <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={50} round />
+                           </div>
+                        )}
                      </div>
                   </div>
                </div>
                <div className="content-wrapper-container">
-                  <div className="content-wrapper">
-                     {children}
-                  </div>
+                  <div className="content-wrapper">{children}</div>
                </div>
             </div>
          </div>

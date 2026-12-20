@@ -1,0 +1,12 @@
+.window {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: middle;
+  align-items: center;
+  justify-items: center;
+}
+
+.item {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}

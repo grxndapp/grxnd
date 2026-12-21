@@ -1,16 +1,15 @@
 "use client"
 import "./AppWrapper.css"
 import "@/styles/app.css"
-import { ReactNode, RefObject, useEffect, useState } from 'react'
-import { ChevronRight, House, Menu, UserRoundCog } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ReactNode, RefObject } from 'react'
+import { House, Menu } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { CustomIcon } from '../Icons/Icon'
 import { useModal } from "../Modal/ModalContext"
-import { formatNumber } from "@/utils/num"
-import { useUser } from "@/hooks/useUser"
 import userDefaultImage from "@/public/user-def.png"
 import Sidebar, { routes } from "../Sidebar/Sidebar"
+import { ThirdWordHint } from "../GiveawayHints/GiveawayHints"
 
 type AppWrapperProps = {
    children: ReactNode;
@@ -22,14 +21,9 @@ type AppWrapperProps = {
 
 export default function AppWrapper ({ children, noNavbar, contentRef, noAccountBar, noSidebar }: AppWrapperProps) {
    const router = useRouter();
-   const { user, userScore } = useUser();
+   const pathname = usePathname();
    const { data: session } = useSession();
    const { showModal, close } = useModal();
-   const [score, setScore] = useState(userScore ?? 0);
-
-   useEffect(() => {
-      setScore(userScore ?? 0);
-   }, [userScore])
    
    // function handleNavbarModal () {
    //    showModal({
@@ -89,6 +83,12 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
          )
       })
    }
+   
+   function handleShowThirdWordHint () {
+      showModal({
+         content: <ThirdWordHint />
+      })
+   }
 
    return (
       <div className="app">
@@ -102,7 +102,13 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
                      <div className="account-bar">
                         {!noNavbar ? (<>
                            <div className="box full dfb align-center gap-10 account-bar-mobile-items">
-                              <div className="hamburger-menu-btn" onClick={() => router.push("/home")}>
+                              <div className="hamburger-menu-btn" onClick={() => {
+                                 if (pathname == "/home") {
+                                    handleShowThirdWordHint();
+                                 } else {
+                                    router.push("/home")
+                                 }
+                              }}>
                                  <House size={23} />
                               </div>
                               <div className="hamburger-menu-btn" onClick={handleMenuModal}>

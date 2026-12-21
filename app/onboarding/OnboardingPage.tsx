@@ -127,7 +127,7 @@ export default function OnboardingPage ({ user }: { user: User }) {
    const { refreshUser } = useUser();
    const router = useRouter();
 
-   const [stepSection, setStepSection] = useState<"questions" | "quiz" | "personality" | "surprise-points" | "paywall">("questions");
+   const [stepSection, setStepSection] = useState<"questions" | "quiz" | "personality" | "paywall">("questions");
    const [step, setStep] = useState(0);
    const [answers, setAnswers] = useState<Answers>({});
    const [questions, setQuestions] = useState<Question[]>(getOnboardingQuestions({ name: user.name }));
@@ -283,9 +283,7 @@ export default function OnboardingPage ({ user }: { user: User }) {
                   <div className="box full pd-1">
                      <OnboardingPaywall answers={answers} animations={animations} />
                   </div>
-               </>) : (stepSection == "surprise-points") ? (<>
-                  
-               </>) :(stepSection == "personality") ? (<>
+               </>) : (stepSection == "personality") ? (<>
                   {revealPersonality ? (
                      <StudyPersonality
                         answers={answers}

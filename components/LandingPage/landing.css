@@ -1,0 +1,859 @@
+.GrxndLandingRoot {
+  --grxnd-landing-accent: #1121ff;
+  --grxnd-landing-ink: #101e38;
+  --grxnd-landing-border: #e3e8f2;
+}
+
+/* Only reset elements inside the marketing page. Preserve SVG presentation attributes. */
+main.GrxndLandingRoot {
+  all: revert;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: var(--grxnd-landing-ink);
+  background: white;
+  font: 16px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   main.GrxndLandingRoot {
+      scroll-behavior: auto;
+   }
+}
+
+.GrxndLandingRoot :is(header,footer,nav,section,article,aside,div,h1,h2,h3,p,a,button,summary,details,span,i,sub,small,b,strong) {
+  all: revert;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-decoration: none;
+}
+
+.GrxndLandingRoot :is(strong,b,h3,h2) {
+  font-weight: 700;
+}
+
+.GrxndLandingRoot :is(a,button,summary) {
+  cursor: pointer;
+  transition: color .18s, background .18s, transform .18s;
+}
+
+.GrxndLandingRoot button {
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.GrxndLandingRoot :where(a,button,summary):hover {
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot :is(a,button,summary):focus-visible {
+  outline: 3px solid #6696ff;
+  outline-offset: 3px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoDisclaimer {
+  display: block;
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: #52627c;
+}
+
+.GrxndLandingRoot .GrxndLandingArrowIcon,
+.GrxndLandingRoot .GrxndLandingDemoIcon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+.GrxndLandingRoot .GrxndLandingLogoMark {
+  width: 35px;
+  height: 35px;
+}
+
+.GrxndLandingRoot .GrxndLandingSaltire {
+  width: 21px;
+  height: 14px;
+}
+
+.GrxndLandingRoot .GrxndLandingPlayIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroUnderline {
+  height: auto;
+}
+
+
+.GrxndLandingRoot .GrxndLandingHeroBackdrop {
+  position: relative;
+  isolation: isolate;
+  padding: 0 5% 12px;
+  background: linear-gradient(to bottom,#DADDFF 0%,#EFF0FF 430px,#FFFFFF 710px);
+}
+
+.GrxndLandingRoot .GrxndLandingHighlandsIllustration {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 798px;
+  z-index: -1;
+  mask-image: linear-gradient(black 84%,transparent 100%);
+  pointer-events: none;
+}
+
+.GrxndLandingRoot .GrxndLandingHeader,
+.GrxndLandingRoot .GrxndLandingFooter,
+.GrxndLandingRoot .GrxndLandingNavigation,
+.GrxndLandingRoot .GrxndLandingBrandLink,
+.GrxndLandingRoot .GrxndLandingActionGroup,
+.GrxndLandingRoot .GrxndLandingCallToAction,
+.GrxndLandingRoot .GrxndLandingScotlandBadge,
+.GrxndLandingRoot .GrxndLandingDemoHeadingRow {
+  display: flex;
+  align-items: center;
+}
+
+.GrxndLandingRoot .GrxndLandingHeader,
+.GrxndLandingRoot .GrxndLandingFooter {
+  max-width: 1200px;
+  margin: auto;
+  justify-content: space-between;
+  height: 92px;
+  font-size: 15px;
+  font-weight: 600;
+  position: relative;
+  z-index: 2;
+}
+
+.GrxndLandingRoot .GrxndLandingBrandLink {
+  font-size: 31px;
+  letter-spacing: -1.9px;
+  font-weight: 800;
+  gap: 8px;
+}
+
+.GrxndLandingRoot .GrxndLandingNavigation {
+  gap: 36px;
+}
+
+.GrxndLandingRoot .GrxndLandingHeader .GrxndLandingActionGroup {
+  gap: 24px;
+}
+
+.GrxndLandingRoot .GrxndLandingMenuToggle {
+  display: none;
+}
+
+.GrxndLandingRoot .GrxndLandingCallToAction {
+  display: inline-flex;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 600;
+  color: white;
+  background: var(--grxnd-landing-accent);
+  padding: 0 25px;
+  height: 55px;
+  border-radius: 15px;
+  box-shadow: inset 0 1px 2px #ffffff50,0 5px 14px #1121ff23;
+  letter-spacing: -.3px;
+}
+
+.GrxndLandingRoot .GrxndLandingHeader .GrxndLandingCallToAction {
+  height: 44px;
+  padding: 0 21px;
+  border-radius: 13px;
+}
+
+.GrxndLandingRoot .GrxndLandingCallToAction:hover {
+  background: #0614d9;
+  color: white;
+  transform: translateY(-2px);
+}
+
+.GrxndLandingRoot .GrxndLandingHeroBackdrop:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 40% 170px at 50% 451px,#f6f6ffed,transparent);
+}
+
+.GrxndLandingRoot .GrxndLandingStudyDemo,
+.GrxndLandingRoot .GrxndLandingHeroContent {
+  position: relative;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroContent {
+  text-align: center;
+  padding: 49px 0 58px;
+}
+
+.GrxndLandingRoot .GrxndLandingScotlandBadge {
+  display: inline-flex;
+  gap: 9px;
+  font-size: 14px;
+  letter-spacing: -.2px;
+  font-weight: 600;
+  background: #ffffffb5;
+  border: 1px solid white;
+  border-radius: 99px;
+  padding: 6px 14px;
+  box-shadow: 0 2px 6px #4d79a315;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroTitle {
+  font-size: clamp(55px,6vw,88px);
+  letter-spacing: -.05em;
+  word-spacing: .055em;
+  font-weight: 800;
+  line-height: 1.04;
+  margin: 20px 0 26px;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroEmphasis {
+  position: relative;
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingHeroUnderline {
+  position: absolute;
+  bottom: -.06em;
+  right: 0;
+  width: 47%;
+}
+
+.GrxndLandingRoot :is(.GrxndLandingHeroDescription,.GrxndLandingActivityText,.GrxndLandingPricingDescription,.GrxndLandingStudyToolsDescription,.GrxndLandingFAQDescription) {
+  font-size: 18px;
+  line-height: 1.55;
+  color: #42526a;
+  letter-spacing: -.28px;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroDescription {
+  max-width: 595px;
+  margin: auto;
+  font-size: 20px;
+  color: #314660;
+  text-wrap: balance;
+}
+
+.GrxndLandingRoot .GrxndLandingHeroContent .GrxndLandingActionGroup {
+  justify-content: center;
+  gap: 14px;
+  margin-top: 28px;
+  font-size: 17px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoLink {
+  background: white;
+  color: var(--grxnd-landing-ink);
+  box-shadow: 0 3px 12px #17489018,inset 0 0 0 1px #18355a18;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoLink:hover {
+  background: #f8faff;
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingStudyDemo {
+  max-width: 1030px;
+  margin: auto;
+  display: flex;
+  background: #f8f9fd;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 0 0 8px #ffffff72,0 22px 70px #1e3c7029;
+  border: 1px solid white;
+  scroll-margin-top: 36px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebar {
+  background: white;
+  border-right: 1px solid var(--grxnd-landing-border);
+  width: 21%;
+  padding: 24px 15px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebar .GrxndLandingBrandLink {
+  font-size: 24px;
+  margin: 0 12px 26px;
+  letter-spacing: -1px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebar svg {
+  flex-shrink: 0;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebar .GrxndLandingLogoMark {
+  width: 27px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebarLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  margin: 5px 0;
+  font-weight: 600;
+  color: #536077;
+  font-size: 14px;
+  border-radius: 11px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoSidebarLink:nth-child(2),
+.GrxndLandingRoot .GrxndLandingDemoSidebarLink:hover {
+  background: #eef0ff;
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingDemoDashboard {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoHeadingRow {
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoGreeting {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoStatus {
+  font-size: 13px;
+  color: #515f7a;
+  font-weight: 500;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoPanelGrid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoPanel {
+  padding: 22px;
+  border: 1px solid var(--grxnd-landing-border);
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 3px 5px #122b5907;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoPanelTitle {
+  font-size: 18px;
+  letter-spacing: -.5px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoPanel .GrxndLandingDemoHeadingRow {
+  margin-bottom: 11px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #52627c;
+  padding: 14px 0;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask + .GrxndLandingDemoTask {
+  border-top: 1px solid var(--grxnd-landing-border);
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask .GrxndLandingDemoTaskLabel {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grxnd-landing-ink);
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask:hover .GrxndLandingDemoTaskLabel {
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTaskIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #ede7ff;
+  color: #7b41e8;
+  border-radius: 12px;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask:nth-of-type(2) .GrxndLandingDemoTaskIcon {
+  color: #da7900;
+  background: #fff0ce;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoTask:nth-of-type(3) .GrxndLandingDemoTaskIcon {
+  color: #087d5f;
+  background: #d5faea;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoCaption {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: #63718a;
+  margin-top: 3px;
+}
+
+.GrxndLandingRoot .GrxndLandingScorePanel {
+  text-align: center;
+}
+
+.GrxndLandingRoot .GrxndLandingExamScoreRing {
+  margin: 22px auto;
+  width: 148px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--grxnd-landing-accent),#6776ff 78%,#edf0ff 78%);
+  display: grid;
+  place-items: center;
+}
+
+.GrxndLandingRoot .GrxndLandingScoreValue {
+  font-size: 34px;
+  letter-spacing: -1.5px;
+  background: white;
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.GrxndLandingRoot .GrxndLandingScorePanel .GrxndLandingDemoCaption {
+  color: #138360;
+}
+
+.GrxndLandingRoot .GrxndLandingActivityText {
+  margin: 16px 0;
+  font-size: 16px;
+}
+
+.GrxndLandingRoot .GrxndLandingActivityButton {
+  color: var(--grxnd-landing-accent);
+  padding: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.GrxndLandingRoot .GrxndLandingDemoActivity>.GrxndLandingCallToAction {
+  color: white;
+  padding: 0 18px;
+  height: 44px;
+}
+
+.GrxndLandingRoot .GrxndLandingContentSection {
+  max-width: 980px;
+  margin: auto;
+  text-align: center;
+  padding: 110px 24px;
+  scroll-margin-top: 0;
+}
+
+.GrxndLandingRoot .GrxndLandingContentSection .GrxndLandingSectionLabel {
+  font-weight: 700;
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingSectionHeading {
+  font-size: clamp(36px,4.6vw,60px);
+  line-height: 1.1;
+  letter-spacing: -.06em;
+  margin: 12px 0 36px;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorLayout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorPreview {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg,#eaf7ff,#e3e5ff);
+  border-radius: 30px;
+  min-height: 320px;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorLayout svg {
+  max-width: 100%;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorToolButton,
+.GrxndLandingRoot .GrxndLandingFAQItem {
+  width: 100%;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--grxnd-landing-border);
+  text-align: left;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorToggle,
+.GrxndLandingRoot .GrxndLandingFAQQuestion:after {
+  float: right;
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingTutorToolTitle,
+.GrxndLandingRoot .GrxndLandingFAQQuestion {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.5px;
+}
+
+.GrxndLandingRoot .GrxndLandingTutorToolButton[aria-expanded=true] {
+  color: var(--grxnd-landing-accent);
+}
+
+.GrxndLandingRoot .GrxndLandingFAQDescription,
+.GrxndLandingRoot .GrxndLandingStudyToolsDescription {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+.GrxndLandingRoot .GrxndLandingPricingSection {
+  background: #eff5ff;
+  max-width: none;
+  padding-block: 86px;
+}
+
+.GrxndLandingRoot .GrxndLandingPricingSection .GrxndLandingSectionHeading {
+  margin-bottom: 18px;
+}
+
+.GrxndLandingRoot .GrxndLandingPricingDescription {
+  max-width: 465px;
+  margin: 0 auto 26px;
+}
+
+.GrxndLandingRoot .GrxndLandingFAQSection {
+  max-width: 800px;
+}
+
+.GrxndLandingRoot .GrxndLandingFAQQuestion {
+  list-style: none;
+  padding-right: 26px;
+  position: relative;
+}
+
+.GrxndLandingRoot .GrxndLandingFAQQuestion::-webkit-details-marker {
+  display: none;
+}
+
+.GrxndLandingRoot .GrxndLandingFAQQuestion:after {
+  content: "+";
+  position: absolute;
+  right: 0;
+}
+
+.GrxndLandingRoot .GrxndLandingFAQItem[open] .GrxndLandingFAQQuestion:after {
+  content: "−";
+}
+
+.GrxndLandingRoot .GrxndLandingFooter {
+  border-top: 1px solid var(--grxnd-landing-border);
+  gap: 24px;
+  padding: 0 24px;
+}
+
+.GrxndLandingRoot .GrxndLandingFooter .GrxndLandingBrandLink {
+  margin-right: auto;
+}
+
+@media (max-width: 1050px) {
+  .GrxndLandingRoot .GrxndLandingNavigation {
+    gap: 18px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoSidebar {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHighlandsIllustration {
+    height: 730px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroDescription {
+    max-width: 530px;
+    font-size: 18px;
+  }
+
+}
+
+@media (max-width: 900px) {
+  .GrxndLandingRoot .GrxndLandingFlightPath,
+  .GrxndLandingRoot .GrxndLandingPaperPlane {
+    display: none;
+  }
+
+}
+
+@media (max-width: 800px) {
+  .GrxndLandingRoot .GrxndLandingHeader {
+    height: 74px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingMenuToggle {
+    display: block;
+    font-size: 22px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeader .GrxndLandingActionGroup {
+    gap: 14px;
+    font-size: 14px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingNavigation {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingNavigation[data-open="true"] {
+    display: grid;
+    position: absolute;
+    inset: 68px 0 auto;
+    background: white;
+    padding: 24px;
+    border-radius: 20px;
+    box-shadow: 0 15px 45px #13306427;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoDashboard {
+    padding: 20px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoPanelGrid,
+  .GrxndLandingRoot .GrxndLandingTutorLayout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingScorePanel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    text-align: left;
+    align-items: center;
+  }
+
+  .GrxndLandingRoot .GrxndLandingExamScoreRing {
+    grid-row: 1/4;
+    grid-column: 2;
+    margin: 0;
+    width: 86px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingScoreValue {
+    font-size: 22px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHighlandsIllustration {
+    height: 660px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingTutorPreview {
+    grid-row: 1;
+    min-height: 240px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingTutorLayout svg {
+    height: 230px;
+  }
+
+}
+
+@media (max-width: 620px) {
+  .GrxndLandingRoot .GrxndLandingBrandLink {
+    font-size: 24px;
+    gap: 5px;
+    letter-spacing: -1px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingLogoMark {
+    width: 26px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeader .GrxndLandingCallToAction {
+    height: 38px;
+    padding: 0 13px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroBackdrop:before {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroContent {
+    padding: 42px 0 112px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroTitle {
+    font-size: 9vw;
+    margin: 21px 0;
+    line-height: 1.09;
+  }
+
+  .GrxndLandingRoot .GrxndLandingScotlandBadge {
+    font-size: 12px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroDescription {
+    font-size: 16px;
+    max-width: 380px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroContent .GrxndLandingActionGroup {
+    gap: 9px;
+    margin-top: 24px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroContent .GrxndLandingCallToAction {
+    padding: 0 13px;
+    height: 48px;
+    font-size: 14px;
+    gap: 7px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHighlandsIllustration {
+    height: 380px;
+    top: auto;
+    bottom: calc(100% - 630px);
+  }
+
+  .GrxndLandingRoot .GrxndLandingFlightPath,
+  .GrxndLandingRoot .GrxndLandingPaperPlane {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingStudyDemo {
+    border-radius: 20px;
+    box-shadow: 0 0 0 5px #ffffff80,0 15px 40px #1e3c7020;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoDashboard {
+    padding: 15px 10px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoGreeting {
+    font-size: 18px;
+    letter-spacing: -.6px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoStatus {
+    font-size: 10px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoPanelGrid {
+    margin-top: 14px;
+    gap: 10px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoPanel {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoTask {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoTask .GrxndLandingDemoTaskLabel {
+    font-size: 13px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoTask>svg {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoTaskIcon {
+    width: 32px;
+    height: 34px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoCaption {
+    font-size: 10px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoPanelTitle {
+    font-size: 16px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingContentSection,
+  .GrxndLandingRoot .GrxndLandingPricingSection {
+    padding: 68px 6%;
+  }
+
+  .GrxndLandingRoot .GrxndLandingFAQQuestion {
+    font-size: 17px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingFooter {
+    font-size: 13px;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 24px;
+    height: auto;
+  }
+
+}
+
+@media (max-width: 365px) {
+  .GrxndLandingRoot .GrxndLandingHeader .GrxndLandingActionGroup {
+    gap: 9px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroContent .GrxndLandingCallToAction {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .GrxndLandingRoot .GrxndLandingHeroContent .GrxndLandingCallToAction svg {
+    display: none;
+  }
+
+  .GrxndLandingRoot .GrxndLandingDemoDashboard>.GrxndLandingDemoHeadingRow .GrxndLandingDemoStatus {
+    display: none;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .GrxndLandingRoot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

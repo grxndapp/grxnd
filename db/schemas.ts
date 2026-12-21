@@ -170,3 +170,12 @@ export const studyStreaksTable = pgTable("study_streaks", {
    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const grxndHuntGiveawayTable = pgTable("grxnd_hunt_giveaway", {
+   userid: text("userid").primaryKey(),
+   triesLeft: integer("tries_left").notNull().default(3),
+   answers: text("answers"),
+   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+   correctAnswerAt: timestamp("correct_at", { withTimezone: true })
+});

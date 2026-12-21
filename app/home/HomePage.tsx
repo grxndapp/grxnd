@@ -19,6 +19,8 @@ import Card from "@/components/Card/Card";
 import Spacing from "@/components/Spacing/Spacing";
 import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
 import LoadingPage from "./loading";
+import { ViewGiveawayCard } from "../giveaway/GiveawayPage";
+import { useSession } from "next-auth/react";
 
 type HomePageProps = {
    welcomeString: string;
@@ -37,6 +39,7 @@ const greetings: Record<string, number[]> = {
 export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomePageProps) {
    const router = useRouter();
    const { user, userPersonality } = useUser();
+   const { data: session } = useSession();
    const [userStudyPlans, setUserStudyPlans] = useState<StudyPlan[] | null>(null);
    const [planSessions, setPlanSessions] = useState<Record<string, { session: StudySession }> | null>(null);
 
@@ -84,7 +87,7 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
          <div className="box full h-full mw-1200 pd-2">
             <div className="box full no-select">
                <div className="text-xs bold-500 full line-height-11">{greeting}</div>
-               <div className="text-xxxl bold-800 full accent-color-gradient-dark-text line-height-11">{user?.name}</div>
+               <div className="text-xxxl bold-800 full accent-color-gradient-dark-text line-height-11">{user?.name ?? session?.user?.name}</div>
                <div className="text-xs full mt-05">
                   {formatMilliseconds(Date.now(), true, true)}
                   {/* {welcomeString} */}
@@ -92,6 +95,10 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
             </div>
 
             <Spacing />
+
+            <div className="box full mb-2">
+               <ViewGiveawayCard />
+            </div>
 
             {(examPlansToday.length > 0 && (new Date(Date.now()).getHours() < 17)) && (
                <div className="box full mb-2">
@@ -112,11 +119,17 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
                <div className="box full pd-2">
                   <CreateStudyPlanCard />
                </div>
+
+               <div className="box full pd-1">
+                  <button className='xxs pd-12 pdx-12 radius-20 accent-hover' onClick={() => router.push("/hold-2-unlock")}>
+                     Ayy, you're in 👋
+                  </button>
+               </div>
             </>) : (mode == "activity") ? (
                <div className="box full dfb column gap-20">
-                  {(lastQuizDone !== null && lastNoteTaken !== null) && (<>
-                     <CreateStudyPlanCard />
+                  <CreateStudyPlanCard />
 
+                  {(lastQuizDone !== null && lastNoteTaken !== null) ? (<>
                      <div className="box full dfb column gap-10">
                         {lastQuizDone.createdAt > lastNoteTaken.createdAt ? (<>
                            <QuizSuggestionCard lastQuizDone={lastQuizDone} />
@@ -124,8 +137,57 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
                            <NoteSuggestionCard lastNoteTaken={lastNoteTaken} />
                         )}
                      </div>
-                     <Spacing size={4} />
+                  </>) : (lastQuizDone !== null) ? (<>
+                     <div className="box full dfb column gap-10">
+                        <QuizSuggestionCard lastQuizDone={lastQuizDone} />
+                     </div>
+                  </>) : (lastNoteTaken !== null) ? (<>
+                     <div className="box full dfb column gap-10">
+                        <NoteSuggestionCard lastNoteTaken={lastNoteTaken} />
+                     </div>
+                  </>) : (<>
+                     {userPersonality?.studentType == "school" ? (
+                        <Card styles={HomePageCardStyles}>
+                           <div className="box full pd-1">
+                              <WavingCharacterLoader size={100} />
+                           </div>
+                           <div className="text-m bold-600 full">Let's get you started 👋</div>
+                           <div className="text-s pd-05 mb-1">Choose a topic from a subject and start revising with study notes, quizzes or flashcards.</div>
+                           <div className="box full dfb column gap-10 align-center pd-1">
+                              <button 
+                                 className="xs pd-15 full radius-20 accent-hover"
+                                 onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
+                              >
+                                 <Plus size={18} /> Make Note
+                              </button>
+                           </div>
+                        </Card>
+                     ) : (
+                        <Card styles={HomePageCardStyles}>
+                           <div className="box full pd-1">
+                              <WavingCharacterLoader size={100} />
+                           </div>
+                           <div className="text-m bold-600 full">Let's get you started 👋</div>
+                           <div className="text-s pd-05 mb-1">Upload a lecture document and we'll turn it into study notes, quizzes or flashcards.</div>
+                           <div className="box full dfb column gap-10 align-center pd-1">
+                              <button 
+                                 className="xs pd-15 full radius-20 accent-hover"
+                                 onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
+                              >
+                                 <Upload size={18} /> Upload
+                              </button>
+                           </div>
+                        </Card>
+                     )}
                   </>)}
+                  
+                  <Spacing size={4} />
+
+                  <div className="box full pd-1">
+                     <button className='xxs pd-12 pdx-12 radius-20 accent-hover' onClick={() => router.push("/hold-2-unlock")}>
+                        Ayy, you're in 👋
+                     </button>
+                  </div>
                </div>
             ) : (<>
                <Card styles={HomePageCardStyles}>

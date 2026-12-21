@@ -1,0 +1,50 @@
+.giveawayTimer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 380px);
+  margin: 18px auto 0;
+  gap: clamp(7px, 2.4vw, 12px);
+  font-family: inherit;
+}
+
+.giveawayCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: clamp(74px, 21vw, 88px) !important;
+  height: fit-content !important;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgb(7 15 119 / 10%), 0 2px 4px rgb(7 15 119 / 6%);
+  color: #101333;
+}
+
+.giveawayNumber {
+  font-family: inherit;
+  font-size: clamp(25px, 7vw, 32px) !important;
+  height: fit-content !important;
+  display: block;
+  font-weight: 700;
+  line-height: 1.05 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.giveawayLabel {
+  font-family: inherit;
+  font-size: clamp(9px, 2.4vw, 11px);
+  font-weight: 500;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #575b78;
+}
+
+.giveawayEnded {
+  margin: 18px auto 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}

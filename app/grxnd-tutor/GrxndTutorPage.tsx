@@ -50,7 +50,7 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 						</button>
 					</div>
 					<div className="box full dfb column mw-1000 pd-1">
-						<GrxndTutorAnimation mode={tutorMode} size={120} />
+						{/* <GrxndTutorAnimation mode={tutorMode} size={120} /> */}
 						<div className="text-xxl full bold-800 accent-color-gradient-dark-text line-height-10">
 							{(tutorMode == "lab") ? (<>
 								Lab Report Graded
@@ -72,7 +72,7 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 					</div>
 				</>) : (<>				
 					<div className="box full dfb column align-center mw-1000">
-						<GrxndTutorAnimation mode={tutorMode} size={120} />
+						{/* <GrxndTutorAnimation mode={tutorMode} size={120} /> */}
 						<div className="text-xxl full bold-800 accent-color-gradient-dark-text text-center line-height-10">Grxnd Tutor</div>
 						<div className="text-xs full text-center pd-05">
 							{(tutorMode == "lab") ? (<>

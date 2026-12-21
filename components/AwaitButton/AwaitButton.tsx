@@ -11,9 +11,10 @@ type AwaitButtonProps = {
    afterRunFunction?: Function;
    blackSpinner?: boolean;
    style?: React.CSSProperties;
+   disabled?: boolean;
 }
 
-export default function AwaitButton ({ children, onClick, className, waitTime, afterRunFunction, blackSpinner, style }: AwaitButtonProps) {
+export default function AwaitButton ({ children, onClick, className, waitTime, afterRunFunction, blackSpinner, style, disabled }: AwaitButtonProps) {
    const [loadingState, setLoadingState] = useState(false);
 
    const callback = () => setLoadingState(false);
@@ -26,7 +27,7 @@ export default function AwaitButton ({ children, onClick, className, waitTime, a
       return;
    }
    return (
-      <button className={className} onClick={clickBtn} disabled={loadingState} style={style}>
+      <button className={className} onClick={clickBtn} disabled={disabled ? disabled : loadingState} style={style}>
          {loadingState ? <>
             <CustomSpinner color={blackSpinner ? '#000' : '#fff'} size={17} /> {children}
          </> : children}

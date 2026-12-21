@@ -8,7 +8,6 @@ import { buildDailySession } from "@/utils/buildStudySession";
 import { buildFirstStudyPlan, isStudyDay } from "@/utils/studyPlan";
 import { fullSubjectBreakDown, retrieveSubjectTopic } from "@/utils/subjects";
 import { and, eq, isNull, lt } from "drizzle-orm";
-import { awardPointsForCompletedSessions } from "./record-study-plan";
 
 type CreateStudyPlanParams = {
    answers: any;

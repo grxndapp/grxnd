@@ -1,0 +1,80 @@
+.HoldToUnlockGame {
+  --accent: #1121ff;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding-top: 34px;
+  text-align: center;
+}
+
+.HoldToUnlockTrack {
+  --filled: 0%;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #eef0ff;
+  box-shadow: inset 0 0 0 1px #1121ff14, 0 5px 14px #070f770d;
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+
+.HoldToUnlockTrack:focus-visible {
+  outline: 3px solid #7780ff;
+  outline-offset: 5px;
+}
+
+.HoldToUnlockFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.HoldToUnlockFill {
+  background: var(--accent);
+  clip-path: inset(0 calc(100% - var(--filled)) 0 0);
+}
+
+.HoldToUnlockMarker {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  transform: translateX(-50%);
+  background: #101649;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px white;
+  pointer-events: none;
+}
+
+.HoldToUnlockMarker span {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #101649;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.HoldToUnlockGame[data-phase="won"] {
+  --accent: #087754;
+}
+
+.HoldToUnlockTrack:disabled {
+  opacity: 1;
+  cursor: default;
+}

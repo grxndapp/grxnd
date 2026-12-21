@@ -32,6 +32,7 @@ const item: Variants = {
 
 export function StudyPersonality({ answers, name, animations, onContinue }: Props) {
    const personality = getStudyPersonality(answers, name);
+
    return (
       <motion.div
          variants={container}

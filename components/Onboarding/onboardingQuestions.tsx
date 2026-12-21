@@ -151,7 +151,7 @@ export function getOnboardingQuestions ({ name = "there", notSchoolStudent, subj
          id: "confidence",
          screen: "confidence",
          type: "single",
-         question: `If you had a ${subject} test tomorrow, how would you feel?`,
+         question: `If you had a ${formatSubject(subject)} test tomorrow, how would you feel?`,
          animation: "challenge",
          options: [
             { value: "need_help", label: "I'd need help" },

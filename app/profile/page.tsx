@@ -4,14 +4,14 @@ import { quizzesTable, scoresTable } from "@/db/schemas";
 import { count, desc, eq, gt } from "drizzle-orm";
 import { Metadata } from "next";
 import { sanitise } from "@/utils/extractJson";
-import MyScorePage from "./MyScorePage";
+import ProfilePage from "./ProfilePage";
 import LoadingPage from "./loading";
 
 export async function generateMetadata (): Promise<Metadata> {
    return { title: "My Score" }
 }
 
-export default async function Leaderboard () {
+export default async function Profile () {
    await dalRequireSubscriber();
    
    const leaderboard = await dalRequireSubscribedAuth(user => 
@@ -24,6 +24,7 @@ export default async function Leaderboard () {
                scorePoints: quizzesTable.scorePoints
             })
             .from(quizzesTable)
+            .where(eq(quizzesTable.userid, user.userid!))
             .orderBy(desc(quizzesTable.createdAt))
             .limit(4);
 
@@ -47,7 +48,7 @@ export default async function Leaderboard () {
    )
    
    if (leaderboard.success && leaderboard.data) {
-      return <MyScorePage 
+      return <ProfilePage 
          userQuizzes={sanitise(leaderboard.data.userQuizzes)}
          leaderboardRank={leaderboard.data.leaderboardRank}
       />;

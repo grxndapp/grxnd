@@ -24,6 +24,7 @@ import QuizStudyLoader from "./QuizStudyLoader";
 import OnboardingQuizViewer from "./OnboardingQuizViewer";
 import OnboardingPaywall from "@/components/Onboarding/OnboardingPaywall";
 import FormProgressRing from "@/components/FormProgressRing/FormProgressRing";
+import { useUser } from "@/hooks/useUser";
 
 type Option = {
    value: string | number;
@@ -123,9 +124,10 @@ function PersonalityReveal ({ onComplete }: { onComplete: () => void }) {
 }
 
 export default function OnboardingPage ({ user }: { user: User }) {
+   const { refreshUser } = useUser();
    const router = useRouter();
 
-   const [stepSection, setStepSection] = useState<"questions" | "quiz" | "personality" | "paywall">("questions");
+   const [stepSection, setStepSection] = useState<"questions" | "quiz" | "personality" | "surprise-points" | "paywall">("questions");
    const [step, setStep] = useState(0);
    const [answers, setAnswers] = useState<Answers>({});
    const [questions, setQuestions] = useState<Question[]>(getOnboardingQuestions({ name: user.name }));
@@ -174,6 +176,9 @@ export default function OnboardingPage ({ user }: { user: User }) {
    async function handleSaveOnboardingAnswers () {
       try {
          const saved = await saveUserOnboarding(answers);
+         if (saved) {
+            await refreshUser();
+         }
          return saved;
       } catch (err) {
          console.error(err);
@@ -278,6 +283,8 @@ export default function OnboardingPage ({ user }: { user: User }) {
                   <div className="box full pd-1">
                      <OnboardingPaywall answers={answers} animations={animations} />
                   </div>
+               </>) : (stepSection == "surprise-points") ? (<>
+                  
                </>) :(stepSection == "personality") ? (<>
                   {revealPersonality ? (
                      <StudyPersonality
@@ -304,9 +311,8 @@ export default function OnboardingPage ({ user }: { user: User }) {
                         subjectTopic={(answers["topic"] as string).split("_").join(" ")}
                         quiz={aiQuiz}
                         onCompleteQuiz={(score) => {
-                           setAnswers(prev => ({ ...prev, 'quiz_score': `${score}` }))
+                           setAnswers(prev => ({ ...prev, 'quiz_score': String(score) }))
                            setStepSection("personality");
-                           handleUpdateOnboarding();
                         }}
                      />
                   </>) : (<>

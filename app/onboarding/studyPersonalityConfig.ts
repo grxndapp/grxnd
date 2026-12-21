@@ -1,3 +1,5 @@
+import { selectStudyPersonality } from "./studyPersonalityVariants"
+
 export const studyPersonalities = {
    starting: {
       title: "The Rising Scholar",
@@ -168,7 +170,6 @@ export const studyPersonalities = {
    }
 };
 
-
 export type Answers = Record<string, string | string[] | undefined | null>;
 
 const subjectNames: Record<string, string> = {
@@ -188,12 +189,7 @@ const levelNames: Record<string, string> = {
 };
 
 export function getStudyPersonality(answers: Answers, name: string) {
-   const blocker = String(answers.studyBlocker ?? "");
-
-   const personality = Object.hasOwn(studyPersonalities, blocker)
-      ? studyPersonalities[blocker as keyof typeof studyPersonalities]
-      : studyPersonalities.exploring;
-
+   const personality = selectStudyPersonality(answers, studyPersonalities);
    const firstName = name.trim().split(/\s+/)[0] || "there";
 
    const subject = subjectNames[String(answers.subject)] ?? "";
@@ -203,7 +199,7 @@ export function getStudyPersonality(answers: Answers, name: string) {
       .filter(Boolean)
       .join(" ") || "your studies";
 
-   const grade = String(answers.target_grade ?? "").toUpperCase();
+   const grade = String(answers.targetGrade ?? answers.target_grade ?? "").trim().toUpperCase();
 
    const days = Array.isArray(answers.studyDays)
       ? answers.studyDays.length
@@ -231,14 +227,9 @@ export function getStudyPersonality(answers: Answers, name: string) {
    };
 
    const encouragements: Record<string, string> = {
-      need_help:
-         "You don't have to figure everything out today. We'll take it one step at a time.",
-
-      can_start:
-         "You've already taken the first step. Let's turn that into a routine you can stick to.",
-
-      confident:
-         "You're ready to challenge yourself. Let's see how far you can take it."
+      need_help: "You don't have to figure everything out today. We'll take it one step at a time.",
+      can_start: "You've already taken the first step. Let's turn that into a routine you can stick to.",
+      confident: "You're ready to challenge yourself. Let's see how far you can take it."
    };
 
    const goalMessage = goals[String(answers.goal)]

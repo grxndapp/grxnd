@@ -16,6 +16,7 @@ import { authOptions } from "@/lib/authOptions"
 export async function dalRequireAuthRedirect() {
    const user = await getCurrentUser();
    if (user == null) redirect("/sign-in");
+   if (!user.onboarded) redirect("/onboarding");
    return {
       userid: user.userid,
       name: user.name,
@@ -32,6 +33,7 @@ export async function dalRequireSubscriber() {
    const user = await getCurrentUser();
    if (user == null && session?.user) redirect("/logout");
    if (user == null) redirect("/sign-in");
+   if (!user.onboarded) redirect("/onboarding");
    if (!user.is_subscribed) redirect("/home"); // changed from "/pricing"
 }
 
@@ -54,11 +56,12 @@ export async function dalRequireAdminAuth<T, E extends DalError>(
    return await operation(user);
 }
 
-export async function dalCheckUserSubscription(): Promise<"session-no-user" | "no-user" | "not-subscribed" | "subscribed"> {
+export async function dalCheckUserSubscription(): Promise<"session-no-user" | "no-user" | "not-subscribed" | "subscribed" | "not-onboarded"> {
    const session = await getServerSession(authOptions);
    const user = await getCurrentUser();
    if (user == null && session?.user) return "session-no-user";
    if (user == null) return "no-user";
+   if (!user.onboarded) "no-onboarded";
    if (!user.is_subscribed) return "not-subscribed";
    return "subscribed"
 }
@@ -69,6 +72,7 @@ export async function dalRequireSubscribedAuth<T, E extends DalError>(
    const user = await getCurrentUser();
 
    if (user == null) return createErrorReturn({ type: "no-user" });
+   if (!user.onboarded) redirect("/onboarding");
    if (!user.is_subscribed) redirect("/home"); // changed from "/pricing"
 
    return await operation(user);

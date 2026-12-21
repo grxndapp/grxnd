@@ -11,9 +11,11 @@ import { referralChannels, studentTypes } from "./onboardingUtil"
 import { AnimatePresence, motion } from "framer-motion"
 import AwaitButton from "@/components/AwaitButton/AwaitButton"
 import { copyToClipboard } from "@/lib/str"
+import { useUser } from "@/hooks/useUser"
 
 export default function SignInForm() {
    const searchParams = useSearchParams();
+   const { refreshUser } = useUser();
    const router = useRouter();
 
    const [email, setEmail] = useState('');
@@ -91,7 +93,12 @@ export default function SignInForm() {
                setError("Incorrect Email or Password");
                callback();
             } else {
-               router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
+               const authenticated = await refreshUser();
+               if (authenticated) {
+                  router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
+               } else {
+                  setError("We couldn't load your account. Please try again.");
+               }
             }
          }
       } else {
@@ -123,6 +130,11 @@ export default function SignInForm() {
       if (response?.error) {
          setError("Incorrect Email or Password");
       } else {
+         const authenticated = await refreshUser();
+         if (!authenticated) {
+            setError("We couldn't load your account. Please try again.");
+            return;
+         }
          router.push('/home');
       }
       callback();

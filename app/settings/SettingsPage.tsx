@@ -44,7 +44,7 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
             <Spacing size={2} />
             <div className="text-l bold-700 full gap-7">Admin Panel</div>
             <div className="text-xs full pd-1 mb-1">Click below to see admin dashboard and <b className="accent-color">Grxnd</b> information</div>
-            <button className="xxs full mw-400 pd-14 accent-hover tiny-shadow" onClick={() => router.push("/admin")}><UserRoundCog size={17} /> Admin Dashboard</button>
+            <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/admin")}><UserRoundCog size={17} /> Admin Dashboard</button>
          </>)}
 
          {(status === "authenticated") && (<>
@@ -52,7 +52,7 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
             <div className="text-l bold-700 full gap-7">Manage Subscription</div>
             <div className="text-xs full pd-1 mb-1">Switch plans, manage, renew and cancel your <b className="accent-color">Grxnd</b> subscription</div>
             <Link href={`${manageBillingLink}?prefilled_email=${user.email}`} style={{display:"block",width:"100%"}} target="_blank">
-               <button className="xxs full mw-400 pd-14 accent-hover tiny-shadow"><CreditCard size={17} /> Manage Billing</button>
+               <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow"><CreditCard size={17} /> Manage Billing</button>
             </Link>
          </>)}
 
@@ -60,7 +60,7 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
             <Spacing size={3} />
             <div className="text-l bold-700 full gap-7">Change Password</div>
             <div className="text-xs full pd-1 mb-1">Change your password frequently to keep account security</div>
-            <button className="xxs full mw-400 pd-14 accent-hover tiny-shadow" onClick={() => router.push("/change-password")}><KeyRound size={17} /> Change</button>
+            <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/change-password")}><KeyRound size={17} /> Change</button>
 
             {/* {(credentialVerifier(user.oauth_provider)) ? (<>
                <Spacing size={3} />
@@ -83,12 +83,12 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
          <div className="text-xs full pd-1 mb-1">
             This is a permanent action and will delete all your existing data on the Grxnd App
          </div>
-         <button className="xxs full delete pd-14 mw-400 tiny-shadow" onClick={() => router.push("/delete-account")}>
+         <button className="xxs full delete pd-15 radius-20 mw-400 tiny-shadow" onClick={() => router.push("/delete-account")}>
             <Trash2 size={17} /> Delete Account
          </button>
          
          <Spacing size={2} />
-         <button className="xxs full mw-400 grey pd-14 tiny-shadow" onClick={() => signOut()}>
+         <button className="xxs full mw-400 grey pd-15 radius-20 tiny-shadow" onClick={() => signOut()}>
             <LogOut size={17} /> Log Out   
          </button>
 

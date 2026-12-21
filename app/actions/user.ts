@@ -1,7 +1,7 @@
 "use server"
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { feedbackTable, forgotPasswordTable, notesTable, quizzesTable, scoresTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { authOptions } from "@/lib/authOptions"
 import { hashPwd, uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
@@ -287,12 +287,10 @@ export async function deleteUserAccount () {
          dalDbOperation(async () => {
             const user = usr;
             const result = await db.delete(usersTable)
-               .where(
-                  and(
-                     eq(usersTable.userid, user.userid!),
-                     eq(usersTable.email, user.email!)
-                  )
-               )
+               .where(and(
+                  eq(usersTable.userid, user.userid!),
+                  eq(usersTable.email, user.email!)
+               ))
             if (result.rowCount !== 1) return false;
 
             const result2 = await db
@@ -305,6 +303,11 @@ export async function deleteUserAccount () {
             await db.delete(feedbackTable).where(eq(feedbackTable.userid, user.userid!))
             await db.delete(subjectFoldersTable).where(eq(subjectFoldersTable.userid, user.userid!))
             await db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, user.userid!))
+            await db.delete(studyPlansTable).where(eq(studyPlansTable.userid, user.userid!))
+            await db.delete(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!))
+            await db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, user.userid!))
+            await db.delete(flashcardsTable).where(eq(flashcardsTable.userid, user.userid!))
+            await db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, user.userid!))
 
             if (user.stripeCustomerId) {
                await stripe.customers.del(user.stripeCustomerId);

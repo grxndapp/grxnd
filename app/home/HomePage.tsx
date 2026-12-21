@@ -300,7 +300,7 @@ function QuizSuggestionCard ({ lastQuizDone }: { lastQuizDone: QuizT }) {
             <QuizIllustration size={50} />
          </div>
 
-         {(lastQuizDone.score >= 70) ? (<>
+         {(lastQuizDone.scorePercentage >= 70) ? (<>
 
             <div className="text-m bold-600 full">
                Study More <br />
@@ -309,7 +309,7 @@ function QuizSuggestionCard ({ lastQuizDone }: { lastQuizDone: QuizT }) {
                </span>
             </div>
             <div className="text-xs full pd-1">
-               <b style={{ color: getSubjectInformation(lastQuizDone.subjectLevel, lastQuizDone.subject).subjectColor }}>{lastQuizDone.score}%</b> on
+               <b style={{ color: getSubjectInformation(lastQuizDone.subjectLevel, lastQuizDone.subject).subjectColor }}>{lastQuizDone.scorePercentage}%</b> on
                {" "}<b>{lastQuizDone.topic}</b> {" "}
                last time.</div>
             <div className="text-xs mb-2">Since you did well, practice another one of your notes!</div>
@@ -331,7 +331,7 @@ function QuizSuggestionCard ({ lastQuizDone }: { lastQuizDone: QuizT }) {
                {" "}Again
             </div>
             <div className="text-xs full pd-1">
-               <b style={{ color: getSubjectInformation(lastQuizDone.subjectLevel, lastQuizDone.subject).subjectColor }}>{lastQuizDone.score}%</b> on
+               <b style={{ color: getSubjectInformation(lastQuizDone.subjectLevel, lastQuizDone.subject).subjectColor }}>{lastQuizDone.scorePercentage}%</b> on
                {" "}<b>{lastQuizDone.topic}</b> {" "}
                last time.
             </div>

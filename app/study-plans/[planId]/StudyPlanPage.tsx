@@ -199,49 +199,51 @@ export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlans
                <div className="text-s full">{examLabel}</div>
             </div>
 
-            <div className="box full pd-1 mw-600">
-               {(studyPlanOverview?.session?.status !== "completed") ? (
-                  <div className="study-plan-page-up-next-card-container">
-                     <div className="study-plan-page-up-next-card">
-                        <div className="study-plan-page-up-next-card-icon">
-                           {taskTypeIcons[currentPlan().taskNow?.type!]}
-                        </div>
-                        <div className="study-plan-page-up-next-card-info">
-                           <div className="text-xxxs full grey-5">Up Next for {formatTaskTime(currentPlan().taskNow?.minutes!)}</div>
-                           <div className="text-s full bold-600">{labels[currentPlan().taskNow?.type!]}</div>
-                           <div className="text-xxs full">{currentPlan().taskNow?.source.name}</div>
-                        </div>
-                     </div>
-                     <div className="box full">
-                        <button 
-                           className="xs pd-13 full accent-hover radius-20"
-                           onClick={() => openStudyPlanAction(currentPlan().taskNow?.type!, currentPlan().taskNow!)}
-                        >
-                           {ctaLabels[currentPlan().taskNow?.type!]} <ArrowRight size={16} />
-                        </button>
-                     </div>
-                  </div>
-               ) : (
-                  <Card styles={SessionCompletedCardStyles}>
-                     <div className="box full dfb column gap-10">
-                        <div style={GreenCheckIconBubble}>
-                           <FaCheck size={20} strokeWidth={30} />
-                        </div>
-                        <div className="box full"> 
-                           <div className="text-ml full bold-600">All Tasks Completed</div>
-                           <div className="text-xs full">
-                              {completionMessage(subjectInfo.subject, studyPlanOverview.session?.tasks.some(t => t.type == "quiz")!)}
+            {studyPlanOverview.session && (
+               <div className="box full pd-1 mw-600">
+                  {(studyPlanOverview?.session?.status !== "completed" && studyPlanOverview.session) ? (
+                     <div className="study-plan-page-up-next-card-container">
+                        <div className="study-plan-page-up-next-card">
+                           <div className="study-plan-page-up-next-card-icon">
+                              {taskTypeIcons[currentPlan().taskNow?.type!]}
                            </div>
-                           {(studyPlanOverview.session?.startedAt && studyPlanOverview.session.completedAt) && (<>
-                              {compareDates(studyPlanOverview.session.startedAt, studyPlanOverview.session.completedAt, "date-eq") && (
-                                 <div className="text-s"><b className="accent-color">+50 points</b>, for finishing on the day!</div>
-                              )}
-                           </>)}
+                           <div className="study-plan-page-up-next-card-info">
+                              <div className="text-xxxs full grey-5">Up Next for {formatTaskTime(currentPlan().taskNow?.minutes!)}</div>
+                              <div className="text-s full bold-600">{labels[currentPlan().taskNow?.type!]}</div>
+                              <div className="text-xxs full">{currentPlan().taskNow?.source.name}</div>
+                           </div>
+                        </div>
+                        <div className="box full">
+                           <button 
+                              className="xs pd-13 full accent-hover radius-20"
+                              onClick={() => openStudyPlanAction(currentPlan().taskNow?.type!, currentPlan().taskNow!)}
+                           >
+                              {ctaLabels[currentPlan().taskNow?.type!]} <ArrowRight size={16} />
+                           </button>
                         </div>
                      </div>
-                  </Card>
-               )}
-            </div>
+                  ) : (
+                     <Card styles={SessionCompletedCardStyles}>
+                        <div className="box full dfb column gap-10">
+                           <div style={GreenCheckIconBubble}>
+                              <FaCheck size={20} strokeWidth={30} />
+                           </div>
+                           <div className="box full"> 
+                              <div className="text-ml full bold-600">All Tasks Completed</div>
+                              <div className="text-xs full">
+                                 {completionMessage(subjectInfo.subject, studyPlanOverview.session?.tasks.some(t => t.type == "quiz")!)}
+                              </div>
+                              {(studyPlanOverview.session?.startedAt && studyPlanOverview.session.completedAt) && (<>
+                                 {compareDates(studyPlanOverview.session.startedAt, studyPlanOverview.session.completedAt, "date-eq") && (
+                                    <div className="text-s"><b className="accent-color">+50 points</b>, for finishing on the day!</div>
+                                 )}
+                              </>)}
+                           </div>
+                        </div>
+                     </Card>
+                  )}
+               </div>
+            )}
 
             <Spacing />
 

@@ -6,6 +6,7 @@ import { FeedbackLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
 import OnboardingPointsCelebration from "./OnboardingPointsCelebration"
 import Card from "@/components/Card/Card";
 import Countdown from "@/components/Onboarding/Countdown";
+import { ArrowRight } from "lucide-react";
 
 const container: Variants = {
    hidden: { opacity: 0 },
@@ -15,7 +16,7 @@ const container: Variants = {
    }
 };
 
-export default function Surprise300Points() {
+export default function Surprise300Points ({ onContinue }: { onContinue: () => void }) {
    const [showSurprise, setShowSurprise] = useState(false);
 
    return (<>
@@ -43,6 +44,11 @@ export default function Surprise300Points() {
                      <div className="text-xxs full text-center error-text">Do not forget it, I'm not showing you again</div>
                   </div>
                </Card>
+            </div>
+            <div className="box full pd-1 dfb column align-center gap-20">
+               <button className="s full pd-15 accent-hover radius-20 mw-500" onClick={onContinue}>
+                  Continue <ArrowRight size={18} />
+               </button>
             </div>
          </motion.div>
       ) : (

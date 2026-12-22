@@ -25,6 +25,10 @@ import OnboardingQuizViewer from "./OnboardingQuizViewer";
 import OnboardingPaywall from "@/components/Onboarding/OnboardingPaywall";
 import FormProgressRing from "@/components/FormProgressRing/FormProgressRing";
 import { useUser } from "@/hooks/useUser";
+import { createStudyPlan } from "../actions/study-plan";
+import Surprise300Points from "./Surprise300Points";
+import { subjectCombinator } from "../subject/[level]/[subjectName]/clientHelper";
+import { fullSubjectBreakDown } from "@/utils/subjects";
 
 type Option = {
    value: string | number;
@@ -133,6 +137,7 @@ export default function OnboardingPage ({ user }: { user: User }) {
    const [questions, setQuestions] = useState<Question[]>(getOnboardingQuestions({ name: user.name }));
    const [aiQuiz, setAiQuiz] = useState<QuizQuestion[] | null>(null);
    const [revealPersonality, setRevealPersonality] = useState(false);
+   const [hideSurprisePoints, setHideSurprisePoints] = useState(false);
 
    const currentStep = () => questions[step];
    const currentStepAnswer = () => answers[currentStep().id];
@@ -176,9 +181,21 @@ export default function OnboardingPage ({ user }: { user: User }) {
    async function handleSaveOnboardingAnswers () {
       try {
          const saved = await saveUserOnboarding(answers);
-         if (saved) {
-            await refreshUser();
-         }
+         if (!saved) return false;
+
+         const fullBd = fullSubjectBreakDown(
+            `${titleCase((answers["subjectLevel"] as string).replaceAll("_", " "))} ${titleCase((answers["subject"] as string).replaceAll("_", " "))}`
+         )
+         const subInfo = subjectCombinator(fullBd.subject, fullBd.subjectLevel);
+
+         await createStudyPlan({ answers: {
+            ...answers,
+            targetGrade: answers["target_grade"],
+            subjectFullName: subInfo.subjectFullName,
+            isDefaultSubject: subInfo.isDefaultSubject,
+         } });
+         await refreshUser();
+         
          return saved;
       } catch (err) {
          console.error(err);
@@ -297,8 +314,10 @@ export default function OnboardingPage ({ user }: { user: User }) {
                            }
                         }}
                      />
-                  ) : (
+                  ) : (hideSurprisePoints) ? (
                      <PersonalityReveal onComplete={() => setRevealPersonality(true)} />
+                  ) : (
+                     <Surprise300Points onContinue={() => setHideSurprisePoints(true)} />
                   )}
                </>) : (stepSection == "quiz") ? (<>
                   <Spacing size={3} />

@@ -16,6 +16,7 @@ import { formatDuration, formatMilliseconds } from "@/utils/date";
 import { pluralSuffixer } from "@/lib/str";
 import { createStudyPlan } from "@/app/actions/study-plan";
 import { useRouter } from "next/navigation";
+import { getExamDate } from "@/components/Onboarding/getExamDate";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Spacing from "@/components/Spacing/Spacing";
 import Calendar from "@/components/Calendar/Calendar";
@@ -24,6 +25,7 @@ import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import ChooseDays from "@/components/Calendar/ChooseDays";
 import StudyDurationSlider from "@/components/Calendar/StudyDurationSlider";
 import SwipeChange from "@/components/UI/SwipeChange/SwipeChange";
+import NewUserNoActivityCta from "@/app/home/NewUserNoActivityCta";
 
 type CreateStudyPlanPageProps = {
    quizzes: QuizT[];
@@ -90,6 +92,16 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
 
    useEffect(() => {
       scrollAllToTop();
+      if (stepSection == "exam-date") {
+         if (getSubjectInfo()?.isDefaultSubject) {
+            const rawSubjectExamDate = getExamDate({
+               studentType: userPersonality?.studentType ?? "school",
+               subject: getSubjectInfo()?.subject!.toLowerCase().replaceAll(" ", "_"),
+               subjectLevel: getSubjectInfo()?.subjectLevel!.toLowerCase().replaceAll(" ", "_"),
+            })
+            setExamDate(new Date(rawSubjectExamDate!))
+         }
+      }
    }, [stepSection])
 
    return (
@@ -201,10 +213,32 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                         <StudyPlannerLoader size={110} />
                      </div>
                      <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Exam Date</div>
-                     <div className="text-s full pd-1 text-center line-height-12">When is your test or exam?</div>
-                     <div className="box full pd-2 dfb justify-center">
-                        <Calendar onSelect={date => setExamDate(date)} />
-                     </div>
+                     {getSubjectInfo()?.isDefaultSubject ? (<>
+                        <div className="text-s full pd-1 text-center line-height-12">We have your exam date</div>
+                        <div className="box full pd-2 dfb column gap-15 mw-500">                           
+                           <Card styles={HomePageCardStyles}>
+                              <div className="box full dfb align-center gap-10">
+                                 <div className="box fit pd-1"><StudyPlanIllustration size={40} /></div>
+                                 <div className="box full dfb column">
+                                    <div className="text-s bold-700 full accent-color-gradient-dark-text">Exam Date</div>
+                                    <div className="text-xs">
+                                       Your exam is on the{" "}
+                                       {formatMilliseconds(new Date(getExamDate({
+                                          studentType: userPersonality?.studentType ?? "school",
+                                          subject: getSubjectInfo()?.subject!.toLowerCase().replaceAll(" ", "_"),
+                                          subjectLevel: getSubjectInfo()?.subjectLevel!.toLowerCase().replaceAll(" ", "_"),
+                                       })!)!.getTime(), true)}
+                                    </div>
+                                 </div>
+                              </div>
+                           </Card>
+                        </div>
+                     </>) : (<>
+                        <div className="text-s full pd-1 text-center line-height-12">When is your test or exam?</div>
+                        <div className="box full pd-2 dfb justify-center">
+                           <Calendar onSelect={date => setExamDate(date)} />
+                        </div>
+                     </>)}
                      <div className="box full pd-15 dfb column gap-10 mw-500">
                         <button className="xs pd-15 full accent-hover radius-20" onClick={handleChooseExamDate}>
                            Next <ArrowRight size={17} />
@@ -217,34 +251,42 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                      <div className="box full dfb justify-center">
                         <StudyPlannerLoader size={110} />
                      </div>
-                     <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Create Study Plan</div>
-                     <div className="text-s full pd-1 text-center line-height-12">Choose one of your subjects below</div>
-                     <div className="box full mw-1200 dfb justify-center wrap gap-15 pd-2">
-                        {userSubjectsFormatted.map((subject: string, index: number) => {
-                           const fullSubInfo = fullSubjectBreakDown(subject);
-                           const subjectInfo = subjectCombinator(fullSubInfo.subject, fullSubInfo.subjectLevel);
-                           const subjectProgressBg = subjectInfo.isDefaultSubject
-                              ? subjectPastelBgColors[fullSubjectBreakDown(subject).subject]
-                              : customSubjectToPastelColor(subject);
-                              
-                           return (
-                              <div 
-                                 key={index} className={`study-plan-subject-btn ${subjectChosen == subject ? "selected" : ""}`}
-                                 onClick={() => {
-                                    setSubjectChosen(subject)
-                                    handleChooseSubject();
-                                 }}
-                              >
-                                 <div className="box full dfb justify-center align-center gap-10">
-                                    <div style={{ ...SubjectIconBubble, width: "40px", aspectRatio: "1", background: subjectProgressBg }}>
-                                       {subjectInfo.isDefaultSubject ? subjectIcon[fullSubjectBreakDown(subject).subject] : <GraduationCap size={20} />}
+                     {userSubjectsFormatted.length > 0 ? (<>
+                        <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Create Study Plan</div>
+                        <div className="text-s full pd-1 text-center line-height-12">Choose one of your subjects below</div>
+                        <div className="box full mw-1200 dfb justify-center wrap gap-15 pd-2">
+                           {userSubjectsFormatted.map((subject: string, index: number) => {
+                              const fullSubInfo = fullSubjectBreakDown(subject);
+                              const subjectInfo = subjectCombinator(fullSubInfo.subject, fullSubInfo.subjectLevel);
+                              const subjectProgressBg = subjectInfo.isDefaultSubject
+                                 ? subjectPastelBgColors[fullSubjectBreakDown(subject).subject]
+                                 : customSubjectToPastelColor(subject);
+                                 
+                              return (
+                                 <div 
+                                    key={index} className={`study-plan-subject-btn ${subjectChosen == subject ? "selected" : ""}`}
+                                    onClick={() => {
+                                       setSubjectChosen(subject)
+                                       handleChooseSubject();
+                                    }}
+                                 >
+                                    <div className="box full dfb justify-center align-center gap-10">
+                                       <div style={{ ...SubjectIconBubble, width: "40px", aspectRatio: "1", background: subjectProgressBg }}>
+                                          {subjectInfo.isDefaultSubject ? subjectIcon[fullSubjectBreakDown(subject).subject] : <GraduationCap size={20} />}
+                                       </div>
+                                       <div className="text-xxs bold-600 full text-left">{subject}</div>
                                     </div>
-                                    <div className="text-xxs bold-600 full text-left">{subject}</div>
                                  </div>
-                              </div>
-                           )
-                        })}
-                     </div>
+                              )
+                           })}
+                        </div>
+                     </>) : (<>
+                        <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Study Plan</div>
+                        <div className="text-s full pd-1 text-center line-height-12">Do a task first before creating a study plan</div>
+                        <div className="box full mw-1200 dfb justify-center wrap gap-15 pd-2">
+                           <NewUserNoActivityCta homeBtn />
+                        </div>
+                     </>)}
                   </>)}
                   
                </motion.div>

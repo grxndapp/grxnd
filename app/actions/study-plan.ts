@@ -1,4 +1,5 @@
 "use server"
+import { getExamDate } from "@/components/Onboarding/getExamDate";
 import { dalDbOperation, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { studyPlansTable, studySessionsTable } from "@/db/schemas";
@@ -14,8 +15,17 @@ type CreateStudyPlanParams = {
    examDate?: Date | null;
 }
 
-export async function createStudyPlan ({ answers, examDate }: CreateStudyPlanParams) {
+export async function createStudyPlan ({ answers, examDate: rawExamDate }: CreateStudyPlanParams) {
    try {
+      const scheduledExamDate = getExamDate(answers);
+      const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", }).format(new Date());
+
+      const examDate = rawExamDate ?? (
+         (scheduledExamDate && scheduledExamDate > today)
+            ? new Date(scheduledExamDate)
+            : null
+      );
+
       const result = await dalRequireAuth(user => 
          dalDbOperation(async () => {
             const planData = buildFirstStudyPlan({ userid: user.userid!, answers, examDate });

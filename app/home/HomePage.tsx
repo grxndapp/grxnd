@@ -21,6 +21,7 @@ import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
 import LoadingPage from "./loading";
 import { ViewGiveawayCard } from "../giveaway/GiveawayPage";
 import { useSession } from "next-auth/react";
+import NewUserNoActivityCta from "./NewUserNoActivityCta";
 
 type HomePageProps = {
    welcomeString: string;
@@ -146,39 +147,7 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
                         <NoteSuggestionCard lastNoteTaken={lastNoteTaken} />
                      </div>
                   </>) : (<>
-                     {userPersonality?.studentType == "school" ? (
-                        <Card styles={HomePageCardStyles}>
-                           <div className="box full pd-1">
-                              <WavingCharacterLoader size={100} />
-                           </div>
-                           <div className="text-m bold-600 full">Let's get you started 👋</div>
-                           <div className="text-s pd-05 mb-1">Choose a topic from a subject and start revising with study notes, quizzes or flashcards.</div>
-                           <div className="box full dfb column gap-10 align-center pd-1">
-                              <button 
-                                 className="xs pd-15 full radius-20 accent-hover"
-                                 onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
-                              >
-                                 <Plus size={18} /> Make Note
-                              </button>
-                           </div>
-                        </Card>
-                     ) : (
-                        <Card styles={HomePageCardStyles}>
-                           <div className="box full pd-1">
-                              <WavingCharacterLoader size={100} />
-                           </div>
-                           <div className="text-m bold-600 full">Let's get you started 👋</div>
-                           <div className="text-s pd-05 mb-1">Upload a lecture document and we'll turn it into study notes, quizzes or flashcards.</div>
-                           <div className="box full dfb column gap-10 align-center pd-1">
-                              <button 
-                                 className="xs pd-15 full radius-20 accent-hover"
-                                 onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
-                              >
-                                 <Upload size={18} /> Upload
-                              </button>
-                           </div>
-                        </Card>
-                     )}
+                     <NewUserNoActivityCta />
                   </>)}
                   
                   <Spacing size={4} />
@@ -190,39 +159,7 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
                   </div>
                </div>
             ) : (<>
-               {userPersonality?.studentType == "school" ? (
-                  <Card styles={HomePageCardStyles}>
-                     <div className="box full pd-1">
-                        <WavingCharacterLoader size={100} />
-                     </div>
-                     <div className="text-m bold-600 full">Let's get you started 👋</div>
-                     <div className="text-s pd-05 mb-1">Choose a topic from a subject and start revising with study notes, quizzes or flashcards.</div>
-                     <div className="box full dfb column gap-10 align-center pd-1">
-                        <button 
-                           className="xs pd-15 full radius-20 accent-hover"
-                           onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
-                        >
-                           <Plus size={18} /> Make Note
-                        </button>
-                     </div>
-                  </Card>
-               ) : (
-                  <Card styles={HomePageCardStyles}>
-                     <div className="box full pd-1">
-                        <WavingCharacterLoader size={100} />
-                     </div>
-                     <div className="text-m bold-600 full">Let's get you started 👋</div>
-                     <div className="text-s pd-05 mb-1">Upload a lecture document and we'll turn it into study notes, quizzes or flashcards.</div>
-                     <div className="box full dfb column gap-10 align-center pd-1">
-                        <button 
-                           className="xs pd-15 full radius-20 accent-hover"
-                           onClick={() => router.push(`/note-maker${userPersonality?.studentType == "school" ? "" : "?custom-subject=1"}`)}
-                        >
-                           <Upload size={18} /> Upload
-                        </button>
-                     </div>
-                  </Card>
-               )}
+               <NewUserNoActivityCta />
             </>)}
 
             <Spacing size={4} />

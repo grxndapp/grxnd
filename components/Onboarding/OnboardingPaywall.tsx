@@ -2,13 +2,13 @@
 import "@/styles/paywall.css"
 import { ArrowRight, Check } from "lucide-react"
 import { useSession } from "next-auth/react"
-import { useRouter } from "next/navigation"
 import { getStudyPersonality, type Answers } from "@/app/onboarding/studyPersonalityConfig"
 import { motion } from "framer-motion"
 import { pluralSuffixer, titleCase } from "@/lib/str"
 import Spacing from "../Spacing/Spacing"
 import SubscribeButton from "../SubscribeButton/SubscribeButton"
 import React, { cloneElement } from "react"
+import { useUser } from "@/hooks/useUser"
 
 type OnboardingPaywallProps = {
    answers: Answers;
@@ -17,15 +17,12 @@ type OnboardingPaywallProps = {
 
 export default function OnboardingPaywall ({ answers, animations }: OnboardingPaywallProps) {
    const { data: session } = useSession();
-   const router = useRouter();
+   const { user } = useUser();
    const SubjectIconBubbleAccent: React.CSSProperties = {
       width: "fit-content", aspectRatio: 1, borderRadius: "100%",
       background: "#b7b7ff", display: "flex", alignItems: "center",
       justifyContent: "center", padding: "8px"
    }
-
-   const sessionMinutes = parseInt(answers['sessionMinutes'] as string)
-   const studyDays = (answers['studyDays']?.length! ?? 0)
 
    const personalisedPlan = [
       `${answers['studyDays']?.length} ${pluralSuffixer('day', answers['studyDays']?.length!, 's')} study sessions every week`,
@@ -34,14 +31,14 @@ export default function OnboardingPaywall ({ answers, animations }: OnboardingPa
       // `Target Grade is ${(answers['target_grade'] as string).toUpperCase()}`,
    ]
    
-   const personality = getStudyPersonality(answers, session?.user?.name!);
+   const personality = getStudyPersonality(answers, user?.name ?? session?.user?.name! ?? "there");
 
    return (
       <div className="box full h-full dfb align-center justify-center">
          <div className="paywall-container" style={{ alignItems: "center" }}>
             <div className="box full dfb column align-center">
                <div className="text-l bold-700 full line-height-11 text-center accent-color-gradient-dark-text">
-                  {titleCase(session?.user?.name!)}
+                  {titleCase(user?.name ?? session?.user?.name! ?? "there")}
                </div>
                <div className="text-xxs full text-center">Your plan is ready</div>
             </div>

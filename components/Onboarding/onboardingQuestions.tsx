@@ -163,7 +163,7 @@ export function getOnboardingQuestions ({ name = "there", notSchoolStudent, subj
          id: "studyDays",
          screen: "scheduleDays",
          type: "multiple",
-         question: "Looking at a normal week, which days actually work for you?",
+         question: `Which days would you actually study ${formatSubject(subject)}?`,
          animation: "week",
          options: [
             { value: "mon", label: "Monday" },

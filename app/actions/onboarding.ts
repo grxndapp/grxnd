@@ -38,6 +38,7 @@ export async function saveUserOnboarding (answers: any) {
 
       return saved.success ? saved.data : false;
    } catch (err) {
+      console.log(err);
       console.error(err);
       return false;
    }

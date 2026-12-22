@@ -224,7 +224,6 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat,
       });
 
       const response = await openRouterResponse.json();
-      console.log(response)
       const result = response.choices[0].message.content;
 
       if (!result) return {

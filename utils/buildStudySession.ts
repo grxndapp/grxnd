@@ -37,7 +37,7 @@ export function buildDailySession (input: {
    const tasks: Task[] = [];
    if (!Number.isSafeInteger(plan.minutes) || plan.minutes < 1) throw Error("Invalid session minutes");
    if (!plan.active || today < plan.startDate || (plan.examDate && today >= plan.examDate)
-      || !plan.days.includes(new Date(today).getUTCDay())) return {tasks,slots,assignedMinutes:0,remainingMinutes:plan.minutes};
+      || (today !== plan.startDate && !plan.days.includes(new Date(today).getUTCDay()))) return {tasks,slots,assignedMinutes:0,remainingMinutes:plan.minutes};
    const best = new Map<string,number>();
    for(const [subject,rows] of Object.entries(userSubjects)) {
       if(key(subject)!==key(subjectName)) continue;

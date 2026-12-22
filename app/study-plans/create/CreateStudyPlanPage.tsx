@@ -78,6 +78,18 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
       }
    }
    
+   // Null when there's no official date (university students, Advanced Higher Administration),
+   // so those students pick their own on the calendar.
+   function getOfficialExamDate () {
+      const info = getSubjectInfo();
+      if (!info?.isDefaultSubject) return null;
+      return getExamDate({
+         studentType: userPersonality?.studentType ?? "school",
+         subject: info.subject.toLowerCase().replaceAll(" ", "_"),
+         subjectLevel: info.subjectLevel.toLowerCase().replaceAll(" ", "_"),
+      });
+   }
+
    function handleChooseExamDate () {
       if (!examDate) {
          toast.error("Please choose an exam date");
@@ -93,14 +105,8 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
    useEffect(() => {
       scrollAllToTop();
       if (stepSection == "exam-date") {
-         if (getSubjectInfo()?.isDefaultSubject) {
-            const rawSubjectExamDate = getExamDate({
-               studentType: userPersonality?.studentType ?? "school",
-               subject: getSubjectInfo()?.subject!.toLowerCase().replaceAll(" ", "_"),
-               subjectLevel: getSubjectInfo()?.subjectLevel!.toLowerCase().replaceAll(" ", "_"),
-            })
-            setExamDate(new Date(rawSubjectExamDate!))
-         }
+         const officialExamDate = getOfficialExamDate();
+         if (officialExamDate) setExamDate(new Date(officialExamDate));
       }
    }, [stepSection])
 
@@ -213,7 +219,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                         <StudyPlannerLoader size={110} />
                      </div>
                      <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Exam Date</div>
-                     {getSubjectInfo()?.isDefaultSubject ? (<>
+                     {getOfficialExamDate() ? (<>
                         <div className="text-s full pd-1 text-center line-height-12">We have your exam date</div>
                         <div className="box full pd-2 dfb column gap-15 mw-500">                           
                            <Card styles={HomePageCardStyles}>
@@ -223,11 +229,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                                     <div className="text-s bold-700 full accent-color-gradient-dark-text">Exam Date</div>
                                     <div className="text-xs">
                                        Your exam is on the{" "}
-                                       {formatMilliseconds(new Date(getExamDate({
-                                          studentType: userPersonality?.studentType ?? "school",
-                                          subject: getSubjectInfo()?.subject!.toLowerCase().replaceAll(" ", "_"),
-                                          subjectLevel: getSubjectInfo()?.subjectLevel!.toLowerCase().replaceAll(" ", "_"),
-                                       })!)!.getTime(), true)}
+                                       {formatMilliseconds(new Date(getOfficialExamDate()!).getTime(), true)}
                                     </div>
                                  </div>
                               </div>

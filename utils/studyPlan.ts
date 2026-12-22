@@ -14,10 +14,11 @@ export function getStudyDays(days: string[]) {
 
 export function getSessionMinutes(answers: any) {
    const minutes = Number(answers.sessionMinutes);
-   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 180) {
+   if (!Number.isInteger(minutes) || minutes < 5) {
       throw new Error("Invalid study duration");
    }
-   return minutes;
+   // Onboarding also offers 4 and 5+ hours, but a session is 3 hours at most.
+   return Math.min(minutes, 180);
 }
 
 type BuildFirstStudyPlanParams = {
@@ -69,6 +70,9 @@ export function isStudyDay(plan: Pick<StudyPlan, "active" | "days" | "startDate"
    if (!plan.active) return false;
    if (today < plan.startDate) return false;
    if (plan.examDate && today > plan.examDate) return false;
+
+   // The day the plan is made always counts, so a new student has something to study right away.
+   if (today === plan.startDate) return true;
 
    // 'today' already represents the student's local calendar date.
    // UTC here keeps the weekday calculation independent of the server timezone.

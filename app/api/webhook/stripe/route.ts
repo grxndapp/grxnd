@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUserFromStripeCustomerId, setUserAccessById } from '@/app/actions/billing-user';
 import { sendSubscriptionCancellationEmail, sendSubscriptionSuccessEmail } from '@/lib/sendMail';
 import Stripe from 'stripe'
+import { revenueCatProStatus } from '@/lib/revenuecat';
 
 // Use Stripe secret key from env
 const secretKey = process.env.STRIPE_SECRET_KEY!;
@@ -76,7 +77,9 @@ export async function POST(req: Request) {
       if (!user?.userid) throw new Error(`No valid user for customer ${customer.id}`);
 
       // Use current customer-wide state, not the status of an old event.
-      const hasAccess = await customerHasAccess(customer.id);
+      // Keep Pro if they also have an active in-app (RevenueCat) subscription.
+      const hasAccess = await customerHasAccess(customer.id)
+         || (await revenueCatProStatus(user.userid)) === "active";
       const previouslyHadAccess = Boolean(user.is_subscribed);
 
       // Always persist the calculated state.

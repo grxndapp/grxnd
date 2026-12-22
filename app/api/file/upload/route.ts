@@ -1,7 +1,6 @@
 import { issueSignedToken } from "@vercel/blob";
 import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/authOptions"; // Adjust path
+import { getSessionEmail } from "@/lib/session";
 
 const allowedContentTypes = [
    "application/pdf",
@@ -30,8 +29,8 @@ export async function POST(request: Request) {
       const result = await handleUploadPresigned({
          request, body,
          getSignedToken: async (pathname) => {
-            const session = await getServerSession(authOptions);
-            const userId = session?.user?.email;
+            // Website cookie session, or the mobile app's Bearer token.
+            const userId = await getSessionEmail();
 
             if (!userId) throw new Error("Unauthorized");
             if (!pathname.startsWith(`grxnd-uploads/${userId}/`)) throw new Error("Invalid upload path");

@@ -300,10 +300,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			</div>
 			<div className="box full dfb justify-start pd-1">
 				<AwaitButton className="xxs full pd-14 tiny-shadow mw-400 accent-hover radius-20" onClick={createNoteAI}>
-					<div className="box full dfb column align-center">
-						<span className="text-xs full bold-600 dfb justify-center align-center gap-5"><NotebookPen size={17} /> Generate Note</span>
-						<div className="text-t full bold-500" style={{ opacity: 0.8 }}>Deep dive learning</div>
-					</div>
+					<NotebookPen size={17} /> Generate Note
 				</AwaitButton>
 			</div>
       </>)}

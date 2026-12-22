@@ -1,7 +1,7 @@
 "use server"
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { hashPwd, uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
 import { getSessionEmail } from "@/lib/session"
@@ -276,42 +276,41 @@ export async function resetUserPassword (forgotPasswordCode: string, userid: str
 
 export async function deleteUserAccount () {
    try {
-      const res = await dalRequireAuth(usr => 
-         dalDbOperation(async () => {
-            const user = usr;
-            const result = await db.delete(usersTable)
-               .where(and(
-                  eq(usersTable.userid, user.userid!),
-                  eq(usersTable.email, user.email!)
-               ))
-            if (result.rowCount !== 1) return false;
+      const user = await getCurrentUser();
+      if (!user?.userid) return false;
+      const userid = user.userid;
 
-            const result2 = await db
-               .delete(scoresTable)
-               .where(eq(scoresTable.userid, user.userid!))
-            if (result2.rowCount !== 1) return false;
+      // Stripe goes first: if it fails, nothing has been deleted yet and the user can try again.
+      if (user.stripeCustomerId) {
+         try {
+            await stripe.customers.del(user.stripeCustomerId);
+         } catch (e) {
+            // Already deleted, or made with the other (test/live) Stripe key: there is nothing left to remove.
+            const missing = e instanceof Stripe.errors.StripeError && e.code === "resource_missing";
+            if (!missing) throw e;
+         }
+      }
 
-            await db.delete(quizzesTable).where(eq(quizzesTable.userid, user.userid!))
-            await db.delete(notesTable).where(eq(notesTable.userid, user.userid!))
-            await db.delete(feedbackTable).where(eq(feedbackTable.userid, user.userid!))
-            await db.delete(subjectFoldersTable).where(eq(subjectFoldersTable.userid, user.userid!))
-            await db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, user.userid!))
-            await db.delete(studyPlansTable).where(eq(studyPlansTable.userid, user.userid!))
-            await db.delete(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!))
-            await db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, user.userid!))
-            await db.delete(flashcardsTable).where(eq(flashcardsTable.userid, user.userid!))
-            await db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, user.userid!))
+      // A batch is one transaction, so either everything is deleted or nothing is.
+      const results = await db.batch([
+         db.delete(scoresTable).where(eq(scoresTable.userid, userid)),
+         db.delete(quizzesTable).where(eq(quizzesTable.userid, userid)),
+         db.delete(notesTable).where(eq(notesTable.userid, userid)),
+         db.delete(feedbackTable).where(eq(feedbackTable.userid, userid)),
+         db.delete(subjectFoldersTable).where(eq(subjectFoldersTable.userid, userid)),
+         db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, userid)),
+         db.delete(studyPlansTable).where(eq(studyPlansTable.userid, userid)),
+         db.delete(studyStreaksTable).where(eq(studyStreaksTable.userid, userid)),
+         db.delete(userOnboardingTable).where(eq(userOnboardingTable.userid, userid)),
+         db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, userid)),
+         db.delete(flashcardsTable).where(eq(flashcardsTable.userid, userid)),
+         db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, userid)),
+         db.delete(usersTable).where(eq(usersTable.userid, userid)),
+      ]);
 
-            if (user.stripeCustomerId) {
-               await stripe.customers.del(user.stripeCustomerId);
-            }
-
-            return (result.rowCount === 1 && result2.rowCount === 1);
-         })
-      )
-      return res.success ? res.data : false;
+      return results[results.length - 1].rowCount === 1;
    } catch (e) {
-      console.error(e);
+      console.error("Failed to delete account", e);
       return false;
    }
 }

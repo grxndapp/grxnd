@@ -9,8 +9,7 @@ import {
 import { usersTable } from "@/db/schemas"
 import { getCurrentUser } from "@/app/actions/user"
 import { DrizzleQueryError } from "drizzle-orm"
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/lib/authOptions"
+import { getSessionEmail } from "@/lib/session"
 
 
 export async function dalRequireAuthRedirect() {
@@ -29,18 +28,18 @@ export async function dalRequireAuthRedirect() {
 }
 
 export async function dalRequireSubscriber() {
-   const session = await getServerSession(authOptions);
+   const sessionEmail = await getSessionEmail();
    const user = await getCurrentUser();
-   if (user == null && session?.user) redirect("/logout");
+   if (user == null && sessionEmail) redirect("/logout");
    if (user == null) redirect("/sign-in");
    if (!user.onboarded) redirect("/onboarding");
    if (!user.is_subscribed) redirect("/home"); // changed from "/pricing"
 }
 
 export async function dalRequireAdmin() {
-   const session = await getServerSession(authOptions);
+   const sessionEmail = await getSessionEmail();
    const user = await getCurrentUser();
-   if (user == null && session?.user) redirect("/logout");
+   if (user == null && sessionEmail) redirect("/logout");
    if (user == null) redirect("/sign-in");
    if (user.user_role == "user") redirect("/home");
 }
@@ -57,9 +56,9 @@ export async function dalRequireAdminAuth<T, E extends DalError>(
 }
 
 export async function dalCheckUserSubscription(): Promise<"session-no-user" | "no-user" | "not-subscribed" | "subscribed" | "not-onboarded"> {
-   const session = await getServerSession(authOptions);
+   const sessionEmail = await getSessionEmail();
    const user = await getCurrentUser();
-   if (user == null && session?.user) return "session-no-user";
+   if (user == null && sessionEmail) return "session-no-user";
    if (user == null) return "no-user";
    if (!user.onboarded) "no-onboarded";
    if (!user.is_subscribed) return "not-subscribed";

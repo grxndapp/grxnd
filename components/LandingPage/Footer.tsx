@@ -17,6 +17,8 @@ const groups = [
     ["FAQs", "#grxnd-landing-faq"],
     ["Give feedback", "https://www.grxnd.app/feedback"],
     ["Log in", links.login],
+    ["Privacy", "/privacy"],
+    ["Terms", "/terms"],
   ] },
 ];
 

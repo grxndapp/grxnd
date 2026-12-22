@@ -2,10 +2,9 @@
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
-import { authOptions } from "@/lib/authOptions"
 import { hashPwd, uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
-import { getServerSession } from "next-auth"
+import { getSessionEmail } from "@/lib/session"
 import ForgotPwdEmail from "@/emails/ForgotPwdEmail";
 import WelcomeToGrxndEmail from "@/emails/WelcomeEmail";
 import sendMail from "@/lib/sendMail";
@@ -19,12 +18,10 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export async function getCurrentUser (): Promise<User | null> {
    try {
-      const session = await getServerSession(authOptions);
+      const sessionEmail = await getSessionEmail();
+      if (!sessionEmail) return null;
 
-      if (!session) return null;
-      if (!session.user) return null;
-
-      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, session.user.email!)).limit(1);
+      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
       
       return (user as User ?? null) as any;
    } catch (err) {
@@ -40,10 +37,8 @@ type GetUserClientResult = {
 
 export async function getUserClient (): Promise<GetUserClientResult> {
    try {
-      const session = await getServerSession(authOptions);
-
-      if (!session) return { user: null, userPersona: null, userScore: null };
-      if (!session.user) return { user: null, userPersona: null, userScore: null };
+      const sessionEmail = await getSessionEmail();
+      if (!sessionEmail) return { user: null, userPersona: null, userScore: null };
 
       const [user] = await db.select({
          userid: usersTable.userid,
@@ -51,7 +46,7 @@ export async function getUserClient (): Promise<GetUserClientResult> {
          email: usersTable.email,
          user_role: usersTable.user_role,
          is_subscribed: usersTable.is_subscribed,
-      }).from(usersTable).where(eq(usersTable.email, session.user.email!)).limit(1);
+      }).from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
 
       if (!user) return { user: null, userPersona: null, userScore: null };
 
@@ -82,12 +77,10 @@ export async function getUserClient (): Promise<GetUserClientResult> {
 
 export async function getCurrentUserScore (): Promise<number | null> {
    try {
-      const session = await getServerSession(authOptions);
+      const sessionEmail = await getSessionEmail();
+      if (!sessionEmail) return null;
 
-      if (!session) return null;
-      if (!session.user) return null;
-
-      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, session.user.email!)).limit(1);
+      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
       if (!user) return null;
 
       const [userScore] = await db.select().from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1);

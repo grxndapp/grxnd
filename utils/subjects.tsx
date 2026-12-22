@@ -16,6 +16,12 @@ export const subjects = [
 
 export const subjectTopics: SubjectTopicsList = fullSubjectTopicsJson;
 
+export const subjectLevelMap: Record<string, string> = {
+  "Advanced Higher": "advancedHigher",
+  "Higher": "higher",
+  "National 5": "national5",
+}
+
 export const subjectColors: Record<string, string> = {
 	"Math": "#1577f8",
 	"Physics": "#6A0DAD",

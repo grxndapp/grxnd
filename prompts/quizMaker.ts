@@ -1,10 +1,13 @@
+import { getTopicScope } from "@/lib/curriculum/topicScope";
 import { diagramPrompt } from "./diagramPrompt";
 import { getQuizStyleSnippet } from "./promptExtras";
+import { getQuizScopePrompt } from "./scopePrompt";
+import { subjectLevelMap } from "@/utils/subjects";
 
 export interface QuizPromptParams {
   subjectLevel: string;
   subject: string;
-  subjectTopic?: string;
+  subjectTopic: string;
   detailedTopic?: string;
   style?: any;
   numberOfQuestions: number;
@@ -13,6 +16,12 @@ export interface QuizPromptParams {
 export function quizMakerPrompt({ subjectLevel, subject, subjectTopic, detailedTopic, numberOfQuestions, style }: QuizPromptParams): string {
    const topic = subjectTopic?.trim() || "None";
    const detailed = detailedTopic?.trim() || "None";
+   const scopedSubject = subject.toLowerCase().replaceAll(" ", "_")
+   const scope = getTopicScope(subjectLevelMap[subjectLevel], scopedSubject, topic);
+   if (!scope) {
+     throw new Error("Topic scope not found");
+   }
+
    return String.raw`You are an expert educational content generator for an AI-powered study application. Generate accurate, educationally useful multiple-choice quiz questions for the learner described below.
 
 ## Response format (READ FIRST)
@@ -44,6 +53,8 @@ Right: { "quiz": [] } as raw text with nothing around it
 5. If the Subject Level is an SQA level (such as National 5, Higher, or Advanced Higher), align the content, terminology, and command words with the SQA course specification for that level. Use Scottish contexts where they fit naturally.
 6. Rely only on well-established, standard content for the level and subject. Do not invent facts, data, theorems, or definitions, and do not rely on obscure or disputed claims.
 7. Avoid repeating the same concept across questions. Each question should test a distinct idea or skill.
+
+${getQuizScopePrompt(scope)}
 
 ${getQuizStyleSnippet(style)}
 

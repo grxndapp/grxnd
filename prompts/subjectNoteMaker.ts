@@ -1,9 +1,12 @@
+import { subjectLevelMap } from "@/utils/subjects";
 import { getNoteIntensitySnippet, NoteIntensity } from "./promptExtras";
+import { getTopicScope } from "@/lib/curriculum/topicScope";
+import { getNoteScopePrompt } from "./scopePrompt";
 
 export interface StudyNotePromptParams {
    subjectLevel: string;
    subject: string;
-   subjectTopic?: string;
+   subjectTopic: string;
    detailedTopic?: string;
    intensity?: NoteIntensity;
 }
@@ -17,7 +20,12 @@ export function subjectNoteMakerPrompt({
 }: StudyNotePromptParams): string {
    const topic = subjectTopic?.trim() || "None";
    const detailed = detailedTopic?.trim() || "None";
-
+   const scopedSubject = subject.toLowerCase().replaceAll(" ", "_")
+    const scope = getTopicScope(subjectLevelMap[subjectLevel], scopedSubject, topic);
+    if (!scope) {
+      throw new Error("Topic scope not found");
+    }
+    
    return String.raw`You are an expert teacher and educational content designer for an AI-powered study application. Create a study note that is so clear, simple, and well structured that a learner can understand the topic quickly, remember it, and apply it correctly. The note must be minimal but high-value: every sentence must earn its place.
 
 ## Parameters
@@ -36,6 +44,8 @@ export function subjectNoteMakerPrompt({
 5. If the Subject Level is an SQA level (such as National 5, Higher, or Advanced Higher), align the content, terminology, and command words with the SQA course specification for that level. Use Scottish contexts for examples where they fit naturally.
 6. Use only well-established, standard content. Never invent facts, data, laws, formulas, or definitions, and avoid obscure or disputed claims.
 7. Do not repeat the same idea in different sections, except in the summary, where brief repetition is intended.
+
+${getNoteScopePrompt(scope)}
 
 ${getNoteIntensitySnippet(intensity)}
 

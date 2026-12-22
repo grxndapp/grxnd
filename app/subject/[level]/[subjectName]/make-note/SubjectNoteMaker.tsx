@@ -42,7 +42,6 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 	
 	const [stepSections, setStepSections] = useState<StepSection>("topic");
 	const [topicSelected, setTopicSelected] = useState<string>(presetTopic ? activity.topic : '');
-   const [detailedTopic, setDetailedTopic] = useState('');
 	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
    const [noteFromAI, setNoteFromAI] = useState<any | null>(null);
 	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
@@ -146,7 +145,7 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 				subjectLevel: fullSubjectInfo.subjectLevel, 
 				subject: fullSubjectInfo.subject, 
 				subjectTopic: topicSelected, 
-				detailedTopic, intensity
+				intensity
 			}
 			const data = await generateUsingAi({
 				prompt: (noteType == "summary") ? subjectNoteMakerPrompt(promptParams) : fullSubjectNoteGenerationPrompt(promptParams),
@@ -249,14 +248,6 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 					</div>
 					
 					{(showMoreSettings) ? (<>
-						<Spacing />
-						<div className="text-sm bold-600 full">Detailed Topic (optional)</div>
-						<div className="text-xs full grey-5 pd-1">Enter the exact thing you want to learn from this</div>
-						<textarea 
-							className="xxs pd-15 pdx-2 full radius-20"
-							value={detailedTopic} onChange={e => setDetailedTopic(e.target.value)}
-						/>
-
 						<Spacing />
 						<div className="box full dfb column gap-10 pd-1">
 							<div className="text-sm full bold-700 accent-color-gradient-text">Choose Note Style</div>

@@ -23,7 +23,6 @@ export default function SubjectNoteMaker ({ contentRef, defaultSubjectLevel }: {
    const [subjectLevel, setSubjectLevel] = useState<string>(defaultSubjectLevel ?? '');
    const [subject, setSubject] = useState<string>('');
    const [topic, setTopic] = useState<string>('');
-   const [detailedTopic, setDetailedTopic] = useState('');
 	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
    const [noteFromAI, setNoteFromAI] = useState<any | null>(null);
 
@@ -47,7 +46,7 @@ export default function SubjectNoteMaker ({ contentRef, defaultSubjectLevel }: {
 
       handleLoadingCreateNote();
       const data = await generateUsingAi({
-         prompt: subjectNoteMakerPrompt({ subjectLevel, subject, subjectTopic: topic, detailedTopic, intensity }),
+         prompt: subjectNoteMakerPrompt({ subjectLevel, subject, subjectTopic: topic, intensity }),
          responseFormat: ResponseFormats.NoteMaker
       })
 
@@ -147,18 +146,7 @@ export default function SubjectNoteMaker ({ contentRef, defaultSubjectLevel }: {
 					/>
 				</div>
 
-				<div className="box full pd-2">
-					<div className="box full pd-1">
-						<div className="text-sm bold-700 full">Detailed Topic (optional)</div>
-						<div className="text-xs full pd-1 mb-1">Enter the exact thing you want to learn from this quiz</div>
-						<textarea 
-							className="xs pd-15 pdx-2 full h-20 radius-15"
-							value={detailedTopic} onChange={e => setDetailedTopic(e.target.value)}
-							placeholder="I want questions on..."
-						/>
-					</div>
-					<Spacing />
-					
+				<div className="box full pd-2">					
 					<div className="box full pd-1">
 						<div className="text-sm bold-700 full">Choose Explanation Type</div>
 						<IntensityChooser

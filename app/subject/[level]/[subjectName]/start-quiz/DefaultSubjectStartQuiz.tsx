@@ -6,25 +6,24 @@ import { buildNoteQuizPrompt, quizMakerPrompt } from "@/prompts/quizMaker";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { fullSubjectBreakDown, subjectIcon } from "@/utils/subjects";
 import { BookCheck, Edit2, RotateCcw, Settings } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { QuizStyle } from "@/prompts/promptExtras";
 import { quizStyleIntensityOptions } from "@/utils/intensityOptions";
 import { subjectCombinator } from "../clientHelper";
-import { usePathname, useSearchParams } from "next/navigation";
 import { StudyActivity, useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
+import { trackPlanActivity } from "@/app/actions/record-study-plan";
+import { getToday } from "@/utils/date";
+import { HomePageCardStyles } from "@/styles-extra/styles";
+import { QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
+import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
+import ToolHeading from "@/components/ToolHeading/ToolHeading";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import QuizViewer from "@/app/quiz-maker/QuizViewer";
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb";
-import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
-import { trackPlanActivity } from "@/app/actions/record-study-plan";
-import { getToday } from "@/utils/date";
-import ToolHeading from "@/components/ToolHeading/ToolHeading";
 import Card from "@/components/Card/Card";
-import { HomePageCardStyles } from "@/styles-extra/styles";
-import { QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
 
 
 export function matchedStudyActivity (

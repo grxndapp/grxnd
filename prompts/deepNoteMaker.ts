@@ -1,15 +1,25 @@
 import { getNoteIntensitySnippet, NoteIntensity } from "./promptExtras";
 import { diagramPrompt } from "./diagramPrompt";
+import { getTopicScope } from "@/lib/curriculum/topicScope";
+import { subjectLevelMap } from "@/utils/subjects";
+import { getNoteScopePrompt } from "./scopePrompt";
 
 type FullSubjectNoteGenerationPromptParams = {
    subjectLevel: string;
    subject: string;
    subjectTopic: string;
-   detailedTopic: string;
    intensity: NoteIntensity;
 }
 
-export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, subjectTopic, detailedTopic }: FullSubjectNoteGenerationPromptParams) {
+export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, subjectTopic }: FullSubjectNoteGenerationPromptParams) {
+  
+    const scopedSubject = subject.toLowerCase().replaceAll(" ", "_")
+    const scope = getTopicScope(subjectLevelMap[subjectLevel], scopedSubject, subjectTopic);
+    if (!scope) {
+      throw new Error("Topic scope not found");
+    }
+
+
    return String.raw`You are an expert teacher, examiner and curriculum designer for an AI-powered study application. You teach the chosen topic(s) in full, like a patient private tutor who also knows exactly what the exam board expects. Your job is to take the learner from zero knowledge of the topic(s) to full mastery of everything they contain at the chosen level, in a carefully ordered sequence of teaching sections.
 
 ## Parameters
@@ -17,7 +27,6 @@ export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, subjec
 - Subject Level: ${subjectLevel}
 - Subject: ${subject}
 - Subject Topic(s): ${subjectTopic} (if several topics are given, separated by commas, cover every topic in a single note, in a logical order, giving each topic complete coverage)
-- Detailed Topic Focus (optional): ${detailedTopic}
 
 ## Scope rules
 
@@ -28,6 +37,8 @@ export function fullSubjectNoteGenerationPrompt ({ subject, subjectLevel, subjec
 5. Pitch everything at the specified Subject Level in vocabulary, depth and expected prior knowledge. Do not include content that belongs to a clearly higher or lower level.
 6. Use only well-established, standard content. Never invent facts, data, laws, formulas or definitions, and avoid obscure or disputed claims.
 7. Do not repeat the same idea in different sections, except in a section's summary, where brief repetition is intended.
+
+${getNoteScopePrompt(scope)}
 
 ## Your mission
 

@@ -6,6 +6,7 @@ import { GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CombinedActivity } from "@/utils/backpack";
 import { timeAgo } from "@/utils/date";
+import { usePrefetch } from "@/hooks/usePrefetch";
 
 
 type BackpackSubjectProps = {
@@ -21,6 +22,7 @@ export default function BackpackSubject ({ subject, subjectLevel, isCustomSubjec
    const subjectLevelUrlParam = subjectLevel ? `${subjectLevel.replaceAll(" ","-").toLowerCase()}` : 'none';
    
    const backpackSubjectUrl = `/subject/${subjectLevelUrlParam}/${subjectFolderName}`;
+   usePrefetch([backpackSubjectUrl]);
    const subjectProgressBg = isCustomSubject ? customSubjectToPastelColor(subject) : subjectPastelBgColors[fullSubjectBreakDown(subject).subject];
 
    return (

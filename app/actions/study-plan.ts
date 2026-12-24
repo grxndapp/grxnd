@@ -6,6 +6,7 @@ import { studyPlansTable, studySessionsTable } from "@/db/schemas";
 import { StudyPlan } from "@/types/global2";
 import { buildDailySession } from "@/utils/buildStudySession";
 import { buildFirstStudyPlan, isStudyDay } from "@/utils/studyPlan";
+import { studyPagesChanged } from "@/lib/studyPagesChanged";
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 type CreateStudyPlanParams = {
@@ -66,6 +67,7 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate }: Creat
          })
       )
       console.log(result)
+      if (result.success) studyPagesChanged();
       return result.success ? result.data : false;
    } catch (err) {
       console.error(err);

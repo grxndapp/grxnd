@@ -9,7 +9,9 @@ import { NotebookPen, Plus } from "lucide-react";
 import { NoteMakerBackpackCardStyles } from "@/styles-extra/styles";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePrefetch } from "@/hooks/usePrefetch";
 import { lastStudyActivity, userSubjectsFromQn } from "@/utils/backpack";
+import { NotesIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
 
 type BackPackPageProps = {
    quizzes: QuizT[];
@@ -21,6 +23,7 @@ export default function BackPackPage ({ quizzes, notes }: BackPackPageProps) {
    const router = useRouter();
    const [searchQuery, setSearchQuery] = useState("");
    const userSubjects = userSubjectsFromQn(quizzes, notes);
+   usePrefetch(["/note-maker"]);
    
    return (
       <AppWrapper>
@@ -49,10 +52,10 @@ export default function BackPackPage ({ quizzes, notes }: BackPackPageProps) {
             </div>
 
             {(Object.keys(userSubjects).length < 1) ? (
-               <div className="box full dfb wrap gap-10 pd-2">
+               <div className="box full dfb wrap gap-10 pd-05">
                   <Card styles={NoteMakerBackpackCardStyles} onClick={() => router.push("/note-maker")}>
                      <div className="box full mt-1 pd-05 accent-color">
-                        <NotebookPen size={30} />
+                        <NotesIllustration size={70} />
                      </div>
                      <div className="text-ml full bold-600 accent-color">Create a Note</div>
                      <div className="text-xxs full grey-5 mb-15">Use a pdf or any of our subject/topic database to learn something the easiest way</div>
@@ -60,7 +63,7 @@ export default function BackPackPage ({ quizzes, notes }: BackPackPageProps) {
                   <Spacing size={1} />
                </div>
             ) : (<>
-               <div className="box full dfb wrap pd-2" style={{ gap: "10px" }}>
+               <div className="box full dfb wrap pd-05" style={{ gap: "10px" }}>
                   {Object.keys(userSubjects)
                   .sort((a,b) => a.localeCompare(b))
                   .filter(s => s.toLowerCase().includes(searchQuery.toLowerCase()))

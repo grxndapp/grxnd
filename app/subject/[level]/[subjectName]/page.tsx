@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { notesTable, quizzesTable } from "@/db/schemas";
 import { and, desc, eq, or } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
+import { noteSummaryColumns, quizSummaryColumns } from "@/lib/studyRows";
 import SubjectStatPage from "./SubjectStatPage";
 import LoadingPage from "./loading";
 import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
@@ -24,8 +25,8 @@ export default async function SubjectStat ({ params }: SubjectStatProps) {
 
    const quizzes = await dalRequireSubscribedAuth(user =>
       dalDbOperation(async () => {
-         const quizzes = await db
-            .select().from(quizzesTable)
+         const getQuizzes = db
+            .select(quizSummaryColumns).from(quizzesTable)
             .where(and(
                eq(quizzesTable.userid, user.userid!),
                or(
@@ -40,8 +41,8 @@ export default async function SubjectStat ({ params }: SubjectStatProps) {
                )
             ))
          
-         const notes = await db
-            .select()
+         const getNotes = db
+            .select(noteSummaryColumns)
             .from(notesTable)
             .where(and(
                eq(notesTable.userid, user.userid!),
@@ -50,6 +51,7 @@ export default async function SubjectStat ({ params }: SubjectStatProps) {
             .orderBy(desc(notesTable.createdAt))
             .limit(3);
          
+         const [quizzes, notes] = await Promise.all([getQuizzes, getNotes]);
          return { notes, quizzes }
       })
    )
@@ -70,4 +72,4 @@ export default async function SubjectStat ({ params }: SubjectStatProps) {
    } else {
       return <NotFoundPage item="subject" />
    }
-}
+}

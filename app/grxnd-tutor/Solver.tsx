@@ -29,7 +29,7 @@ type ImageResult = {
 };
 
 type SolverProps = {
-	userTutorUsage: TutorUsage[];
+	usageCount: number;
    onSolvedQuestion: (result: SolverResponse, imageUrl: string) => void;
 }
 
@@ -61,7 +61,7 @@ export async function getImageResult(file: File): Promise<ImageResult> {
    });
 }
 
-export default function Solver({ userTutorUsage, onSolvedQuestion }: SolverProps) {
+export default function Solver({ usageCount, onSolvedQuestion }: SolverProps) {
    const { user } = useUser();
    const { openSplash, closeSplash } = useSplashScreen();
    const { showModal } = useModal();
@@ -258,7 +258,7 @@ export default function Solver({ userTutorUsage, onSolvedQuestion }: SolverProps
                            <Calculator size={17} /> Get Answer
                         </AwaitButton>
                      ) : (<>
-                        {userTutorUsage.length > 0 ? (
+                        {usageCount > 0 ? (
                            <button className="xs pd-14 full accent-hover radius-20" onClick={handleShowUpgradeModal}>
                               <Calculator size={17} /> Get Answer
                            </button>

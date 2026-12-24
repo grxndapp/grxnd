@@ -4,6 +4,7 @@ import { db } from "@/db"
 import { quizzesTable, scoresTable, tempQuizzesTable } from "@/db/schemas"
 import { uuid } from "@/utils/uuid";
 import { eq, sql } from "drizzle-orm";
+import { studyPagesChanged } from "@/lib/studyPagesChanged";
 import { recordStudyStreak } from "./studyStreak";
 
 type SaveUserQuizParams = {
@@ -51,6 +52,7 @@ export async function saveUserQuiz (params: SaveUserQuizParams) {
    );
 
    await recordStudyStreak();
+   studyPagesChanged();
 
    return result.success ? result.data : null;
 }
@@ -89,4 +91,4 @@ export async function deleteTempQuiz (tempId: string) {
       console.error(err)
       return false;
    }
-}
+}

@@ -46,17 +46,17 @@ its NextAuth cookie and is unchanged.
 | GET | `giveaway` | Pro. Grxnd Hunt: `{triesLeft, previousAnswers: string[], endsAt}` |
 | POST | `giveaway` | Pro. `{instagramUser, firstWord, secondWord, thirdWord, fourthCode}` → `{triesLeft, previousAnswers}` |
 | GET | `streak` | Same as `getStudyStreak()` |
-| GET | `subjects/:level/:subject` | Pro. Same segments as the web, e.g. `subjects/higher/physics`, `subjects/none/history` |
+| GET | `subjects/:level/:subject` | Pro. Same segments as the web, e.g. `subjects/higher/physics`, `subjects/none/history`. Without `quizJson` and `noteJson` |
 
 ## Study material
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `notes?folder=` | Pro |
+| GET | `notes?folder=&list=1` | Pro. `list=1`: `noteJson` only has the title |
 | POST | `notes` | `{note, noteType?, subject \| folderCodeName \| newFolder}` → `{noteid}` |
 | DELETE | `notes` | Pro. `{noteIds}` |
 | GET / PATCH / DELETE | `notes/:noteId` | Pro. PATCH `{noteName}` |
-| GET | `quizzes?subject=&level=&saved=1` | Pro |
+| GET | `quizzes?subject=&level=&saved=1` | Pro. Without `quizJson` |
 | POST | `quizzes` | Same params as `saveUserQuiz` → `{quizId}` |
 | GET | `quizzes/:quizId` | Pro |
 | GET / POST | `flashcards` | POST `{subjectInformation, flashcardJson, noteid?, topic?}` |
@@ -64,7 +64,7 @@ its NextAuth cookie and is unchanged.
 | GET / POST | `folders` | Pro. POST `{name}` |
 | DELETE | `folders/:folderId` | Pro |
 | POST | `study-plans` | `{answers, examDate?}`, the same as the web create page |
-| GET | `study-plans/:planId` | `{studyPlan, subject, overview, quizzes, notes}` |
+| GET | `study-plans/:planId` | `{studyPlan, subject, overview}` |
 | DELETE | `study-plans/:planId` | Deletes the plan and its sessions |
 | POST | `study-plans/:planId/deactivate` | `{examDate}` |
 | POST | `study-plans/activity` | Same input as `trackPlanActivity` |

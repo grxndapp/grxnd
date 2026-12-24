@@ -56,7 +56,8 @@ export async function getTodayStudyCards (userid: string): Promise<TodayStudyCar
    return { plans: rows.map(row => row.plan), today, planSessions };
 }
 
-async function createSessions (userid: string, plans: StudyPlan[], today: string): Promise<StudySession[]> {
+/** Builds and saves today's session for each of these plans, which must all belong to the user. */
+export async function createSessions (userid: string, plans: StudyPlan[], today: string): Promise<StudySession[]> {
    const planIds = plans.map(plan => plan.planId);
 
    // Quizzes and notes are only needed here, and without the quiz questions, which are large.

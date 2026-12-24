@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { db } from '@/db';
 import { quizzesTable, notesTable } from '@/db/schemas';
 import { eq } from 'drizzle-orm';
+import { NO_NOTE_CONTENT, noteSummaryColumns, quizSummaryColumns } from '@/lib/studyRows';
 import { sanitise } from '@/utils/extractJson';
 import LoadingPage from '../[planId]/loading';
 import CreateStudyPlanPage from './CreateStudyPlanPage';
@@ -16,9 +17,11 @@ export default async function page() {
 
    const dataReq = await dalRequireSubscribedAuth(user => 
       dalDbOperation(async () => {
-         const quizzes = await db.select().from(quizzesTable).where(eq(quizzesTable.userid, user.userid!));
-         const notes = await db.select().from(notesTable).where(eq(notesTable.userid, user.userid!))
-         return { quizzes, notes }
+         const [quizzes, notes] = await Promise.all([
+            db.select(quizSummaryColumns).from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)),
+            db.select(noteSummaryColumns).from(notesTable).where(eq(notesTable.userid, user.userid!)),
+         ]);
+         return { quizzes, notes: notes.map(note => ({ ...note, noteJson: NO_NOTE_CONTENT })) }
       })
    );
    
@@ -28,4 +31,4 @@ export default async function page() {
    } else {
       return <LoadingPage />;
    }
-}
+}

@@ -4,6 +4,7 @@ import { db } from "@/db"
 import { notesTable, studyPlansTable, studySessionsTable, subjectFoldersTable } from "@/db/schemas"
 import { uuid } from "@/utils/uuid"
 import { and, eq, exists, inArray, sql } from "drizzle-orm"
+import { studyPagesChanged } from "@/lib/studyPagesChanged"
 import { recordStudyStreak } from "./studyStreak"
 
 export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, noteType?: Note['noteType']) {
@@ -23,6 +24,7 @@ export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, n
    );
    
    await recordStudyStreak();
+   studyPagesChanged();
 
    return result.success ? result.data : false;
 }
@@ -43,6 +45,7 @@ export async function addNoteToFolder (noteInfo: NoteMaker, folderCodeName: stri
    );
    
    await recordStudyStreak();
+   studyPagesChanged();
 
    return result.success ? result.data : false;
 }
@@ -69,6 +72,7 @@ export async function addNoteToNewFolder (noteInfo: NoteMaker, folderCodeName: s
    );
    
    await recordStudyStreak();
+   studyPagesChanged();
 
    return result.success ? result.data : false;
 }
@@ -164,6 +168,7 @@ export async function deleteSubjectNotes (noteIds: string[]) {
          }
       }
 
+      studyPagesChanged();
       return (deleted.success && deletedAllStudySessions) ? deleted.data : false;
    } catch (err) {
       console.error(err);
@@ -184,9 +189,10 @@ export async function renameUserNote (noteId: string, newName: string) {
             return res.rowCount === 1;
          })
       );
+      studyPagesChanged();
       return updated.success ? updated.data : false;
    } catch (err) {
       console.error(err);
       return false;
    }
-}
+}

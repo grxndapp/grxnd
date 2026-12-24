@@ -1,10 +1,6 @@
 import { dalDbOperation, dalRequireAuth, dalRequireAuthRedirect } from '@/dal/helpers'
 import { Metadata } from 'next';
-import { db } from '@/db';
-import { notesTable, quizzesTable, studyPlansTable } from '@/db/schemas';
-import { and, desc, eq } from 'drizzle-orm';
-import { sanitise } from '@/utils/extractJson';
-import { fullSubjectBreakDown } from '@/utils/subjects';
+import { loadPlanPage } from '@/lib/planPage';
 import StudyPlanPage from './StudyPlanPage';
 import NotFoundPage from '@/components/NotFoundPage/NotFoundPage';
 
@@ -23,46 +19,12 @@ export default async function page({ params }: StudyPlanPageProps) {
    const { planId } = await params;
 
    const studyPlanInformation = await dalRequireAuth(user => 
-      dalDbOperation(async () => {
-         const [studyPlan] = await db.select().from(studyPlansTable)
-            .where(and(
-               eq(studyPlansTable.userid, user.userid!),
-               eq(studyPlansTable.planId, planId),
-            )).limit(1);
-         
-         if (!studyPlan) return { quizzes: [], notes: [], studyPlan: [] }
+      dalDbOperation(() => loadPlanPage(user.userid!, planId))
+   );
 
-         const fullBreakdown = fullSubjectBreakDown(studyPlan.subjectInformation!);
-         const quizzes = await db.select()
-            .from(quizzesTable)
-            .where(and(
-               eq(quizzesTable.userid, user.userid!),
-               eq(quizzesTable.subject, fullBreakdown.subject),
-               eq(quizzesTable.subjectLevel, fullBreakdown.subjectLevel),
-            ))
-            .orderBy(desc(quizzesTable.createdAt));
-         
-         const notes = await db.select()
-            .from(notesTable)
-            .where(and(
-               eq(notesTable.userid, user.userid!),
-               eq(notesTable.folderCodeName, studyPlan.subjectInformation?.toLowerCase()!),
-            ))
-            .orderBy(desc(notesTable.createdAt));
-         
-         return { quizzes, notes, studyPlan: [studyPlan] }
-      })
-   )
-
-   if (studyPlanInformation.success) {
-      if (studyPlanInformation.data?.studyPlan.length! > 0) {
-         const { studyPlan, quizzes, notes } = studyPlanInformation.data;
-         const plan = studyPlan[0];
-
-         return <StudyPlanPage studyPlan={sanitise(plan)} quizzes={sanitise(quizzes)} notes={sanitise(notes)} />
-      } else {
-         return <NotFoundPage item="study-plan" />
-      }
+   if (studyPlanInformation.success && studyPlanInformation.data) {
+      const { plan, overview } = studyPlanInformation.data;
+      return <StudyPlanPage key={plan.planId} studyPlan={plan} studyPlanOverview={overview} />
    } else {
       return <NotFoundPage item="study-plan" />
    }

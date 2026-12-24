@@ -34,22 +34,23 @@ export async function authPayload (user: UserRow) {
 }
 
 export async function mePayload (user: UserRow) {
-   const [score] = await db.select({ score: scoresTable.score }).from(scoresTable)
-      .where(eq(scoresTable.userid, user.userid!)).limit(1);
-
-   const [personality] = await db.select({
-      studentType: userOnboardingTable.studentType,
-      subject: userOnboardingTable.subject,
-      subjectLevel: userOnboardingTable.subjectLevel,
-      goal: userOnboardingTable.goal,
-      targetGrade: userOnboardingTable.targetGrade,
-      motivation: userOnboardingTable.motivation,
-      milestone: userOnboardingTable.milestone,
-      studyBlocker: userOnboardingTable.studyBlocker,
-      confidence: userOnboardingTable.confidence,
-      studyDays: userOnboardingTable.studyDays,
-      sessionMinutes: userOnboardingTable.sessionMinutes,
-   }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1);
+   const [[score], [personality]] = await Promise.all([
+      db.select({ score: scoresTable.score }).from(scoresTable)
+         .where(eq(scoresTable.userid, user.userid!)).limit(1),
+      db.select({
+         studentType: userOnboardingTable.studentType,
+         subject: userOnboardingTable.subject,
+         subjectLevel: userOnboardingTable.subjectLevel,
+         goal: userOnboardingTable.goal,
+         targetGrade: userOnboardingTable.targetGrade,
+         motivation: userOnboardingTable.motivation,
+         milestone: userOnboardingTable.milestone,
+         studyBlocker: userOnboardingTable.studyBlocker,
+         confidence: userOnboardingTable.confidence,
+         studyDays: userOnboardingTable.studyDays,
+         sessionMinutes: userOnboardingTable.sessionMinutes,
+      }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1),
+   ]);
 
    return {
       user: toMobileUser(user),

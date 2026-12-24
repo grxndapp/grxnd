@@ -4,8 +4,7 @@ import { getCurrentUser } from '../actions/user';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { grxndTutorUsageTable } from '@/db/schemas';
-import { desc, eq } from 'drizzle-orm';
-import { sanitise } from '@/utils/extractJson';
+import { eq } from 'drizzle-orm';
 import LoadingPage from './loading';
 import GrxndTutorPage from './GrxndTutorPage';
 
@@ -21,14 +20,13 @@ export default async function page () {
 
    const allGrxndTutorUsage = await dalRequireAuth(user => 
       dalDbOperation(async () => {
-         return await db.select().from(grxndTutorUsageTable)
-            .where(eq(grxndTutorUsageTable.userid, user.userid!))
-            .orderBy(desc(grxndTutorUsageTable.createdAt));
+         return await db.select({ id: grxndTutorUsageTable.id }).from(grxndTutorUsageTable)
+            .where(eq(grxndTutorUsageTable.userid, user.userid!));
       })
    )
 
    if (allGrxndTutorUsage.success) {
-      return <GrxndTutorPage userTutorUsage={sanitise(allGrxndTutorUsage.data)} />
+      return <GrxndTutorPage usageCount={allGrxndTutorUsage.data.length} />
    } else {
       return <LoadingPage />
    }

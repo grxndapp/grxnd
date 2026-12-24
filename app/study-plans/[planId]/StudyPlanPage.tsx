@@ -2,9 +2,6 @@
 import "@/styles/study-plan.css"
 import "@/components/StudyPlanCard/StudyPlanCard.css"
 import { StudyPlan, StudySession } from '@/types/global2'
-import { userSubjectsFromQn } from '@/utils/backpack';
-import { getPlanPageData } from '@/app/actions/study-plan';
-import { useEffect, useState } from 'react';
 import { Task } from '@/utils/buildStudySession';
 import { GreenCheckIconBubble, HomePageCardStyles, SessionCompletedCardStyles, SubjectIconBubble, TopicTaskCardStyles } from '@/styles-extra/styles';
 import { subjectCombinator } from "@/app/subject/[level]/[subjectName]/clientHelper";
@@ -29,8 +26,7 @@ import DeleteStudyPlan from "@/modal-forms/DeleteStudyPlan";
 
 type StudyPlansPageProps = {
    studyPlan: StudyPlan | null;
-   quizzes: QuizT[];
-   notes: Note[];
+   studyPlanOverview: StudyPlanOverview | null;
 }
 
 type StudyPlanOverview = {
@@ -58,7 +54,8 @@ function urlTaskType (type: "quiz" | "notes" | "flashcards") {
    return urls[type];
 }
 
-function completionMessage (subject: string, containsQuiz: boolean) {
+// today is YYYY-MM-DD. The server and the browser can write dates differently, so don't use toLocaleDateString here.
+function completionMessage (subject: string, today: string) {
    const messages = [
       "Today's session is complete. You're all set.",
       "You made time to study today. That counts.",
@@ -68,43 +65,17 @@ function completionMessage (subject: string, containsQuiz: boolean) {
       "Session complete. Your quiz results show what to revisit.",
       `That's today's ${subject} session done. Nice work.`
    ]
-   const messageIndex = parseInt(new Date().toLocaleDateString().split('/')[0]) % 7;
+   const messageIndex = parseInt(today.split('-')[2]) % 7;
    return messages[messageIndex];
 }
 
-export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlansPageProps) {
+export default function StudyPlanPage ({ studyPlan, studyPlanOverview }: StudyPlansPageProps) {
    const router = useRouter();
    const { startActivity } = useStudyActivity();
    const { showModal } = useModal();
-   const [studyPlanOverview, setStudyPlanOverview] = useState<StudyPlanOverview | null>(null);
 
    const format = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
    const today = format.format(new Date());
-
-   async function loadData () {
-      const userSubjects = userSubjectsFromQn(quizzes, notes);
-      const data = await getPlanPageData(studyPlan?.planId!, today, async (plan) => {
-         const normalise = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
-         const subjectName = plan.subjectInformation?.trim() ?? "";
-         const subjectKey = normalise(subjectName);
-   
-         const rows: any[] = (Object.entries(userSubjects).find(
-            ([name]) => normalise(name) === subjectKey
-         )?.[1] as any[]) ?? [];
-   
-         const sources = rows.flatMap(row =>
-            Object.keys(row).map(title => ({
-               id: `${subjectKey}/${normalise(title)}`,
-               name: title.trim(),
-            }))
-         );
-   
-         return { subjectName, userSubjects, sources };
-      });
-      setStudyPlanOverview(data);
-   }
-
-   useEffect(() => { loadData() }, []);
 
    if (studyPlanOverview == null) return <LoadingPage />;
 
@@ -251,7 +222,7 @@ export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlans
                            <div className="box full"> 
                               <div className="text-ml full bold-600">All Tasks Completed</div>
                               <div className="text-xs full">
-                                 {completionMessage(subjectInfo.subject, studyPlanOverview.session?.tasks.some(t => t.type == "quiz")!)}
+                                 {completionMessage(subjectInfo.subject, today)}
                               </div>
                               {(studyPlanOverview.session?.startedAt && studyPlanOverview.session.completedAt) && (<>
                                  {compareDates(studyPlanOverview.session.startedAt, studyPlanOverview.session.completedAt, "date-eq") && (

@@ -9,7 +9,10 @@ import { CustomIcon } from '../Icons/Icon'
 import { useModal } from "../Modal/ModalContext"
 import userDefaultImage from "@/public/user-def.png"
 import Sidebar, { routes } from "../Sidebar/Sidebar"
+import { usePrefetch } from "@/hooks/usePrefetch"
 import { ThirdWordHint } from "../GiveawayHints/GiveawayHints"
+
+const mainPages = [...routes.map(route => route.href), "/profile"];
 
 type AppWrapperProps = {
    children: ReactNode;
@@ -24,6 +27,7 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
    const pathname = usePathname();
    const { data: session } = useSession();
    const { showModal, close } = useModal();
+   usePrefetch(mainPages);
    
    // function handleNavbarModal () {
    //    showModal({
@@ -133,4 +137,4 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
          </div>
       </div>
    )
-}
+}

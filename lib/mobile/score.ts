@@ -1,4 +1,4 @@
-import { and, between, count, desc, eq, gt, sum } from "drizzle-orm";
+import { and, between, count, desc, eq, gt, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { quizzesTable, scoresTable, usersTable } from "@/db/schemas";
 import { getWeekRange } from "@/utils/date";
@@ -7,10 +7,12 @@ import { subjectInfo } from "./subjects";
 // Queries from app/profile/page.tsx and the old leaderboard page.
 
 export async function scoreAndRank (userid: string) {
-   const [current] = await db.select({ points: scoresTable.score }).from(scoresTable).where(eq(scoresTable.userid, userid));
-   const score = current?.points ?? 0;
-   const [ahead] = await db.select({ usersAhead: count() }).from(scoresTable).where(gt(scoresTable.score, score));
-   return { score, rank: (ahead?.usersAhead ?? 0) + 1 };
+   const [[current], [ahead]] = await Promise.all([
+      db.select({ points: scoresTable.score }).from(scoresTable).where(eq(scoresTable.userid, userid)),
+      db.select({ usersAhead: count() }).from(scoresTable)
+         .where(gt(scoresTable.score, sql`(select coalesce(max(mine.score), 0) from ${scoresTable} mine where mine.userid = ${userid})`)),
+   ]);
+   return { score: current?.points ?? 0, rank: (ahead?.usersAhead ?? 0) + 1 };
 }
 
 /** The 4 latest quizzes. Pass a userid for that user's own (app/profile); without one it

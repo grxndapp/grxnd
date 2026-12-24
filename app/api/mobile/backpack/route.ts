@@ -4,15 +4,17 @@ import { notesTable, quizzesTable } from "@/db/schemas";
 import { userSubjectsFromQn } from "@/utils/backpack";
 import { fullSubjectBreakDown } from "@/utils/subjects";
 import { lastStudyActivity, subjectInfo } from "@/lib/mobile/subjects";
+import { NO_NOTE_CONTENT, noteSummaryColumns, quizSummaryColumns } from "@/lib/studyRows";
 import { authed, ok } from "@/lib/mobile/http";
 
 // Data for app/backpack (BackPack.tsx + BackpackSubject.tsx).
 export async function GET () {
    return authed(async user => {
-      const [quizzes, notes] = await Promise.all([
-         db.select().from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)),
-         db.select().from(notesTable).where(eq(notesTable.userid, user.userid!)),
-      ]) as unknown as [QuizT[], Note[]];
+      const [quizzes, noteRows] = await Promise.all([
+         db.select(quizSummaryColumns).from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)),
+         db.select(noteSummaryColumns).from(notesTable).where(eq(notesTable.userid, user.userid!)),
+      ]) as unknown as [QuizT[], Omit<Note, "noteJson">[]];
+      const notes = noteRows.map(note => ({ ...note, noteJson: NO_NOTE_CONTENT })) as Note[];
 
       const userSubjects = userSubjectsFromQn(quizzes, notes) as Record<string, unknown>;
 

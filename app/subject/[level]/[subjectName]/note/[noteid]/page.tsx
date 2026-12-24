@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import SubjectNotePage from "./SubjectNotePage";
 import LoadingPage from "./loading";
+import { cache } from "react";
 import { Metadata } from "next";
 import NotFoundPage from "@/components/NotFoundPage/NotFoundPage";
 
@@ -18,18 +19,21 @@ type NoteBookProps = {
 
 export const dynamic = "force-dynamic";
 
+// The page title and the page both need the note, so load it once for both.
+const loadNote = cache((noteid: string) => dalRequireSubscribedAuth(user =>
+   dalDbOperation(async () => {
+      return await db
+         .select().from(notesTable)
+         .where(and(eq(notesTable.userid, user.userid!), eq(notesTable.noteid, noteid)))
+         .limit(1)
+   })
+));
+
 export async function generateMetadata ({ params }: NoteBookProps): Promise<Metadata> {
    await dalRequireSubscriber();
    const { noteid } = await params;
 
-   const notes = await dalRequireSubscribedAuth(user =>
-      dalDbOperation(async () => {
-         return await db
-            .select().from(notesTable)
-            .where(and(eq(notesTable.userid, user.userid!), eq(notesTable.noteid, noteid)))
-            .limit(1)
-      })
-   )
+   const notes = await loadNote(noteid);
    
    const title = notes.success
       ? (notes.data.length > 0) 
@@ -46,14 +50,7 @@ export default async function NoteBook ({ params }: NoteBookProps) {
    const { subjectName, level, noteid } = await params;
    const actualLevel = level == "none" ? "" : level.replaceAll("-"," ");
 
-   const notes = await dalRequireSubscribedAuth(user =>
-      dalDbOperation(async () => {
-         return await db
-            .select().from(notesTable)
-            .where(and(eq(notesTable.userid, user.userid!), eq(notesTable.noteid, noteid)))
-            .limit(1)
-      })
-   )
+   const notes = await loadNote(noteid);
    
    if (notes.success && notes.data.length > 0) {
       return <SubjectNotePage 
@@ -64,4 +61,4 @@ export default async function NoteBook ({ params }: NoteBookProps) {
    } else {
       return <NotFoundPage item="note" />
    }
-}
+}

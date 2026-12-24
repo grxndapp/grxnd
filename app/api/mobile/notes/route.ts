@@ -3,16 +3,23 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { notesTable } from "@/db/schemas";
 import { addNoteToBackpack, addNoteToFolder, addNoteToNewFolder, deleteSubjectNotes } from "@/app/actions/note";
+import { noteTitleOnly } from "@/lib/studyRows";
 import { authed, fail, ok, plain, query, readJson } from "@/lib/mobile/http";
 
 // GET /notes?folder=higher%20physics  (folder = notes.folder_code_name, optional)
+// list=1 keeps only the title in noteJson, for pages that just list the notes.
 export async function GET (request: Request) {
    return authed(async user => {
-      const folder = query(request).get("folder");
+      const params = query(request);
+      const folder = params.get("folder");
       const notes = await db.select().from(notesTable)
          .where(and(eq(notesTable.userid, user.userid!), folder ? eq(notesTable.folderCodeName, folder.toLowerCase()) : undefined))
          .orderBy(desc(notesTable.createdAt));
-      return ok({ notes: plain(notes) });
+      return ok({
+         notes: plain(params.get("list") === "1"
+            ? notes.map(note => ({ ...note, noteJson: noteTitleOnly(note.noteJson) }))
+            : notes),
+      });
    }, { subscriber: true });
 }
 

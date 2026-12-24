@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { scoresTable, studyPlansTable, studySessionsTable } from "@/db/schemas";
 import { getCurrentUser } from "./user";
 import { dalDbOperation, dalRequireAuth, dalRequireSubscribedAuth } from "@/dal/helpers";
+import { studyPagesChanged } from "@/lib/studyPagesChanged";
 import { compareDates } from "@/utils/date";
 
 type Event = { kind: "start" } | { kind: "finish"; score: number | null };
@@ -182,6 +183,12 @@ type TrackPlanActivityProps = {
 }
 
 export async function trackPlanActivity (input: TrackPlanActivityProps) {
+   // A finished task changes what the plan page and Home show.
+   const finished = <T>(result: T) => {
+      if (input.event.kind === "finish") studyPagesChanged();
+      return result;
+   };
+
    try {
       const rowsResult = await dalRequireAuth(user =>
          dalDbOperation(async () => {
@@ -219,7 +226,7 @@ export async function trackPlanActivity (input: TrackPlanActivityProps) {
 
          if (!session || !task) return null;
 
-         return recordStudyTask(session.id, task.id, input.resourceId, input.event);
+         return finished(await recordStudyTask(session.id, task.id, input.resourceId, input.event));
       }
 
       const matches = rows.flatMap(({ session }) => 
@@ -240,7 +247,7 @@ export async function trackPlanActivity (input: TrackPlanActivityProps) {
       
       if (!match) return null;
       
-      return recordStudyTask(match.session.id, match.task.id, input.resourceId, input.event);
+      return finished(await recordStudyTask(match.session.id, match.task.id, input.resourceId, input.event));
 
    } catch (err) {
       console.log(err);

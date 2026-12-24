@@ -7,7 +7,8 @@ import { authed, fail, ok, plain, readJson } from "@/lib/mobile/http";
 
 export async function GET () {
    return authed(async user => {
-      const usage = await db.select().from(grxndTutorUsageTable)
+      // The app only counts these, so leave out the answers themselves.
+      const usage = await db.select({ id: grxndTutorUsageTable.id, createdAt: grxndTutorUsageTable.createdAt }).from(grxndTutorUsageTable)
          .where(eq(grxndTutorUsageTable.userid, user.userid!))
          .orderBy(desc(grxndTutorUsageTable.createdAt));
       return ok({ usage: plain(usage) });

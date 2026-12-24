@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { hashPwd, uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
+import { cache } from "react";
 import { getSessionEmail } from "@/lib/session"
 import ForgotPwdEmail from "@/emails/ForgotPwdEmail";
 import WelcomeToGrxndEmail from "@/emails/WelcomeEmail";
@@ -16,7 +17,9 @@ import CreateAccountWelcomeEmail from "@/emails/CreateAccountWelcome";
 // Use Stripe secret key from env
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-export async function getCurrentUser (): Promise<User | null> {
+// One page can ask who the user is several times (access checks, title, data), so while a page is
+// being built the answer is looked up once. Outside of pages it's looked up every time, as before.
+const loadCurrentUser = cache(async (): Promise<User | null> => {
    try {
       const sessionEmail = await getSessionEmail();
       if (!sessionEmail) return null;
@@ -27,6 +30,10 @@ export async function getCurrentUser (): Promise<User | null> {
    } catch (err) {
       return null;
    }
+});
+
+export async function getCurrentUser (): Promise<User | null> {
+   return await loadCurrentUser();
 }
 
 type GetUserClientResult = {
@@ -50,23 +57,23 @@ export async function getUserClient (): Promise<GetUserClientResult> {
 
       if (!user) return { user: null, userPersona: null, userScore: null };
 
-      const [userPersona] = await db.select({
-         studentType: userOnboardingTable.studentType,
-         goal: userOnboardingTable.goal,
-         targetGrade: userOnboardingTable.targetGrade,
-         motivation: userOnboardingTable.motivation,
-         milestone: userOnboardingTable.milestone,
-         studyBlocker: userOnboardingTable.studyBlocker,
-         confidence: userOnboardingTable.confidence,
-         studyDays: userOnboardingTable.studyDays,
-         sessionMinutes: userOnboardingTable.sessionMinutes,
-      }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1);
+      const [[userPersona], [userScore]] = await Promise.all([
+         db.select({
+            studentType: userOnboardingTable.studentType,
+            goal: userOnboardingTable.goal,
+            targetGrade: userOnboardingTable.targetGrade,
+            motivation: userOnboardingTable.motivation,
+            milestone: userOnboardingTable.milestone,
+            studyBlocker: userOnboardingTable.studyBlocker,
+            confidence: userOnboardingTable.confidence,
+            studyDays: userOnboardingTable.studyDays,
+            sessionMinutes: userOnboardingTable.sessionMinutes,
+         }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1),
+         db.select({
+            score: scoresTable.score
+         }).from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1),
+      ]);
 
-      
-      const [userScore] = await db.select({
-         score: scoresTable.score
-      }).from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1);
-      
       if (user == null || userPersona == null || userScore == null) return { user: null, userPersona: null, userScore: null };
 
       return { user: user as any, userPersona: userPersona as any, userScore: userScore.score ?? 0 }
@@ -357,4 +364,4 @@ export async function adminUpgradeUserSubscription (targetUserId: string, userEm
       console.error(e);
       return false;
    }
-}
+}

@@ -13,8 +13,11 @@ import { useState } from "react";
 import { subjectCombinator } from "../clientHelper";
 import { formatNumber } from "@/utils/num";
 
+// The questions (quizJson) only load when a quiz is opened.
+type QuizListItem = Omit<SavedQuiz, "quizJson">;
+
 type QuizzesPageProps = {
-   savedQuizzes: SavedQuiz[];
+   savedQuizzes: QuizListItem[];
    subject: string;
    subjectLevel: string;
 }
@@ -81,13 +84,15 @@ export default function QuizzesPage ({ subject, subjectLevel, savedQuizzes }: Qu
    )
 }
 
-function QuizCardItem ({ savedQuiz, subjectPageUrl, subjectInfo }: { savedQuiz: SavedQuiz, subjectPageUrl: string, subjectInfo: any }) {
+function QuizCardItem ({ savedQuiz, subjectPageUrl, subjectInfo }: { savedQuiz: QuizListItem, subjectPageUrl: string, subjectInfo: any }) {
    const router = useRouter();
 
-   return (<div className="backpack-subject-quiz-item" onClick={() => router.push(`${subjectPageUrl}/saved-quiz/${savedQuiz.quizId}`)}>
+   const quizUrl = `${subjectPageUrl}/saved-quiz/${savedQuiz.quizId}`;
+
+   return (<div className="backpack-subject-quiz-item" onPointerEnter={() => router.prefetch(quizUrl)} onClick={() => router.push(quizUrl)}>
       <div className="box full dfb column gap-5">
          <div className="text-l bold-700" style={{ color: subjectInfo.subjectColor }}>
-            {Math.round((savedQuiz.score/JSON.parse(savedQuiz.quizJson).length)*100)}%
+            {Math.round(savedQuiz.scorePercentage)}%
          </div>
          <div className="text-sm bold-600 full">{savedQuiz.topic}</div>
          <div className="text-s bold-700 accent-color-gradient-dark-text dfb align-center gap-5">
@@ -98,4 +103,4 @@ function QuizCardItem ({ savedQuiz, subjectPageUrl, subjectInfo }: { savedQuiz: 
          </div>
       </div>
    </div>)
-}
+}

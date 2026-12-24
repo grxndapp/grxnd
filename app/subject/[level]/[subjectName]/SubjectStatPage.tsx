@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { getSubjectPageUrl } from "./helper"
 import { FillInTheBlankIllustration, FlashcardsIllustration, LyricGimmickIllustration, SixtySevenIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons"
 import { NoteMakingLoader, QuizLoader } from "@/components/SubjectLoaders/SubjectLoaders"
+import { usePrefetch } from "@/hooks/usePrefetch"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import Spacing from "@/components/Spacing/Spacing"
 import StudyMethodCard from "@/components/StudyMethodCard/StudyMethodCard"
@@ -28,6 +29,10 @@ export default function SubjectStatPage ({ quizzes, subject, subjectLevel }: Sub
    const subjectColor = subjectLevel ? subjectColors[titleCase(subject)] : customSubjectToBoldColor(titleCase(subject));
    const subjectPageUrl = getSubjectPageUrl(subject, subjectLevel);
    const studyMethodIconSize = 40;
+   usePrefetch(
+      ["start-quiz", "make-note", "saved-quizzes", "notes", "fill-in-the-blank", "flashcards", "lyric-gimmick"]
+         .map(page => `${subjectPageUrl}/${page}`)
+   );
 
    return (
       <AppWrapper>
@@ -140,4 +145,4 @@ export default function SubjectStatPage ({ quizzes, subject, subjectLevel }: Sub
          </div>
       </AppWrapper>
    )
-}
+}

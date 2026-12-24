@@ -18,6 +18,7 @@ import userDefaultImage from "@/public/user-def.png"
 import LoadingPage from './loading'
 import { useSession } from 'next-auth/react'
 import { CustomIcon } from '@/components/Icons/Icon'
+import CountUp from '@/components/CountUp/CountUp'
 
 type MyScorePageProps = {
    leaderboardRank: number;
@@ -56,9 +57,7 @@ export default function MyScorePage ({ userQuizzes, leaderboardRank }: MyScorePa
             <div className="box full mw-600">
 
                <div className="box full dfb column line-height-10 pd-3">
-                  <div className="text-xxxb full bold-800 accent-color-gradient-dark-text text-center line-height-10">
-                     {formatNumber(userScore, { useCommas: true })}
-                  </div>
+                  <CountUp value={userScore} className="text-xxxb full bold-800 accent-color-gradient-dark-text text-center line-height-10" />
                   <div className="text-xxs bold-500 full text-center gap-10 line-height-10">
                      LEVEL {userLevel.currentLevel}
                   </div>

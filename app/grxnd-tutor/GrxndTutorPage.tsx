@@ -16,7 +16,7 @@ import EssayGradingFeedback from '@/components/EssayGradingFeedback/EssayGrading
 import LabReport from '../lab-grader/LabReport';
 
 type GrxndTutorPage = {
-	userTutorUsage: TutorUsage[];
+	usageCount: number;
 }
 
 type TutorResponse = ({
@@ -32,7 +32,7 @@ type TutorResponse = ({
 	userInput: any;
 }
 
-export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
+export default function GrxndTutorPage ({ usageCount }: GrxndTutorPage) {
 	const [tutorMode, setTutorMode] = useState<"lab" | "essay" | "solve">("lab");
 	const [tutorResponse, setTutorResponse] = useState<TutorResponse | null>(null);
    
@@ -129,7 +129,7 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
 										/>
 									</>) : (<>
 										<Solver 
-											userTutorUsage={userTutorUsage}
+											usageCount={usageCount}
 											onSolvedQuestion={(result, imageUrl) => {
 												setTutorResponse({ type: "solver", result, userInput: { imageUrl } })
 											}}
@@ -145,4 +145,4 @@ export default function GrxndTutorPage ({ userTutorUsage }: GrxndTutorPage) {
          </div>
       </AppWrapper>
    )
-}
+}

@@ -145,6 +145,7 @@ function DisplaySubjectNotes ({ notes: rawNotes, subjectColor, subjectPastelColo
                   <div 
                      key={note.noteid} 
                      className="backpack-subject-note-item"
+                     onPointerEnter={() => router.prefetch(`${subjectPageUrl}/note/${note.noteid}`)}
                      style={{ "--notebook-item-hover-color": subjectPastelColor } as React.CSSProperties}
                   >
                      <div 
@@ -178,4 +179,4 @@ function DisplaySubjectNotes ({ notes: rawNotes, subjectColor, subjectPastelColo
          </div>
       </div>
    )
-}
+}

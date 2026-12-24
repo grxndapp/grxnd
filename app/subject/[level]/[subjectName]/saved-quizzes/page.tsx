@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { titleCase } from "@/lib/str";
 import { quizzesTable } from "@/db/schemas";
+import { quizSummaryColumns } from "@/lib/studyRows";
 import LoadingPage from "./loading";
 import QuizzesPage from "./QuizzesPage";
 
@@ -26,7 +27,7 @@ export default async function SubjectSavedQuizzes ({ params }: SubjectStatProps)
    const savedQuizzes = await dalRequireAuth(user => 
       dalDbOperation(async () => {
          return await db
-            .select().from(quizzesTable)
+            .select(quizSummaryColumns).from(quizzesTable)
             .where(and(
                eq(quizzesTable.userid, user.userid!),
                eq(quizzesTable.subjectLevel, actualLevel),
@@ -42,4 +43,4 @@ export default async function SubjectSavedQuizzes ({ params }: SubjectStatProps)
    } else {
       return <LoadingPage />;
    }
-}
+}

@@ -16,6 +16,7 @@ import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Card from "@/components/Card/Card";
 import Spacing from "@/components/Spacing/Spacing";
 import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
+import { HomeStreak, type StudyStreak } from "@/components/Streak/Streak";
 import LoadingPage from "./loading";
 import { ViewGiveawayCard } from "../giveaway/GiveawayPage";
 import { useSession } from "next-auth/react";
@@ -28,6 +29,7 @@ type HomePageProps = {
    userStudyPlans: StudyPlan[];
    planSessions: Record<string, { session: StudySession | null }>;
    mode: "empty" | "planned" | "activity";
+   streak: StudyStreak;
 }
 
 const greetings: Record<string, number[]> = {
@@ -37,7 +39,7 @@ const greetings: Record<string, number[]> = {
    "Welcome night owl,": [19],
 }
 
-export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudyPlans, planSessions }: HomePageProps) {
+export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudyPlans, planSessions, streak }: HomePageProps) {
    const router = useRouter();
    const { user, userPersonality } = useUser();
    const { data: session } = useSession();
@@ -81,8 +83,9 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
             <div className="box full no-select">
                <div className="text-xs bold-500 full line-height-11">{greeting}</div>
                <div className="text-xxxl bold-800 full accent-color-gradient-dark-text line-height-11">{user?.name ?? session?.user?.name}</div>
-               <div className="text-xs full mt-05">
-                  {formatMilliseconds(Date.now(), true, true)}
+               <div className="box full dfb align-center mt-05" style={{ gap: "12px" }}>
+                  <div className="text-xs fit">{formatMilliseconds(Date.now(), true, true)}</div>
+                  <HomeStreak streak={streak} />
                </div>
             </div>
 

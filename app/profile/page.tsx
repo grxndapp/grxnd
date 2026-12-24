@@ -4,6 +4,7 @@ import { quizzesTable } from "@/db/schemas";
 import { desc, eq } from "drizzle-orm";
 import { Metadata } from "next";
 import { sanitise } from "@/utils/extractJson";
+import { getStudyStreak } from "@/app/actions/studyStreak";
 import { scoreAndRank } from "@/lib/mobile/score";
 import ProfilePage from "./ProfilePage";
 import LoadingPage from "./loading";
@@ -17,7 +18,7 @@ export default async function Profile () {
    
    const leaderboard = await dalRequireSubscribedAuth(user => 
       dalDbOperation(async () => {
-         const [userQuizzes, { rank }] = await Promise.all([
+         const [userQuizzes, { score, rank }, streak] = await Promise.all([
             db.select({
                   subject: quizzesTable.subject,
                   subjectLevel: quizzesTable.subjectLevel,
@@ -29,11 +30,14 @@ export default async function Profile () {
                .orderBy(desc(quizzesTable.createdAt))
                .limit(4),
             scoreAndRank(user.userid!),
+            getStudyStreak(),
          ]);
          
          return {
             userQuizzes,
-            leaderboardRank: rank
+            score,
+            leaderboardRank: rank,
+            streak
          }
       })
    )
@@ -41,9 +45,11 @@ export default async function Profile () {
    if (leaderboard.success && leaderboard.data) {
       return <ProfilePage 
          userQuizzes={sanitise(leaderboard.data.userQuizzes)}
+         userScore={leaderboard.data.score}
          leaderboardRank={leaderboard.data.leaderboardRank}
+         streak={leaderboard.data.streak}
       />;
    } else {
       return <LoadingPage />;
    }
-}
+}

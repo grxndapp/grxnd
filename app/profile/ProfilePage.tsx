@@ -18,10 +18,14 @@ import userDefaultImage from "@/public/user-def.png"
 import LoadingPage from './loading'
 import { useSession } from 'next-auth/react'
 import { CustomIcon } from '@/components/Icons/Icon'
+import { StreakSummary, type StudyStreak } from '@/components/Streak/Streak'
 import CountUp from '@/components/CountUp/CountUp'
 
 type MyScorePageProps = {
+   /** From the server, because useUser only loads the score once, when the site is opened. */
+   userScore: number;
    leaderboardRank: number;
+   streak: StudyStreak;
    userQuizzes: {
       subject: string;
       subjectLevel: string;
@@ -30,9 +34,9 @@ type MyScorePageProps = {
    }[];
 }
 
-export default function MyScorePage ({ userQuizzes, leaderboardRank }: MyScorePageProps) {
+export default function MyScorePage ({ userQuizzes, userScore, leaderboardRank, streak }: MyScorePageProps) {
    const { data: session } = useSession();
-   const { user, authentication, userPersonality, userScore } = useUser();
+   const { user, authentication, userPersonality } = useUser();
    const { showModal } = useModal();
    const router = useRouter();
 
@@ -78,12 +82,17 @@ export default function MyScorePage ({ userQuizzes, leaderboardRank }: MyScorePa
 
                <Spacing />
 
-               <div className="box full pd-1">
+               <div className="box full dfb wrap gap-10 pd-1">
                   <Card styles={SessionCompletedCardStyles}>
-                     <div className="box full dfb column">
-                        <div className="text-s bold-500 line-height-12">Overall Rank</div>
-                        <div className="text-xxl bold-800 line-height-12 accent-color-gradient-text">#{leaderboardRank}</div>
+                     <div className="box full dfb gap-20">
+                        <div className="box full dfb column">
+                           <div className="text-s bold-500 line-height-12">Overall Rank</div>
+                           <div className="text-xxl bold-800 line-height-12 accent-color-gradient-text">#{leaderboardRank}</div>
+                        </div>
                      </div>
+                  </Card>
+                  <Card styles={SessionCompletedCardStyles}>
+                     <StreakSummary streak={streak} />
                   </Card>
                </div>
 

@@ -5,6 +5,7 @@ import { desc, eq } from "drizzle-orm";
 import { sanitise } from "@/utils/extractJson";
 import { Metadata } from "next";
 import { getCurrentUser } from "../actions/user";
+import { getStudyStreak } from "../actions/studyStreak";
 import { getDashboardMode } from "@/utils/studyPlan";
 import { getTodayStudyCards } from "@/lib/todayStudyCards";
 import HomePage from "./HomePage";
@@ -39,7 +40,7 @@ export default async function Home () {
    if (!currentUser.is_subscribed) return <NonSubHomePage welcomeString={randomItem} />;
 
    // Home only shows the latest quiz and note, so don't load all of them.
-   const [[lastQuiz], [lastNote], cards] = await Promise.all([
+   const [[lastQuiz], [lastNote], cards, streak] = await Promise.all([
       db.select({
             subject: quizzesTable.subject, subjectLevel: quizzesTable.subjectLevel, topic: quizzesTable.topic,
             scorePercentage: quizzesTable.scorePercentage, createdAt: quizzesTable.createdAt,
@@ -47,6 +48,7 @@ export default async function Home () {
          .from(quizzesTable).where(eq(quizzesTable.userid, currentUser.userid)).orderBy(desc(quizzesTable.createdAt)).limit(1),
       db.select().from(notesTable).where(eq(notesTable.userid, currentUser.userid)).orderBy(desc(notesTable.createdAt)).limit(1),
       getTodayStudyCards(currentUser.userid),
+      getStudyStreak(),
    ]);
 
    return <HomePage
@@ -55,5 +57,6 @@ export default async function Home () {
       lastNoteTaken={lastNote ? sanitise(lastNote) : null}
       userStudyPlans={sanitise(cards.plans)}
       planSessions={sanitise(cards.planSessions)}
+      streak={streak}
    />;
 }

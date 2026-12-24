@@ -1,5 +1,5 @@
 'use client'
-import { Plus, Upload, Zap } from "lucide-react";
+import { ChevronRight, Plus, Upload, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { HomePageCardStyles, MakeStudyPlanCtaCardStyles } from "@/styles-extra/styles";
 import { subjectCombinator } from "../subject/[level]/[subjectName]/clientHelper";
@@ -9,9 +9,7 @@ import { formatMilliseconds, getToday, timeAgo } from "@/utils/date";
 import { StudyPlannerLoader, WavingCharacterLoader } from "@/components/SubjectLoaders/SubjectLoaders";
 import { StudyPlan, StudySession } from "@/types/global2";
 import { useUser } from "@/hooks/useUser";
-import { userSubjectsFromQn } from "@/utils/backpack";
 import { useEffect, useState } from "react";
-import { getTodayStudyCards } from "../actions/study-plan";
 import { isExamToday } from "@/utils/studyPlan";
 import { TryAgainLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
@@ -21,12 +19,14 @@ import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
 import LoadingPage from "./loading";
 import { ViewGiveawayCard } from "../giveaway/GiveawayPage";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import NewUserNoActivityCta from "./NewUserNoActivityCta";
 
 type HomePageProps = {
-   welcomeString: string;
-   quizzes: QuizT[];
-   notes: Note[];
+   lastQuizDone: Pick<QuizT, "subject" | "subjectLevel" | "topic" | "scorePercentage" | "createdAt"> | null;
+   lastNoteTaken: Note | null;
+   userStudyPlans: StudyPlan[];
+   planSessions: Record<string, { session: StudySession | null }>;
    mode: "empty" | "planned" | "activity";
 }
 
@@ -37,12 +37,11 @@ const greetings: Record<string, number[]> = {
    "Welcome night owl,": [19],
 }
 
-export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomePageProps) {
+export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudyPlans, planSessions }: HomePageProps) {
    const router = useRouter();
    const { user, userPersonality } = useUser();
    const { data: session } = useSession();
-   const [userStudyPlans, setUserStudyPlans] = useState<StudyPlan[] | null>(null);
-   const [planSessions, setPlanSessions] = useState<Record<string, { session: StudySession }> | null>(null);
+   const [ready, setReady] = useState(false);
 
    const greeting = Object.keys(greetings).find((greeting: any) => {
       const greetingMinMax = greetings[greeting];
@@ -52,36 +51,29 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
       return (timeHoursNow >= min && timeHoursNow < max)
    }) ?? "Hello,"
 
-   const lastNoteTaken = notes.length > 0 ? notes[0] : null
-   const lastQuizDone = quizzes.length > 0 ? quizzes[0] : null
-   const userSubjects = userSubjectsFromQn(quizzes, notes);
-   
-   async function applySession () {
-      const cards = await getTodayStudyCards(userSubjects, notes);
-      if ("error" in cards) {
-         console.log("Could not load study cards", cards.error);
-         return;
-      }
-      setUserStudyPlans(cards.plans!);
-      setPlanSessions(cards.planSessions!);
-   }
+   // The greeting and dates use the student's own clock, which the server doesn't have.
+   useEffect(() => { setReady(true) }, [])
 
-   useEffect(() => { applySession() }, [])
-   
-   if (userStudyPlans == null || planSessions == null) return <LoadingPage />
+   if (!ready) return <LoadingPage />
 
    function sortPlansByDaysTillExam () {
       const format = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
 		const today = format.format(new Date());
       const daysLeft = (somePlan: StudyPlan) => somePlan.examDate ? (Date.parse(somePlan.examDate) - Date.parse(today)) / 86400000 : Infinity;
-      return userStudyPlans?.sort((a, b) => (
+      return [...userStudyPlans].sort((a, b) => (
          daysLeft(a) - daysLeft(b)
       ))
    }
 
-   const examPlansToday = (sortPlansByDaysTillExam() ?? []).filter(
+   const examPlansToday = sortPlansByDaysTillExam().filter(
       plan => isExamToday(plan.examDate, getToday())
    );
+
+   // StudyPlanCard only shows plans with tasks left today. List the rest, so every plan can be opened.
+   const otherPlans = sortPlansByDaysTillExam().filter(plan => {
+      const session = planSessions[plan.planId]?.session;
+      return !session || session.status === "completed" || !session.tasks.some(t => !t.done);
+   });
 
    return (
       <AppWrapper>
@@ -91,7 +83,6 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
                <div className="text-xxxl bold-800 full accent-color-gradient-dark-text line-height-11">{user?.name ?? session?.user?.name}</div>
                <div className="text-xs full mt-05">
                   {formatMilliseconds(Date.now(), true, true)}
-                  {/* {welcomeString} */}
                </div>
             </div>
 
@@ -109,14 +100,15 @@ export default function HomePage ({ mode, welcomeString, quizzes, notes }: HomeP
 
             {(mode == "planned") ? (<>
                <div className="box full dfb wrap gap-20">
-                  {sortPlansByDaysTillExam()?.map((plan, index) => (
+                  {sortPlansByDaysTillExam().map((plan, index) => (
                      <StudyPlanCard 
                         key={index}
                         plan={plan}
-                        session={planSessions![plan.planId]! ? planSessions![plan.planId]!.session : null}
+                        session={planSessions[plan.planId]?.session ?? null}
                      />
                   ))}
                </div>
+               {otherPlans.length > 0 && <OtherStudyPlans plans={otherPlans} all={otherPlans.length === userStudyPlans.length} />}
                <div className="box full pd-2">
                   <CreateStudyPlanCard />
                </div>
@@ -200,6 +192,35 @@ function GoodluckExamMessage ({ plans }: { plans: StudyPlan[] }) {
    )
 }
 
+const examDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function OtherStudyPlans ({ plans, all }: { plans: StudyPlan[], all: boolean }) {
+   return (
+      <div className="box full pd-1">
+         <div className="text-s bold-600 full pd-05">{all ? "Your Study Plans" : "Your Other Study Plans"}</div>
+         <div className="box full dfb column gap-10">
+            {plans.map(plan => (
+               <Link key={plan.planId} href={`/study-plans/${encodeURIComponent(plan.planId)}`} className="box full">
+                  <Card styles={{ ...HomePageCardStyles, cursor: "pointer", padding: "15px 20px", borderRadius: "20px" }}>
+                     <div className="box full dfb align-center gap-10">
+                        <div className="box full">
+                           <div className="text-s bold-600 full">{plan.subjectInformation}</div>
+                           <div className="text-xxs full grey-5">
+                              {[...plan.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(day => dayNames[day]).join(", ")}
+                              {" · "}{plan.examDate ? `Exam ${examDay.format(new Date(plan.examDate))}` : "No exam date"}
+                           </div>
+                        </div>
+                        <ChevronRight size={18} />
+                     </div>
+                  </Card>
+               </Link>
+            ))}
+         </div>
+      </div>
+   )
+}
+
 function CreateStudyPlanCard () {
    const router = useRouter();
    return (
@@ -224,7 +245,7 @@ function CreateStudyPlanCard () {
    )
 }
 
-function QuizSuggestionCard ({ lastQuizDone }: { lastQuizDone: QuizT }) {
+function QuizSuggestionCard ({ lastQuizDone }: { lastQuizDone: NonNullable<HomePageProps["lastQuizDone"]> }) {
    const router = useRouter();
 
    function getSubjectInformation (subjectLevel: string, subject: string) {

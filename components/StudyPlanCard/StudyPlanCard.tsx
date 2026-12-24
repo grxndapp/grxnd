@@ -60,7 +60,7 @@ export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 
 	useEffect(() => {
 		if (pastExamDay(plan, today)) handleDeactivateStudyPlan();
-		if (session) handleAwardPoints(session);
+		if (session?.status === "completed" && !session.extraPointsAwarded) handleAwardPoints(session);
 	}, [plan, session])
 
 	if (!isStudyDay(plan, today)) return null;

@@ -21,6 +21,7 @@ export default async function Admin () {
                userid: usersTable.userid,
                oauth_provider: usersTable.oauth_provider,
                is_subscribed: usersTable.is_subscribed,
+               onboarded: usersTable.onboarded,
                referralChannel: usersTable.referralChannel,
                studentType: usersTable.studentType,
                createdAt: usersTable.createdAt,

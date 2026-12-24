@@ -8,7 +8,8 @@ import { adminUpgradeUserSubscription } from "../actions/user";
 import { toast } from "sonner";
 import { useModal } from "@/components/Modal/ModalContext";
 import { formatMilliseconds, timeAgo } from "@/utils/date";
-import { CircleX, Crown, Delete } from "lucide-react";
+import { CircleX, Crown, Delete, Trophy, UserX, Verified } from "lucide-react";
+import Link from "next/link";
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import Spacing from "@/components/Spacing/Spacing";
 import Card from "@/components/Card/Card";
@@ -27,6 +28,7 @@ type AdminPageProps = {
       referralChannel: string;
       studentType: string;
       is_subscribed: boolean;
+      onboarded: boolean;
       createdAt: Date;
    }[]
 }
@@ -37,8 +39,10 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
    const [filterRefChannelBy, setFilterRefChannelBy] = useState("all");
    const [filterStudentTypeBy, setFilterStudentTypeBy] = useState("all");
    const [filterStudentSubscriptionBy, setFilterStudentSubscriptionBy] = useState<"all" | "Subscribed" | "Not-Subscribed">("all");
+   const [filterByOnboarded, setFilterByOnboarded] = useState<"all" | "onboarded" | "not-onboarded">("all");
 
    const subscribedOptions = [ 'All', 'Subscribed', 'Not-Subscribed' ];
+   const onboardedOptions = [ 'All', 'Onboarded', 'Not-Onboarded' ];
 
    function applySearchFilters () {
       return usersGraph.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -52,6 +56,14 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
                : (filterStudentSubscriptionBy == "Subscribed")
                   ? user.is_subscribed
                   : !user.is_subscribed
+            )
+         ))
+         .filter(user => (
+            (filterByOnboarded == "all" 
+               ? true
+               : (filterByOnboarded == "onboarded")
+                  ? user.onboarded
+                  : !user.onboarded
             )
          ))
          .filter(user => (
@@ -84,6 +96,20 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
                <div className="text-ml full bold-600 accent-color">{user.name}</div>
                <div className="text-xxs full grey-5 pd-05">{user.email}</div>
                <div className="text-xxs full grey-5">{user.oauth_provider}</div>
+               <div className="box full mt-1">
+                  <div className={`text-xxs full bold-600 dfb align-center gap-5 ${user.is_subscribed ? "accent-color" : "error-text"}`}>
+                     {user.is_subscribed 
+                        ? <>Subscribed <Crown size={17} /></>
+                        : <>Not Subscribed <CircleX size={17} /></>
+                     }
+                  </div>
+                  <div className={`text-xxs full bold-600 dfb align-center gap-5 ${user.onboarded ? "accent-color" : "error-text"}`}>
+                     {user.onboarded 
+                        ? <>Onboarded <Verified size={17} /></>
+                        : <>Not Onboarded <UserX size={17} /></>
+                     }
+                  </div>
+               </div>
                <div className="box full pd-2">
                   <AwaitButton className="xxs pd-12 pdx-2" onClick={toggleUserSubscription}>
                      {(user.is_subscribed) ? (<>
@@ -114,27 +140,41 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
                value={searchUsers} onChange={e => setSearchUsers(e.target.value)}
             />
          </div>
-         <div className="box full pd-1 dfb column gap-5 mt-1">
-            <div className="text-sm bold-600 full">Referral Channels</div>
-            <Selections 
-               selections={[ 'All', ...referralChannels.map(refChannel => titleCase(refChannel.channel)) ]}
-               onSelect={(index: number) => setFilterRefChannelBy(index == 0 ? 'all' : referralChannels[index-1].channel)}
-            />
+         
+         <div className="box full dfb align-center wrap gap-10">
+            <div className="box full mw-400 pd-1 dfb column gap-5 mt-1">
+               <div className="text-sm bold-600 full">Referral Channels</div>
+               <Selections 
+                  selections={[ 'All', ...referralChannels.map(refChannel => titleCase(refChannel.channel)) ]}
+                  onSelect={(index: number) => setFilterRefChannelBy(index == 0 ? 'all' : referralChannels[index-1].channel)}
+               />
+            </div>
+            <div className="box full mw-400 pd-1 mb-1 dfb column gap-5">
+               <div className="text-sm bold-600 full">Student Type</div>
+               <Selections 
+                  selections={[ 'All', ...studentTypes.map(studentType => titleCase(studentType.studentType)) ]}
+                  onSelect={(index: number) => setFilterStudentTypeBy(index == 0 ? 'all' : studentTypes[index-1].studentType)}
+               />
+            </div>
          </div>
-         <div className="box full pd-1 mb-1 dfb column gap-5">
-            <div className="text-sm bold-600 full">Student Type</div>
-            <Selections 
-               selections={[ 'All', ...studentTypes.map(studentType => titleCase(studentType.studentType)) ]}
-               onSelect={(index: number) => setFilterStudentTypeBy(index == 0 ? 'all' : studentTypes[index-1].studentType)}
-            />
+         
+         <div className="box full dfb align-center wrap gap-10">
+            <div className="box full mw-400 pd-1 mb-1 dfb column gap-5">
+               <div className="text-sm bold-600 full">Subscribed</div>
+               <Selections 
+                  selections={subscribedOptions}
+                  onSelect={(index: number) => setFilterStudentSubscriptionBy((index == 0 ? 'all' : subscribedOptions[index]) as any)}
+               />
+            </div>
+            <div className="box full mw-400 pd-1 mb-1 dfb column gap-5">
+               <div className="text-sm bold-600 full">Onboarding</div>
+               <Selections 
+                  selections={onboardedOptions}
+                  onSelect={(index: number) => setFilterByOnboarded((index == 0 ? 'all' : onboardedOptions[index]).toLowerCase() as any)}
+               />
+            </div>
          </div>
-         <div className="box full pd-1 mb-1 dfb column gap-5">
-            <div className="text-sm bold-600 full">Subscribed</div>
-            <Selections 
-               selections={subscribedOptions}
-               onSelect={(index: number) => setFilterStudentSubscriptionBy((index == 0 ? 'all' : subscribedOptions[index]) as any)}
-            />
-         </div>
+
          <div className="box full dfb wrap gap-10 pd-15">
             {applySearchFilters().map(user => (
                <div key={user.userid} style={UserCardStyles} onClick={() => handleOpenUserDetails(user)}>
@@ -145,6 +185,12 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
                      {user.is_subscribed 
                         ? <>Subscribed <Crown size={17} /></>
                         : <>Not Subscribed <CircleX size={17} /></>
+                     }
+                  </div>
+                  <div className={`text-xxs full bold-600 dfb align-center gap-5 ${user.onboarded ? "accent-color" : "error-text"}`}>
+                     {user.onboarded 
+                        ? <>Onboarded <Verified size={17} /></>
+                        : <>Not Onboarded <UserX size={17} /></>
                      }
                   </div>
                </div>
@@ -210,6 +256,11 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
          <div className="box full pd-3">
             <div className="text-xxl bold-700 full accent-color-gradient-dark-text">Admin Dashboard</div>
             <div className="text-xs full">Welcome to the Admin Page {session?.user?.name}</div>
+            <Link href="/admin/leaderboard" className="box fit mt-1">
+               <button className="xxs pd-13 pdx-2 radius-20 accent-hover">
+                  <Trophy size={17} /> Leaderboard
+               </button>
+            </Link>
             <Spacing />
 
             <div className="box full pd-05 dfb column gap-10">

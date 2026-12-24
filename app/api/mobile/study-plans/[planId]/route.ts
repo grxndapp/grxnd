@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notesTable, quizzesTable, studyPlansTable } from "@/db/schemas";
-import { getPlanPageData } from "@/app/actions/study-plan";
+import { deleteStudyPlan, getPlanPageData } from "@/app/actions/study-plan";
 import { userSubjectsFromQn } from "@/utils/backpack";
 import { fullSubjectBreakDown } from "@/utils/subjects";
 import { subjectInfoFromFullName } from "@/lib/mobile/subjects";
@@ -53,5 +53,14 @@ export async function GET (_request: Request, { params }: { params: Promise<{ pl
          quizzes,
          notes,
       }));
+   });
+}
+
+export async function DELETE (_request: Request, { params }: { params: Promise<{ planId: string }> }) {
+   return authed(async () => {
+      const { planId } = await params;
+      const deleted = await deleteStudyPlan(planId);
+      if (!deleted) return fail("not_found", "Study plan not found.");
+      return ok({ ok: true });
    });
 }

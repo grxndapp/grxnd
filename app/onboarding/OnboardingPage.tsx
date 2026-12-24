@@ -183,17 +183,20 @@ export default function OnboardingPage ({ user }: { user: User }) {
          const saved = await saveUserOnboarding(answers);
          if (!saved) return false;
 
-         const fullBd = fullSubjectBreakDown(
-            `${titleCase((answers["subjectLevel"] as string).replaceAll("_", " "))} ${titleCase((answers["subject"] as string).replaceAll("_", " "))}`
-         )
-         const subInfo = subjectCombinator(fullBd.subject, fullBd.subjectLevel);
+         // Only school students get a study plan made for them. Everyone else can make their own.
+         if (answers["studentType"] === "school") {
+            const fullBd = fullSubjectBreakDown(
+               `${titleCase((answers["subjectLevel"] as string).replaceAll("_", " "))} ${titleCase((answers["subject"] as string).replaceAll("_", " "))}`
+            )
+            const subInfo = subjectCombinator(fullBd.subject, fullBd.subjectLevel);
 
-         await createStudyPlan({ answers: {
-            ...answers,
-            targetGrade: answers["target_grade"],
-            subjectFullName: subInfo.subjectFullName,
-            isDefaultSubject: subInfo.isDefaultSubject,
-         } });
+            await createStudyPlan({ answers: {
+               ...answers,
+               targetGrade: answers["target_grade"],
+               subjectFullName: subInfo.subjectFullName,
+               isDefaultSubject: subInfo.isDefaultSubject,
+            } });
+         }
          await refreshUser();
          
          return saved;

@@ -4,11 +4,9 @@ import { dalDbOperation, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { studyPlansTable, studySessionsTable } from "@/db/schemas";
 import { StudyPlan } from "@/types/global2";
-import { noteSourcesQn } from "@/utils/backpack";
 import { buildDailySession } from "@/utils/buildStudySession";
 import { buildFirstStudyPlan, isStudyDay } from "@/utils/studyPlan";
-import { fullSubjectBreakDown, retrieveSubjectTopic } from "@/utils/subjects";
-import { and, eq, isNull, lt } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 type CreateStudyPlanParams = {
    answers: any;
@@ -30,6 +28,18 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate }: Creat
          dalDbOperation(async () => {
             const planData = buildFirstStudyPlan({ userid: user.userid!, answers, examDate });
             console.log(planData)
+
+            // The table's unique rule doesn't count plans without an exam date as the same plan, so check here.
+            if (!planData.examDate) {
+               const [samePlan] = await db.select().from(studyPlansTable)
+                  .where(and(
+                     eq(studyPlansTable.userid, planData.userid),
+                     eq(studyPlansTable.subjectInformation, planData.subjectInformation!),
+                     isNull(studyPlansTable.examDate),
+                     eq(studyPlansTable.active, true),
+                  )).limit(1);
+               if (samePlan) return samePlan;
+            }
 
             const [createdPlan] = await db
                .insert(studyPlansTable)
@@ -101,119 +111,6 @@ type Event = {
 };
 
 type Inputs = Pick<Parameters<typeof buildDailySession>[0], "sources" | "subjectName" | "userSubjects" | "personality">;
-
-type UserSubjects = Record<string, Record<string, number | null>[]>;
-
-function loadInput(plan: StudyPlan, userSubjects: UserSubjects, notes: Note[]) {
-   const normalise = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
-
-   const subjectName = plan.subjectInformation?.trim() ?? "";
-   const subjectKey = normalise(subjectName);
-
-   if (!subjectKey) return { subjectName, userSubjects, sources: [] };
-
-   if (plan.subjectType === "default") {
-      const { subjectLevel, subject } = fullSubjectBreakDown(subjectKey);
-      const topics = retrieveSubjectTopic(subjectLevel, subject) ?? [];
-
-      const sources = topics.map(topic => ({
-         id: `${subjectKey}/${normalise(topic)}`,
-         name: topic.trim(),
-      }));
-
-      return { subjectName, userSubjects, sources };
-   }
-
-   const sources = noteSourcesQn(notes, subjectKey).map(
-      (note: { noteid: string; topic: string }) => ({
-         id: note.noteid,
-         name: note.topic,
-      }),
-   );
-
-   return { subjectName, userSubjects, sources };
-}
-
-export async function getTodayStudyCards(userSubjects: any, notes: Note[]) {
-   try {
-      const format = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
-		const today = format.format(new Date());
-      const plansResult = await dalRequireAuth(user => 
-         dalDbOperation(async () => {
-            return await db
-               .select().from(studyPlansTable)
-               .where(and(
-                  eq(studyPlansTable.userid, user.userid!),
-                  eq(studyPlansTable.active, true)
-               ));
-         })
-      )
-
-      if (!plansResult.success) throw new Error("User could not validated");
-      const plans = plansResult.data;
-      const due = plans.filter(plan => isStudyDay(plan, today));
-   
-      const entries = await Promise.all(
-         due.map(async plan => {
-            const filter = and(
-               eq(studySessionsTable.planId, plan.planId),
-               eq(studySessionsTable.day, today)
-            );
-            const findSession = async () => (await db.select().from(studySessionsTable).where(filter).limit(1))[0];
-            let session = await findSession();
-   
-            if (!session) {
-               const inputs = loadInput(plan, userSubjects, notes);
-               const history = await db
-                  .select({
-                     day: studySessionsTable.day,
-                     tasks: studySessionsTable.tasks,
-                  })
-                  .from(studySessionsTable)
-                  .where(and(
-                     eq(studySessionsTable.planId, plan.planId),
-                     lt(studySessionsTable.day, today),
-                  ));
-
-               const { tasks } = buildDailySession({
-                  ...inputs,
-                  plan,
-                  today,
-                  history: history.map(session => ({
-                     ...session,
-                     tasks: session.tasks.filter(task => task.type === "quiz"),
-                  })),
-               });
-   
-               if (tasks.length) {
-                  const [inserted] = await db
-                     .insert(studySessionsTable)
-                     .values({ planId: plan.planId, day:today, tasks })
-                     .onConflictDoNothing({
-                        target: [ studySessionsTable.planId, studySessionsTable.day ]
-                     })
-                     .returning();
-   
-                  session = inserted ?? await findSession();
-                  if (!session) throw Error("Today's study session could not be loaded");
-               }
-            }
-
-            return [
-               plan.planId,
-               { session:session ?? null }
-            ];
-         }));
-   
-      return {
-         plans, today,
-         planSessions: Object.fromEntries(entries)
-      };
-   } catch (err: any) {
-      console.error(err);
-      return { error: err.message }
-   }
-}
 
 type LoadInputs = (plan: StudyPlan) => Promise<Inputs>;
 async function sessionForPlan (plan: StudyPlan, today: string, loadInputs: LoadInputs) {
@@ -370,6 +267,48 @@ export async function deactivateStudyPlan (planId: string, examDate: string): Pr
       return result.success ? result.data : false;
    } catch (err) {
       console.log(err);
+      return false;
+   }
+}
+
+/**
+ * Deletes one of the user's own plans, with any copies of it (same subject and exam date).
+ * Their study sessions go with them (onDelete: cascade).
+ */
+export async function deleteStudyPlan (planId: string): Promise<boolean> {
+   try {
+      const result = await dalRequireAuth(user => 
+         dalDbOperation(async () => {
+            const [plan] = await db
+               .select({ subject: studyPlansTable.subjectInformation, examDate: studyPlansTable.examDate })
+               .from(studyPlansTable)
+               .where(and(
+                  eq(studyPlansTable.userid, user.userid!),
+                  eq(studyPlansTable.planId, planId),
+               ))
+               .limit(1);
+            if (!plan) return false;
+
+            const res = await db
+               .delete(studyPlansTable)
+               .where(and(
+                  eq(studyPlansTable.userid, user.userid!),
+                  or(
+                     eq(studyPlansTable.planId, planId),
+                     plan.subject ? and(
+                        eq(studyPlansTable.subjectInformation, plan.subject),
+                        plan.examDate ? eq(studyPlansTable.examDate, plan.examDate) : isNull(studyPlansTable.examDate),
+                     ) : undefined,
+                  ),
+               ))
+
+            return (res.rowCount ?? 0) > 0;
+         })
+      )
+
+      return result.success ? result.data : false;
+   } catch (err) {
+      console.error(err);
       return false;
    }
 }

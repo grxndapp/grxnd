@@ -9,7 +9,7 @@ import { Task } from '@/utils/buildStudySession';
 import { GreenCheckIconBubble, HomePageCardStyles, SessionCompletedCardStyles, SubjectIconBubble, TopicTaskCardStyles } from '@/styles-extra/styles';
 import { subjectCombinator } from "@/app/subject/[level]/[subjectName]/clientHelper";
 import { fullSubjectBreakDown } from "@/utils/subjects";
-import { ArrowRight, Dot, GraduationCap, Upload } from "lucide-react";
+import { ArrowRight, Dot, GraduationCap, Trash2, Upload } from "lucide-react";
 import { pluralSuffixer } from "@/lib/str";
 import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
 import { useRouter } from "next/navigation";
@@ -24,6 +24,8 @@ import Spacing from "@/components/Spacing/Spacing";
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb";
 import { FaCheck } from "react-icons/fa6";
 import { compareDates } from "@/utils/date";
+import { useModal } from "@/components/Modal/ModalContext";
+import DeleteStudyPlan from "@/modal-forms/DeleteStudyPlan";
 
 type StudyPlansPageProps = {
    studyPlan: StudyPlan | null;
@@ -73,6 +75,7 @@ function completionMessage (subject: string, containsQuiz: boolean) {
 export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlansPageProps) {
    const router = useRouter();
    const { startActivity } = useStudyActivity();
+   const { showModal } = useModal();
    const [studyPlanOverview, setStudyPlanOverview] = useState<StudyPlanOverview | null>(null);
 
    const format = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -183,9 +186,26 @@ export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlans
       router.push(url);
    }
 
+   function handleDeleteStudyPlan () {
+      showModal({
+         content: <DeleteStudyPlan
+            planId={studyPlan?.planId!}
+            subjectName={studyPlan?.subjectInformation ?? ""}
+            onDeleted={() => router.replace("/home")}
+         />
+      })
+   }
+
    return (
       <AppWrapper>
-         <BackpackBreadcrumb links={[ { label: <><StudyPlanIllustration size={30} /> Your Study Plans</>, link: "/study-plans" } ]} />
+         <div className="box full dfb align-center gap-10">
+            <BackpackBreadcrumb links={[ { label: <><StudyPlanIllustration size={30} /> Your Study Plans</>, link: "/study-plans" } ]} />
+            <div className="box fit dfb align-center justify-end">
+               <button className="xxxs pd-11 pdx-2 outline-black no-shadow radius-20" onClick={handleDeleteStudyPlan}>
+                  <Trash2 size={17} color="#e42d2d" /> Delete
+               </button>
+            </div>
+         </div>
 
          <div className="box full pd-1">
             <div className="box full dfb column pd-05 gap-5">
@@ -289,7 +309,7 @@ export default function StudyPlanPage ({ studyPlan, quizzes, notes }: StudyPlans
                </div>
             </>) : (
                <div className="box full dfb column pd-1">
-                  {studyPlanOverview.isScheduledToday ? (<>
+                  {!studyPlanOverview.isScheduledToday ? (<>
                      <div className="text-sm full bold-500">
                         No {subjectInfo.subjectFullName} session scheduled for today
                      </div>
@@ -354,4 +374,4 @@ function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task
          </div>
       )}
    </>)
-}
+}

@@ -1,14 +1,13 @@
 import { redirect } from "next/navigation";
-import { dalCheckUserSubscription, dalDbOperation, dalRequireSubscribedAuth} from "@/dal/helpers";
-import { notesTable, quizzesTable, studyPlansTable } from "@/db/schemas";
+import { notesTable, quizzesTable } from "@/db/schemas";
 import { db } from "@/db";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { sanitise } from "@/utils/extractJson";
 import { Metadata } from "next";
 import { getCurrentUser } from "../actions/user";
 import { getDashboardMode } from "@/utils/studyPlan";
+import { getTodayStudyCards } from "@/lib/todayStudyCards";
 import HomePage from "./HomePage";
-import LoadingPage from "./loading";
 import NonSubHomePage from "./NonSubHomePage";
 
 export async function generateMetadata (): Promise<Metadata> {
@@ -17,12 +16,7 @@ export async function generateMetadata (): Promise<Metadata> {
 
 export default async function Home () {
    const currentUser = await getCurrentUser();
-   const subscriptionStatus = await dalCheckUserSubscription();
-
    if (currentUser == null) redirect("/logout");
-   if (subscriptionStatus == "session-no-user") redirect("/logout");
-   if (subscriptionStatus == "no-user") redirect("/sign-in");
-
    if (!currentUser.onboarded) redirect("/onboarding");
    
    const welcomeQuestions = [
@@ -42,33 +36,24 @@ export default async function Home () {
    ];
    const randomItem = welcomeQuestions[Math.floor(Math.random() * welcomeQuestions.length)];
    
-   if (subscriptionStatus == "not-subscribed") return <NonSubHomePage welcomeString={randomItem} />;
+   if (!currentUser.is_subscribed) return <NonSubHomePage welcomeString={randomItem} />;
 
-   const dataReq = await dalRequireSubscribedAuth(user => 
-      dalDbOperation(async () => {
-         const quizzes = await db.select().from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)).orderBy(desc(quizzesTable.createdAt));
-         const notes = await db.select().from(notesTable).where(eq(notesTable.userid, user.userid!)).orderBy(desc(notesTable.createdAt));
-         const activePlans = await db.select({ id: studyPlansTable.planId }).from(studyPlansTable).where(and(
-            eq(studyPlansTable.userid, user.userid!),
-            eq(studyPlansTable.active, true),
-         ));
-         return { quizzes, notes, activePlans }
-      })
-   );
+   // Home only shows the latest quiz and note, so don't load all of them.
+   const [[lastQuiz], [lastNote], cards] = await Promise.all([
+      db.select({
+            subject: quizzesTable.subject, subjectLevel: quizzesTable.subjectLevel, topic: quizzesTable.topic,
+            scorePercentage: quizzesTable.scorePercentage, createdAt: quizzesTable.createdAt,
+         })
+         .from(quizzesTable).where(eq(quizzesTable.userid, currentUser.userid)).orderBy(desc(quizzesTable.createdAt)).limit(1),
+      db.select().from(notesTable).where(eq(notesTable.userid, currentUser.userid)).orderBy(desc(notesTable.createdAt)).limit(1),
+      getTodayStudyCards(currentUser.userid),
+   ]);
 
-   
-   if (dataReq.success) {
-      const { quizzes, notes, activePlans } = dataReq.data;
-      const materials = (quizzes.length ?? 0) + (notes.length ?? 0);
-      const hasMaterials = (materials > 0)
-      const dashboardMode = getDashboardMode(hasMaterials, activePlans);
-
-      return <HomePage 
-         mode={dashboardMode}
-         welcomeString={randomItem}
-         quizzes={sanitise(quizzes)} notes={sanitise(notes)}
-      />;
-   } else {
-      return <LoadingPage />;
-   }
+   return <HomePage
+      mode={getDashboardMode(!!lastQuiz || !!lastNote, cards.plans)}
+      lastQuizDone={lastQuiz ? sanitise(lastQuiz) : null}
+      lastNoteTaken={lastNote ? sanitise(lastNote) : null}
+      userStudyPlans={sanitise(cards.plans)}
+      planSessions={sanitise(cards.planSessions)}
+   />;
 }

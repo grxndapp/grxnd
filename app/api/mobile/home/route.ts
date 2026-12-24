@@ -1,55 +1,47 @@
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { after } from "next/server";
 import { db } from "@/db";
-import { notesTable, quizzesTable, studyPlansTable } from "@/db/schemas";
-import { getTodayStudyCards, deactivateStudyPlan } from "@/app/actions/study-plan";
+import { notesTable, quizzesTable } from "@/db/schemas";
+import { deactivateStudyPlan } from "@/app/actions/study-plan";
+import { getTodayStudyCards } from "@/lib/todayStudyCards";
 import { awardPointsForCompletedSessions } from "@/app/actions/record-study-plan";
 import { getDashboardMode, isExamToday, isStudyDay, pastExamDay } from "@/utils/studyPlan";
-import { userSubjectsFromQn } from "@/utils/backpack";
 import { fullSubjectBreakDown } from "@/utils/subjects";
 import { getToday } from "@/utils/date";
-import { StudyPlan, StudySession } from "@/types/global2";
+import { StudyPlan } from "@/types/global2";
 import { subjectInfo, subjectInfoFromFullName } from "@/lib/mobile/subjects";
-import { authed, fail, ok, plain } from "@/lib/mobile/http";
-
-const londonToday = () => new Intl.DateTimeFormat("sv-SE", {
-   timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
-}).format(new Date());
-
-type ActivePlan = {
-   id: string; subjectInformation: string | null; days: number[];
-   startDate: string; examDate: string | null;
-};
+import { authed, ok, plain } from "@/lib/mobile/http";
 
 // Data for the Pro home page (app/home/page.tsx + HomePage.tsx + StudyPlanCard.tsx).
 // Non-Pro users get subscription_required; the app shows its paywall home instead.
 export async function GET () {
    return authed(async user => {
-      const [quizzes, notes, activePlans] = await Promise.all([
-         db.select().from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)).orderBy(desc(quizzesTable.createdAt)),
-         db.select().from(notesTable).where(eq(notesTable.userid, user.userid!)).orderBy(desc(notesTable.createdAt)),
+      // Home only shows the latest quiz and note, so don't load all of them.
+      const [[lastQuizRow], [lastNoteRow], { plans, planSessions, today }] = await Promise.all([
          db.select({
-            id: studyPlansTable.planId, subjectInformation: studyPlansTable.subjectInformation, days: studyPlansTable.days,
-            startDate: studyPlansTable.startDate, examDate: studyPlansTable.examDate,
-         }).from(studyPlansTable)
-            .where(and(eq(studyPlansTable.userid, user.userid!), eq(studyPlansTable.active, true))),
-      ]) as unknown as [QuizT[], Note[], ActivePlan[]];
+               quizId: quizzesTable.quizId, subject: quizzesTable.subject, subjectLevel: quizzesTable.subjectLevel,
+               topic: quizzesTable.topic, score: quizzesTable.score, scorePercentage: quizzesTable.scorePercentage,
+               createdAt: quizzesTable.createdAt,
+            })
+            .from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)).orderBy(desc(quizzesTable.createdAt)).limit(1),
+         db.select().from(notesTable).where(eq(notesTable.userid, user.userid!)).orderBy(desc(notesTable.createdAt)).limit(1),
+         getTodayStudyCards(user.userid!),
+      ]);
 
-      const mode = getDashboardMode(quizzes.length + notes.length > 0, activePlans);
-
-      const cards = await getTodayStudyCards(userSubjectsFromQn(quizzes, notes), notes);
-      if ("error" in cards) return fail("server_error", "Couldn't load today's study plans.");
-
-      const plans = (cards.plans ?? []) as StudyPlan[];
-      const planSessions = (cards.planSessions ?? {}) as Record<string, { session: StudySession | null }>;
-      const today = londonToday();
+      const mode = getDashboardMode(!!lastQuizRow || !!lastNoteRow, plans);
       const daysLeft = (plan: StudyPlan) => plan.examDate ? (Date.parse(plan.examDate) - Date.parse(today)) / 86_400_000 : null;
 
-      // StudyPlanCard does these on every render on the web.
-      await Promise.all(plans.map(async plan => {
-         const session = planSessions[plan.planId]?.session;
-         if (pastExamDay(plan, today) && plan.examDate) await deactivateStudyPlan(plan.planId, plan.examDate);
-         if (session) await awardPointsForCompletedSessions(session.id, session.planId);
-      }));
+      // StudyPlanCard does these on the web. The page doesn't show the result, so don't keep the student waiting.
+      const past = plans.filter(plan => plan.examDate && pastExamDay(plan, today));
+      const unawarded = Object.values(planSessions).flatMap(({ session }) =>
+         session?.status === "completed" && !session.extraPointsAwarded ? [session] : []
+      );
+      if (past.length || unawarded.length) {
+         after(() => Promise.all([
+            ...past.map(plan => deactivateStudyPlan(plan.planId, plan.examDate!)),
+            ...unawarded.map(session => awardPointsForCompletedSessions(session.id, session.planId)),
+         ]));
+      }
 
       const sorted = [...plans].sort((a, b) => (daysLeft(a) ?? Infinity) - (daysLeft(b) ?? Infinity));
 
@@ -82,11 +74,8 @@ export async function GET () {
          sorted.filter(plan => isExamToday(plan.examDate, getToday())).map(plan => plan.subjectInformation ?? "")
       )).filter(Boolean);
 
-      const lastQuizRow = quizzes[0] ?? null;
-      const lastNoteRow = notes[0] ?? null;
-
-      const lastQuiz = lastQuizRow && (() => {
-         const info = subjectInfo(lastQuizRow.subject, lastQuizRow.subjectLevel);
+      const lastQuiz = !lastQuizRow ? null : (() => {
+         const info = subjectInfo(lastQuizRow.subject ?? "", lastQuizRow.subjectLevel ?? "");
          return {
             quizId: lastQuizRow.quizId,
             subjectFullName: info.subjectFullName, color: info.color, subjectPageUrl: info.subjectPageUrl,
@@ -95,7 +84,7 @@ export async function GET () {
          };
       })();
 
-      const lastNote = lastNoteRow && (() => {
+      const lastNote = !lastNoteRow ? null : (() => {
          const bd = fullSubjectBreakDown(lastNoteRow.folderCodeName);
          const info = subjectInfo(bd.subject, bd.subjectLevel);
          let title = "";
@@ -108,11 +97,11 @@ export async function GET () {
       })();
 
       // Every active plan, not only today's: the app schedules study reminders from these.
-      const reminders = activePlans.map(plan => ({
-         planId: plan.id,
+      const reminders = plans.map(plan => ({
+         planId: plan.planId,
          subjectFullName: subjectInfoFromFullName(plan.subjectInformation ?? "").subjectFullName,
          days: plan.days, startDate: plan.startDate, examDate: plan.examDate,
-         doneToday: planSessions[plan.id]?.session?.day === today && planSessions[plan.id]?.session?.status === "completed",
+         doneToday: planSessions[plan.planId]?.session?.day === today && planSessions[plan.planId]?.session?.status === "completed",
       }));
 
       return ok(plain({ mode, examsToday, plans: visible, reminders, lastQuiz, lastNote }));

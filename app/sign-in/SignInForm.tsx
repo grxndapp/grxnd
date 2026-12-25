@@ -18,7 +18,9 @@ export default function SignInForm() {
    const { refreshUser } = useUser();
    const router = useRouter();
 
-   const [email, setEmail] = useState('');
+   const [emailInput, setEmailInput] = useState('');
+   // Accounts are saved with a lowercase email, and phones often capitalise the first letter.
+   const email = emailInput.trim().toLowerCase();
    const [name, setName] = useState('');
    const [password, setPassword] = useState('');
    const [password2, setPassword2] = useState('');
@@ -98,6 +100,7 @@ export default function SignInForm() {
                   router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
                } else {
                   setError("We couldn't load your account. Please try again.");
+                  callback();
                }
             }
          }
@@ -133,6 +136,7 @@ export default function SignInForm() {
          const authenticated = await refreshUser();
          if (!authenticated) {
             setError("We couldn't load your account. Please try again.");
+            callback();
             return;
          }
          router.push('/home');
@@ -247,7 +251,7 @@ export default function SignInForm() {
                      </div>
                      <div className="box full dfb column gap-10">
                         <div className="box full pd-1">
-                           <input type="text" className="xs pd-14 pdx-2 full" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                           <input type="text" className="xs pd-14 pdx-2 full" placeholder="Email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
                         </div>
                         <div className="box full pd-05">
                            <div className="text-xs fit bold-600 cursor-pointer accent-color visible-link" onClick={() => setAuthStep("forgot")}>
@@ -295,7 +299,7 @@ export default function SignInForm() {
                               </div>
                            </div>
                            <div className="box full">
-                              <input type="text" className="xxs pd-12 pdx-2 full" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                              <input type="text" className="xxs pd-12 pdx-2 full" placeholder="Email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
                            </div>
                            <div className="box full mb-05">
                               <AwaitButton className='xxs full pd-14 radius-15 accent-hover tiny-shadow' onClick={handleSendForgotPasswordEmail}>

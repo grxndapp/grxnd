@@ -74,9 +74,8 @@ export async function getUserClient (): Promise<GetUserClientResult> {
          }).from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1),
       ]);
 
-      if (user == null || userPersona == null || userScore == null) return { user: null, userPersona: null, userScore: null };
-
-      return { user: user as any, userPersona: userPersona as any, userScore: userScore.score ?? 0 }
+      // A new account has no onboarding answers yet, but it is still signed in.
+      return { user: user as any, userPersona: (userPersona ?? null) as any, userScore: userScore?.score ?? 0 }
    } catch (err) {
       return { user: null, userPersona: null, userScore: null };
    }

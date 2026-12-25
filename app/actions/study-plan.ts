@@ -12,9 +12,11 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 type CreateStudyPlanParams = {
    answers: any;
    examDate?: Date | null;
+   /** Set while they are still in onboarding, so this doesn't reload the page they are on. */
+   duringOnboarding?: boolean;
 }
 
-export async function createStudyPlan ({ answers, examDate: rawExamDate }: CreateStudyPlanParams) {
+export async function createStudyPlan ({ answers, examDate: rawExamDate, duringOnboarding }: CreateStudyPlanParams) {
    try {
       const scheduledExamDate = getExamDate(answers);
       const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", }).format(new Date());
@@ -67,7 +69,9 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate }: Creat
          })
       )
       console.log(result)
-      if (result.success) studyPagesChanged();
+      // This also reloads the page on screen, and /onboarding sends anyone who is onboarded to Home,
+      // so there they would miss the welcome, the 300 points and the first word.
+      if (result.success && !duringOnboarding) studyPagesChanged();
       return result.success ? result.data : false;
    } catch (err) {
       console.error(err);

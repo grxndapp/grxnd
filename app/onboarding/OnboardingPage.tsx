@@ -190,7 +190,7 @@ export default function OnboardingPage ({ user }: { user: User }) {
             )
             const subInfo = subjectCombinator(fullBd.subject, fullBd.subjectLevel);
 
-            await createStudyPlan({ answers: {
+            await createStudyPlan({ duringOnboarding: true, answers: {
                ...answers,
                targetGrade: answers["target_grade"],
                subjectFullName: subInfo.subjectFullName,

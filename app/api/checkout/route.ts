@@ -49,8 +49,8 @@ export async function POST() {
          }],
          // £0.99 for the first month, new subscribers only. Stripe charges £3.99 after that.
          ...(subscribedBefore ? {} : { discounts: [{ coupon: FIRST_MONTH_COUPON }] }),
-         success_url: new URL('/pricing?checkout=success', appUrl).toString(),
-         cancel_url: new URL('/pricing?checkout=cancelled', appUrl).toString(),
+         success_url: new URL('/home?checkout=success', appUrl).toString(),
+         cancel_url: new URL('/home?checkout=cancelled', appUrl).toString(),
       });
       if (!session.url) throw new Error('Stripe returned no Checkout URL');
 
@@ -59,4 +59,4 @@ export async function POST() {
       console.error('Checkout creation failed', { message: error instanceof Error ? error.message : 'Unknown error' });
       return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 500 });
    }
-}
+}

@@ -12,13 +12,32 @@ export function getStudyDays(days: string[]) {
    return [...new Set(selectedDays)].sort((a, b) => a - b);
 }
 
+/** A session is 3 hours at most. */
+export const MAX_SESSION_MINUTES = 180;
+
+export type StudySchedule = { days: number[]; minutes: number };
+
+/** The schedule ready to save, or null if it isn't a valid one. Days are 0 (Sunday) to 6. */
+export function cleanSchedule ({ days, minutes }: StudySchedule): StudySchedule | null {
+   if (!Array.isArray(days) || !days.length || days.some(day => !Number.isInteger(day) || day < 0 || day > 6)) return null;
+   if (!Number.isInteger(minutes) || minutes < 5) return null;
+   return { days: [...new Set(days)].sort((a, b) => a - b), minutes: Math.min(minutes, MAX_SESSION_MINUTES) };
+}
+
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Mon, Wed, Fri", starting from Monday. */
+export function formatStudyDays (days: number[]) {
+   return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(day => dayNames[day]).join(", ");
+}
+
 export function getSessionMinutes(answers: any) {
    const minutes = Number(answers.sessionMinutes);
    if (!Number.isInteger(minutes) || minutes < 5) {
       throw new Error("Invalid study duration");
    }
-   // Onboarding also offers 4 and 5+ hours, but a session is 3 hours at most.
-   return Math.min(minutes, 180);
+   // Onboarding also offers 4 and 5+ hours.
+   return Math.min(minutes, MAX_SESSION_MINUTES);
 }
 
 type BuildFirstStudyPlanParams = {
@@ -71,9 +90,6 @@ export function isStudyDay(plan: Pick<StudyPlan, "active" | "days" | "startDate"
    if (today < plan.startDate) return false;
    if (plan.examDate && today > plan.examDate) return false;
 
-   // The day the plan is made always counts, so a new student has something to study right away.
-   if (today === plan.startDate) return true;
-
    // 'today' already represents the student's local calendar date.
    // UTC here keeps the weekday calculation independent of the server timezone.
    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
@@ -83,4 +99,4 @@ export function isStudyDay(plan: Pick<StudyPlan, "active" | "days" | "startDate"
 
 export function isExamToday(examDate: string | null | undefined, today: string): boolean {
    return examDate === today;
-}
+}

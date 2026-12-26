@@ -15,25 +15,28 @@ type Props = {
   value?: number;
   defaultValue?: number;
   onChange?: (minutes: number) => void;
+  /** Leave out the lengths above this. */
+  max?: number;
   label?: string;
   name?: string;
 };
 
-export default function StudyDurationSlider ({ value, defaultValue = 60, onChange, label = "Study duration", name }: Props) {
+export default function StudyDurationSlider ({ value, defaultValue = 60, onChange, max = Infinity, label = "Study duration", name }: Props) {
+   const points = durations.filter(point => point.minutes <= max);
    const [local, setLocal] = useState(defaultValue);
    const minutes = value ?? local;
-   const last = durations.length - 1;
+   const last = points.length - 1;
 
    // The slider uses indices so the first half-hour step has equal width.
-   const index = durations.reduce<number>((best, point, i) =>
-      Math.abs(point.minutes - minutes) < Math.abs(durations[best].minutes - minutes)
+   const index = points.reduce<number>((best, point, i) =>
+      Math.abs(point.minutes - minutes) < Math.abs(points[best].minutes - minutes)
          ? i : best, 0);
-   const selected = durations[index];
+   const selected = points[index];
    const position = (i: number) => (100 * i / last) + "%";
 
    function choose(i: number) {
       if (i === index) return;
-      const next = durations[i].minutes;
+      const next = points[i].minutes;
       if (value === undefined) setLocal(next);
       onChange?.(next);
    }
@@ -53,7 +56,7 @@ export default function StudyDurationSlider ({ value, defaultValue = 60, onChang
          />
          <div className={styles.track} aria-hidden="true">
             <div className={styles.fill} style={{ width: position(index) }} />
-            {durations.map((point, i) => (
+            {points.map((point, i) => (
                <i key={point.minutes} style={{ left: position(i) }} />
             ))}
             <div className={styles.thumb} style={{ left: position(index) }} />

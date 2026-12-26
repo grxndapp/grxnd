@@ -6,7 +6,7 @@ import { Task } from '@/utils/buildStudySession';
 import { GreenCheckIconBubble, HomePageCardStyles, SessionCompletedCardStyles, SubjectIconBubble, TopicTaskCardStyles } from '@/styles-extra/styles';
 import { subjectCombinator } from "@/app/subject/[level]/[subjectName]/clientHelper";
 import { fullSubjectBreakDown } from "@/utils/subjects";
-import { ArrowRight, Dot, GraduationCap, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Dot, GraduationCap, Pencil, Trash2, Upload } from "lucide-react";
 import { pluralSuffixer } from "@/lib/str";
 import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
 import { useRouter } from "next/navigation";
@@ -20,7 +20,8 @@ import Link from "next/link";
 import Spacing from "@/components/Spacing/Spacing";
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb";
 import { FaCheck } from "react-icons/fa6";
-import { compareDates } from "@/utils/date";
+import { compareDates, formatDuration } from "@/utils/date";
+import { formatStudyDays } from "@/utils/studyPlan";
 import { useModal } from "@/components/Modal/ModalContext";
 import DeleteStudyPlan from "@/modal-forms/DeleteStudyPlan";
 
@@ -188,6 +189,16 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview }: StudyPl
                   {studyPlan?.subjectInformation}
                </div>
                <div className="text-s full">{examLabel}</div>
+               {studyPlan && (
+                  <div className="box full dfb wrap align-center gap-10 mt-05">
+                     <div className="text-xs fit grey-5">{formatStudyDays(studyPlan.days)} · {formatDuration(studyPlan.minutes)}</div>
+                     <Link className="box fit" href={`/study-plans/${encodeURIComponent(studyPlan.planId)}/edit`}>
+                        <button className="xxxs pd-1 pdx-15 outline-black no-shadow radius-20">
+                           <Pencil size={15} /> Edit
+                        </button>
+                     </Link>
+                  </div>
+               )}
             </div>
 
             {studyPlanOverview.session && (

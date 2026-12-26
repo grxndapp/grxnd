@@ -1,7 +1,8 @@
-import { deleteStudyPlan } from "@/app/actions/study-plan";
+import { z } from "zod";
+import { deleteStudyPlan, updateStudySchedule } from "@/app/actions/study-plan";
 import { loadPlanPage } from "@/lib/planPage";
 import { subjectInfoFromFullName } from "@/lib/mobile/subjects";
-import { authed, fail, ok, plain } from "@/lib/mobile/http";
+import { authed, fail, ok, plain, readJson } from "@/lib/mobile/http";
 
 // Data for app/study-plans/[planId]/page.tsx.
 export async function GET (_request: Request, { params }: { params: Promise<{ planId: string }> }) {
@@ -15,6 +16,20 @@ export async function GET (_request: Request, { params }: { params: Promise<{ pl
          subject: subjectInfoFromFullName(page.plan.subjectInformation ?? ""),
          overview: page.overview,
       }));
+   });
+}
+
+/** Changes the plan's study days (0 = Sunday) and session length. */
+export async function PATCH (request: Request, { params }: { params: Promise<{ planId: string }> }) {
+   return authed(async () => {
+      const { planId } = await params;
+      const schedule = await readJson(request, z.object({
+         days: z.array(z.int().min(0).max(6)).min(1),
+         minutes: z.int().min(5),
+      }));
+      const saved = await updateStudySchedule(planId, schedule);
+      if (!saved) return fail("not_found", "Study plan not found.");
+      return ok(saved);
    });
 }
 

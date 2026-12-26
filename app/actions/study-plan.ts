@@ -5,9 +5,10 @@ import { db } from "@/db";
 import { studyPlansTable, studySessionsTable } from "@/db/schemas";
 import { StudyPlan } from "@/types/global2";
 import { buildDailySession } from "@/utils/buildStudySession";
-import { buildFirstStudyPlan, isStudyDay } from "@/utils/studyPlan";
+import { buildFirstStudyPlan, cleanSchedule, isStudyDay, StudySchedule } from "@/utils/studyPlan";
 import { studyPagesChanged } from "@/lib/studyPagesChanged";
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { getToday } from "@/utils/date";
+import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
 
 type CreateStudyPlanParams = {
    answers: any;
@@ -277,6 +278,64 @@ export async function deactivateStudyPlan (planId: string, examDate: string): Pr
    }
 }
 
+/** One of the user's own plans, and any copies of it (same subject and exam date). */
+function planAndCopies (userid: string, planId: string, plan: { subject: string | null; examDate: string | null }) {
+   return and(
+      eq(studyPlansTable.userid, userid),
+      or(
+         eq(studyPlansTable.planId, planId),
+         plan.subject ? and(
+            eq(studyPlansTable.subjectInformation, plan.subject),
+            plan.examDate ? eq(studyPlansTable.examDate, plan.examDate) : isNull(studyPlansTable.examDate),
+         ) : undefined,
+      ),
+   );
+}
+
+/**
+ * Changes which days a plan is studied on and how long for. Copies of the plan change too, so an old
+ * one can't keep showing on the old days. Today's session is made again, unless it has been started.
+ */
+export async function updateStudySchedule (planId: string, newSchedule: StudySchedule): Promise<StudySchedule | false> {
+   try {
+      const schedule = cleanSchedule(newSchedule);
+      if (!schedule) return false;
+
+      const result = await dalRequireAuth(user =>
+         dalDbOperation(async () => {
+            const [plan] = await db
+               .select({ subject: studyPlansTable.subjectInformation, examDate: studyPlansTable.examDate })
+               .from(studyPlansTable)
+               .where(and(
+                  eq(studyPlansTable.userid, user.userid!),
+                  eq(studyPlansTable.planId, planId),
+               ))
+               .limit(1);
+            if (!plan) return false;
+
+            const where = planAndCopies(user.userid!, planId, plan);
+            const [updated] = await db.batch([
+               db.update(studyPlansTable).set(schedule).where(where),
+               // Home and the plan page make it again with the new length, if today is still a study day.
+               db.delete(studySessionsTable).where(and(
+                  inArray(studySessionsTable.planId, db.select({ id: studyPlansTable.planId }).from(studyPlansTable).where(where)),
+                  eq(studySessionsTable.day, getToday()),
+                  eq(studySessionsTable.status, "pending"),
+               )),
+            ]);
+            return (updated.rowCount ?? 0) > 0;
+         })
+      );
+      if (!result.success || !result.data) return false;
+
+      studyPagesChanged();
+      return schedule;
+   } catch (err) {
+      console.error(err);
+      return false;
+   }
+}
+
 /**
  * Deletes one of the user's own plans, with any copies of it (same subject and exam date).
  * Their study sessions go with them (onDelete: cascade).
@@ -297,16 +356,7 @@ export async function deleteStudyPlan (planId: string): Promise<boolean> {
 
             const res = await db
                .delete(studyPlansTable)
-               .where(and(
-                  eq(studyPlansTable.userid, user.userid!),
-                  or(
-                     eq(studyPlansTable.planId, planId),
-                     plan.subject ? and(
-                        eq(studyPlansTable.subjectInformation, plan.subject),
-                        plan.examDate ? eq(studyPlansTable.examDate, plan.examDate) : isNull(studyPlansTable.examDate),
-                     ) : undefined,
-                  ),
-               ))
+               .where(planAndCopies(user.userid!, planId, plan))
 
             return (res.rowCount ?? 0) > 0;
          })

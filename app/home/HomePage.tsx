@@ -10,7 +10,7 @@ import { StudyPlannerLoader, WavingCharacterLoader } from "@/components/SubjectL
 import { StudyPlan, StudySession } from "@/types/global2";
 import { useUser } from "@/hooks/useUser";
 import { useEffect, useState } from "react";
-import { isExamToday } from "@/utils/studyPlan";
+import { formatStudyDays, isExamToday } from "@/utils/studyPlan";
 import { TryAgainLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Card from "@/components/Card/Card";
@@ -111,6 +111,8 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
                      />
                   ))}
                </div>
+               {/* Not one of their study days, and nothing made yet: give them a first thing to do. */}
+               {(otherPlans.length === userStudyPlans.length && !lastQuizDone && !lastNoteTaken) && <NewUserNoActivityCta />}
                {otherPlans.length > 0 && <OtherStudyPlans plans={otherPlans} all={otherPlans.length === userStudyPlans.length} />}
                <div className="box full pd-2">
                   <CreateStudyPlanCard />
@@ -196,7 +198,6 @@ function GoodluckExamMessage ({ plans }: { plans: StudyPlan[] }) {
 }
 
 const examDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function OtherStudyPlans ({ plans, all }: { plans: StudyPlan[], all: boolean }) {
    return (
@@ -210,7 +211,7 @@ function OtherStudyPlans ({ plans, all }: { plans: StudyPlan[], all: boolean }) 
                         <div className="box full">
                            <div className="text-s bold-600 full">{plan.subjectInformation}</div>
                            <div className="text-xxs full grey-5">
-                              {[...plan.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(day => dayNames[day]).join(", ")}
+                              {formatStudyDays(plan.days)}
                               {" · "}{plan.examDate ? `Exam ${examDay.format(new Date(plan.examDate))}` : "No exam date"}
                            </div>
                         </div>

@@ -23,8 +23,11 @@ export async function loadPlanPage (userid: string, planId: string) {
    ]);
    if (!plan) return null;
 
-   // The first visit on a study day builds the session, in the same way as Home.
-   const todaySession = session ?? (isStudyDay(plan, today) ? await buildSession(userid, plan, today) : null);
+   // The first visit on a study day builds the session, in the same way as Home. On other days there is
+   // only one to show if it was started before the study days were changed.
+   const todaySession = isStudyDay(plan, today)
+      ? session ?? await buildSession(userid, plan, today)
+      : session && session.status !== "pending" ? session : null;
 
    return { plan, overview: planOverview(plan, todaySession, today) };
 }

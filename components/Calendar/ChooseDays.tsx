@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 
 type ChooseDaysProps = {
    onSelect: (selectedDays: string[]) => void;
+   /** Days already chosen, such as ["mon", "wed"]. */
+   defaultDays?: string[];
 }
 
-export default function ChooseDays ({ onSelect }: ChooseDaysProps) {
+export default function ChooseDays ({ onSelect, defaultDays = [] }: ChooseDaysProps) {
    const days = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ]
    const daysShorthand = days.map(day => day.toUpperCase());
-   const [selectedDays, setSelectedDays] = useState<string[]>([]);
+   const [selectedDays, setSelectedDays] = useState<string[]>(defaultDays);
 
    function checkSelected (day: string) {
       if (!daysShorthand.includes(day)) return false;

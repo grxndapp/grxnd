@@ -20,6 +20,7 @@ export default async function Admin () {
                email: usersTable.email,
                userid: usersTable.userid,
                oauth_provider: usersTable.oauth_provider,
+               user_role: usersTable.user_role,
                is_subscribed: usersTable.is_subscribed,
                onboarded: usersTable.onboarded,
                referralChannel: usersTable.referralChannel,
@@ -41,4 +42,4 @@ export default async function Admin () {
       return <LoadingPage />
    }
 
-}
+}

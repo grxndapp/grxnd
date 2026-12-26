@@ -10,6 +10,10 @@ export const usersTable = pgTable("users", {
    user_role: text("user_role"),
    stripeCustomerId: text("stripe_customer_id"),
    is_subscribed: boolean("is_subscribed"),
+   /** When they started paying for Pro. Empty if they never have (Pro with no date is a gift). */
+   subscribedAt: timestamp("subscribed_at"),
+   /** When their paid Pro ran out. Empty while they're still paying. */
+   subscriptionEndedAt: timestamp("subscription_ended_at"),
    onboarded: boolean("onboarded").default(false),
    studentType: text("student_type").default(""),
    referralChannel: text("referral_channel").default(""),
@@ -178,4 +182,4 @@ export const grxndHuntGiveawayTable = pgTable("grxnd_hunt_giveaway", {
    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
    correctAnswerAt: timestamp("correct_at", { withTimezone: true })
-});
+});

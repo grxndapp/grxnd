@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { usersTable } from "@/db/schemas";
+import { paidAccess } from "@/lib/paidAccess";
 
 // RevenueCat (App Store / Google Play) Pro access. Stripe stays the web's billing.
 // Both feed the same users.is_subscribed flag, so each side checks the other before revoking.
@@ -68,11 +69,13 @@ export async function syncProAccess (userid: string, fallback?: boolean) {
       : status === "none" ? undefined
       : fallback;
    if (rcPro === undefined) return Boolean(user.is_subscribed); // nothing to go on, leave as is
-   if (rcPro === false && !user.is_subscribed) return false;
+   const isPaying = Boolean(user.subscribedAt && !user.subscriptionEndedAt);
+   if (rcPro === false && !user.is_subscribed && !isPaying) return false;
 
    const hasPro = rcPro || await stripeHasActiveSubscription(user.stripeCustomerId);
-   if (Boolean(user.is_subscribed) !== hasPro) {
-      await db.update(usersTable).set({ is_subscribed: hasPro }).where(eq(usersTable.userid, userid));
+   // isPaying also catches someone who was given Pro and has now bought it.
+   if (Boolean(user.is_subscribed) !== hasPro || isPaying !== hasPro) {
+      await db.update(usersTable).set(paidAccess(hasPro)).where(eq(usersTable.userid, userid));
    }
    return hasPro;
 }

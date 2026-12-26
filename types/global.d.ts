@@ -17,6 +17,8 @@ type User = {
    oauth_provider: string;
    user_role: "user" | "admin";
    is_subscribed: boolean;
+   subscribedAt: Date | null;
+   subscriptionEndedAt: Date | null;
    studentType: string;
    onboarded: boolean;
    referralChannel: string;
@@ -184,4 +186,4 @@ type UserOnboardingAnswers = {
    quiz: number | null;
    createdAt: Date;
    updatedAt: Date;
-}
+}

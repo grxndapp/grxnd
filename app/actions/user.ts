@@ -3,7 +3,8 @@ import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpe
 import { db } from "@/db";
 import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { hashPwd, uuid } from "@/utils/uuid";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { getSessionEmail } from "@/lib/session"
 import ForgotPwdEmail from "@/emails/ForgotPwdEmail";
@@ -150,7 +151,7 @@ export async function sendUserForgotPasswordEmail (email: string): Promise<boole
    }
 }
 
-export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt' | 'id' | 'oauth_provider' | 'user_role' | 'is_subscribed' | 'stripeCustomerId'>) {
+export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt' | 'id' | 'oauth_provider' | 'user_role' | 'is_subscribed' | 'subscribedAt' | 'subscriptionEndedAt' | 'stripeCustomerId'>) {
    try {
       const userid = uuid();
       const allowUserCreation = await checkForNoExistingUser(user.email);
@@ -280,45 +281,75 @@ export async function resetUserPassword (forgotPasswordCode: string, userid: str
    }
 }
 
+/** Deletes one user, everything they made and their Stripe customer. Callers check who is allowed to. */
+async function removeUser (userid: string, stripeCustomerId: string | null) {
+   // Stripe goes first: if it fails, nothing has been deleted yet and the user can try again.
+   if (stripeCustomerId) {
+      try {
+         await stripe.customers.del(stripeCustomerId);
+      } catch (e) {
+         // Already deleted, or made with the other (test/live) Stripe key: there is nothing left to remove.
+         const missing = e instanceof Stripe.errors.StripeError && e.code === "resource_missing";
+         if (!missing) throw e;
+      }
+   }
+
+   // A batch is one transaction, so either everything is deleted or nothing is.
+   const results = await db.batch([
+      db.delete(scoresTable).where(eq(scoresTable.userid, userid)),
+      db.delete(quizzesTable).where(eq(quizzesTable.userid, userid)),
+      db.delete(notesTable).where(eq(notesTable.userid, userid)),
+      db.delete(feedbackTable).where(eq(feedbackTable.userid, userid)),
+      db.delete(subjectFoldersTable).where(eq(subjectFoldersTable.userid, userid)),
+      db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, userid)),
+      db.delete(studyPlansTable).where(eq(studyPlansTable.userid, userid)),
+      db.delete(studyStreaksTable).where(eq(studyStreaksTable.userid, userid)),
+      db.delete(userOnboardingTable).where(eq(userOnboardingTable.userid, userid)),
+      db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, userid)),
+      db.delete(flashcardsTable).where(eq(flashcardsTable.userid, userid)),
+      db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, userid)),
+      db.delete(usersTable).where(eq(usersTable.userid, userid)),
+   ]);
+
+   return results[results.length - 1].rowCount === 1;
+}
+
 export async function deleteUserAccount () {
    try {
       const user = await getCurrentUser();
       if (!user?.userid) return false;
-      const userid = user.userid;
-
-      // Stripe goes first: if it fails, nothing has been deleted yet and the user can try again.
-      if (user.stripeCustomerId) {
-         try {
-            await stripe.customers.del(user.stripeCustomerId);
-         } catch (e) {
-            // Already deleted, or made with the other (test/live) Stripe key: there is nothing left to remove.
-            const missing = e instanceof Stripe.errors.StripeError && e.code === "resource_missing";
-            if (!missing) throw e;
-         }
-      }
-
-      // A batch is one transaction, so either everything is deleted or nothing is.
-      const results = await db.batch([
-         db.delete(scoresTable).where(eq(scoresTable.userid, userid)),
-         db.delete(quizzesTable).where(eq(quizzesTable.userid, userid)),
-         db.delete(notesTable).where(eq(notesTable.userid, userid)),
-         db.delete(feedbackTable).where(eq(feedbackTable.userid, userid)),
-         db.delete(subjectFoldersTable).where(eq(subjectFoldersTable.userid, userid)),
-         db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, userid)),
-         db.delete(studyPlansTable).where(eq(studyPlansTable.userid, userid)),
-         db.delete(studyStreaksTable).where(eq(studyStreaksTable.userid, userid)),
-         db.delete(userOnboardingTable).where(eq(userOnboardingTable.userid, userid)),
-         db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, userid)),
-         db.delete(flashcardsTable).where(eq(flashcardsTable.userid, userid)),
-         db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, userid)),
-         db.delete(usersTable).where(eq(usersTable.userid, userid)),
-      ]);
-
-      return results[results.length - 1].rowCount === 1;
+      return await removeUser(user.userid, user.stripeCustomerId);
    } catch (e) {
       console.error("Failed to delete account", e);
       return false;
    }
+}
+
+/** Deletes the chosen users for good and returns the ones that were deleted. Admin accounts are always kept. */
+export async function adminDeleteUsers (userids: string[]): Promise<string[]> {
+   const result = await dalRequireAdminAuth(() =>
+      dalDbOperation(async () => {
+         const users = await db
+            .select({ userid: usersTable.userid, stripeCustomerId: usersTable.stripeCustomerId })
+            .from(usersTable)
+            .where(and(inArray(usersTable.userid, userids), eq(usersTable.user_role, "user")));
+
+         // One at a time, so if one fails the others are still deleted properly.
+         const deleted: string[] = [];
+         for (const user of users) {
+            try {
+               if (await removeUser(user.userid!, user.stripeCustomerId)) deleted.push(user.userid!);
+            } catch (e) {
+               console.error("Failed to delete user", user.userid, e);
+            }
+         }
+         return deleted;
+      })
+   );
+
+   const deleted = result.success ? result.data : [];
+   if (deleted.length > 0) revalidatePath("/admin");
+   return deleted;
 }
 
 export async function checkForNoExistingUser (email: string): Promise<boolean | 'google-auth'> {

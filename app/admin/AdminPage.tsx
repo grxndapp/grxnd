@@ -4,11 +4,11 @@ import { chartCurrentMonth, chartGroupByMonth, chartLast7Days, chartTodayHourly,
 import { useSession } from "next-auth/react";
 import { pluralSuffixer, titleCase } from "@/lib/str";
 import { HomePageCardStyles, NormalCardStyles, UserCardStyles } from "@/styles-extra/styles";
-import { adminUpgradeUserSubscription } from "../actions/user";
+import { adminDeleteUsers, adminUpgradeUserSubscription } from "../actions/user";
 import { toast } from "sonner";
 import { useModal } from "@/components/Modal/ModalContext";
 import { formatMilliseconds, timeAgo } from "@/utils/date";
-import { CircleX, Crown, Delete, Trophy, UserX, Verified } from "lucide-react";
+import { ChartColumn, CircleX, Crown, Delete, ListChecks, Trash2, Trophy, UserX, Verified } from "lucide-react";
 import Link from "next/link";
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import Spacing from "@/components/Spacing/Spacing";
@@ -25,6 +25,7 @@ type AdminPageProps = {
       email: string;
       userid: string;
       oauth_provider: string;
+      user_role: string;
       referralChannel: string;
       studentType: string;
       is_subscribed: boolean;
@@ -40,6 +41,9 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
    const [filterStudentTypeBy, setFilterStudentTypeBy] = useState("all");
    const [filterStudentSubscriptionBy, setFilterStudentSubscriptionBy] = useState<"all" | "Subscribed" | "Not-Subscribed">("all");
    const [filterByOnboarded, setFilterByOnboarded] = useState<"all" | "onboarded" | "not-onboarded">("all");
+
+   const [selecting, setSelecting] = useState(false);
+   const [selected, setSelected] = useState<string[]>([]);
 
    const subscribedOptions = [ 'All', 'Subscribed', 'Not-Subscribed' ];
    const onboardedOptions = [ 'All', 'Onboarded', 'Not-Onboarded' ];
@@ -72,6 +76,57 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
          .filter(user => (
             (filterStudentTypeBy == "all" ? true : user.studentType == filterStudentTypeBy)
          ))
+   }
+
+   function stopSelecting () {
+      setSelecting(false);
+      setSelected([]);
+   }
+
+   function toggleSelected (user: AdminPageProps['usersGraph'][0]) {
+      if (user.user_role !== "user") return toast.error("Admin accounts can't be deleted here");
+      setSelected(prev => prev.includes(user.userid) ? prev.filter(userid => userid !== user.userid) : [ ...prev, user.userid ]);
+   }
+
+   function confirmDelete (userids: string[]) {
+      // Everyone chosen, even if the search is hiding some of them now.
+      const users = usersGraph.filter(user => userids.includes(user.userid));
+      const label = `${users.length} ${pluralSuffixer("User", users.length)}`;
+
+      async function deleteUsers (callback: Function) {
+         const deleted = await adminDeleteUsers(userids).catch(() => []);
+         if (deleted.length > 0) toast.success(`Deleted ${deleted.length} ${pluralSuffixer("user", deleted.length)}`);
+         if (deleted.length < users.length) toast.error(`Couldn't delete ${users.length - deleted.length} ${pluralSuffixer("user", users.length - deleted.length)}. Please try again.`);
+         callback();
+         stopSelecting();
+         close();
+      }
+
+      showModal({
+         content: (
+            <div className="box full pd-2 pdx-2">
+               <div className="text-ml full bold-600">Delete {label}?</div>
+               <div className="text-xxs full pd-05">
+                  This deletes their account, everything they've made and their Stripe customer, which ends any website subscription. It can't be undone.
+               </div>
+               <div className="box full pd-1" style={{ maxHeight: "300px", overflowY: "auto" }}>
+                  {users.map(user => (
+                     <div key={user.userid} className="box full pd-05">
+                        <div className="text-xs full bold-600">{user.name}</div>
+                        <div className="text-xxs full grey-5" style={{ overflowWrap: "anywhere" }}>{user.email}</div>
+                        {user.is_subscribed && <div className="text-xxs full bold-600 error-text">Has Pro</div>}
+                     </div>
+                  ))}
+               </div>
+               <div className="box full dfb wrap gap-10 pd-1">
+                  <AwaitButton className="xxs pd-12 pdx-2 delete" onClick={deleteUsers}>
+                     <Trash2 size={17} /> Delete {label}
+                  </AwaitButton>
+                  <button className="xxs pd-12 pdx-2 outline-black" onClick={close}>Cancel</button>
+               </div>
+            </div>
+         )
+      })
    }
 
    function handleOpenUserDetails (user: AdminPageProps['usersGraph'][0]) {
@@ -119,6 +174,11 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
                      </>)}
                   </AwaitButton>
                </div>
+               {user.user_role === "user" && (
+                  <button className="xxs pd-12 pdx-2 delete" onClick={() => confirmDelete([ user.userid ])}>
+                     <Trash2 size={17} /> Delete User
+                  </button>
+               )}
                <Spacing />
                <div className="text-sm full bold-500">Metadata</div>
                <div className="text-xxs full pd-05"><b>Referral Channel:</b> {titleCase(user.referralChannel.replaceAll("-"," "))}</div>
@@ -175,9 +235,30 @@ function UserManageCard ({ usersGraph }: { usersGraph: AdminPageProps['usersGrap
             </div>
          </div>
 
+         <div className="box full dfb wrap align-center gap-10 pd-05">
+            {selecting ? (<>
+               <button className="xxs pd-12 pdx-2 delete" disabled={selected.length === 0} onClick={() => confirmDelete(selected)}>
+                  <Trash2 size={17} /> Delete {selected.length} {pluralSuffixer("User", selected.length)}
+               </button>
+               <button className="xxs pd-12 pdx-2 outline-black" onClick={stopSelecting}>Cancel</button>
+            </>) : (
+               <button className="xxs pd-12 pdx-2 outline-black" onClick={() => setSelecting(true)}>
+                  <ListChecks size={17} /> Select Users
+               </button>
+            )}
+         </div>
+
          <div className="box full dfb wrap gap-10 pd-15">
             {applySearchFilters().map(user => (
-               <div key={user.userid} style={UserCardStyles} onClick={() => handleOpenUserDetails(user)}>
+               <div
+                  key={user.userid}
+                  style={{
+                     ...UserCardStyles,
+                     ...(selected.includes(user.userid) && { border: "1px solid #e42d2d", backgroundColor: "#fff1f1" }),
+                     ...(selecting && user.user_role !== "user" && { opacity: 0.5 }),
+                  }}
+                  onClick={() => selecting ? toggleSelected(user) : handleOpenUserDetails(user)}
+               >
                   <div className="text-s bold-700 full accent-color-gradient-dark-text">{user.name}</div>
                   <div className="text-xxs full grey-5">{user.email}</div>
                   <div className="text-xxs full grey-5">Joined {timeAgo(new Date(user.createdAt).getTime())}</div>
@@ -256,11 +337,18 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
          <div className="box full pd-3">
             <div className="text-xxl bold-700 full accent-color-gradient-dark-text">Admin Dashboard</div>
             <div className="text-xs full">Welcome to the Admin Page {session?.user?.name}</div>
-            <Link href="/admin/leaderboard" className="box fit mt-1">
-               <button className="xxs pd-13 pdx-2 radius-20 accent-hover">
-                  <Trophy size={17} /> Leaderboard
-               </button>
-            </Link>
+            <div className="box full dfb wrap gap-10 mt-1">
+               <Link href="/admin/stats" className="box fit">
+                  <button className="xxs pd-13 pdx-2 radius-20 accent-hover">
+                     <ChartColumn size={17} /> Stats
+                  </button>
+               </Link>
+               <Link href="/admin/leaderboard" className="box fit">
+                  <button className="xxs pd-13 pdx-2 radius-20 accent-hover">
+                     <Trophy size={17} /> Leaderboard
+                  </button>
+               </Link>
+            </div>
             <Spacing />
 
             <div className="box full pd-05 dfb column gap-10">
@@ -288,7 +376,7 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
 
             <div className="box full pd-05 dfb wrap gap-10">
                <Card styles={HomePageCardStyles}>
-                  <div className="text-xxs full">All Grxnd Users</div>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">All Grxnd Users</div>
                   <div className="text-xxl bold-700 full accent-color">{usersGraph.length}</div>
                   <div className="text-xxxs full pd-1">
                      <b className="accent-color">{filterUsersBySubscription(true).length}</b> subscribed {pluralSuffixer('user', filterUsersBySubscription(true).length)}
@@ -298,7 +386,7 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
                   </div>
                </Card>
                <Card styles={HomePageCardStyles}>
-                  <div className="text-xxs full">Subscribed Users</div>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">Subscribed Users</div>
                   <div className="text-xxl bold-700 full accent-color">{filterUsersBySubscription(true).length}</div>
                   <div className="text-xxxs full pd-1">
                      <b className="accent-color">
@@ -312,7 +400,7 @@ export default function AdminPage ({ usersGraph }: AdminPageProps) {
             
             <div className="box full pd-05 dfb wrap gap-10">
                <Card styles={HomePageCardStyles}>
-                  <div className="text-xxs full">Unsubscribed Users</div>
+                  <div className="text-m full bold-700 accent-color-gradient-dark-text">Unsubscribed Users</div>
                   <div className="text-xxl bold-700 full accent-color">{filterUsersBySubscription(false).length}</div>
                   <div className="text-xxxs full pd-1">
                      <b className="accent-color">

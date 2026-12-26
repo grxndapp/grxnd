@@ -7,6 +7,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { getSessionEmail } from "@/lib/session"
+import { cleanUserName, userNameProblem } from "@/lib/userName";
 import ForgotPwdEmail from "@/emails/ForgotPwdEmail";
 import WelcomeToGrxndEmail from "@/emails/WelcomeEmail";
 import sendMail from "@/lib/sendMail";
@@ -231,6 +232,26 @@ export async function createUserAccountFromGoogleAuth (user: CreateUserAccountFr
       return true;
    } catch (e) {
       console.log("Failed to create user from google");
+      console.error(e);
+      return false;
+   }
+}
+
+/** Saves a new name and returns it as it was saved, or false. */
+export async function changeUserName (name: string): Promise<string | false> {
+   try {
+      const user = await getCurrentUser();
+      if (!user?.userid) return false;
+
+      const newName = cleanUserName(name);
+      if (userNameProblem(newName)) return false;
+
+      const result = await db.update(usersTable).set({ name: newName }).where(eq(usersTable.userid, user.userid));
+      if (result.rowCount !== 1) return false;
+
+      revalidatePath("/settings");
+      return newName;
+   } catch (e) {
       console.error(e);
       return false;
    }

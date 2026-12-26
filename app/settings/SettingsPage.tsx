@@ -1,5 +1,5 @@
 'use client'
-import { CircleCheck, CreditCard, KeyRound, LogOut, Trash2, UserRoundCog } from 'lucide-react';
+import { CircleCheck, CreditCard, KeyRound, LogOut, Pencil, Trash2, UserRoundCog } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react'
 import { CustomIcon } from '@/components/Icons/Icon';
 import { formatMilliseconds } from '@/utils/date';
@@ -36,7 +36,7 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
          <div className="box full pd-05">
             <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={80} round />
          </div>
-         <div className="text-m bold-500 full pd-05 mt-1">{session?.user?.name}</div>
+         <div className="text-m bold-500 full pd-05 mt-1">{user.name}</div>
          <div className="text-xs grey-5 full pd-05">{session?.user?.email}</div>
          <div className="text-xs grey-5 full pd-05">Joined <b className="accent-color">Grxnd</b> on {formatMilliseconds(new Date(user.createdAt).getTime(), true)}</div>
 
@@ -46,6 +46,11 @@ export default function SettingsPage ({ user }: SettingsPageProps) {
             <div className="text-xs full pd-1 mb-1">Click below to see admin dashboard and <b className="accent-color">Grxnd</b> information</div>
             <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/admin")}><UserRoundCog size={17} /> Admin Dashboard</button>
          </>)}
+
+         <Spacing size={3} />
+         <div className="text-l bold-700 full gap-7">Change Name</div>
+         <div className="text-xs full pd-1 mb-1">Change the name you see around <b className="accent-color">Grxnd</b></div>
+         <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/change-name")}><Pencil size={17} /> Edit Name</button>
 
          {(status === "authenticated") && (<>
             <Spacing size={3} />

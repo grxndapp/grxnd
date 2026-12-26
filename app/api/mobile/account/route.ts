@@ -1,9 +1,23 @@
 import { eq } from "drizzle-orm";
-import { deleteUserAccount } from "@/app/actions/user";
+import { z } from "zod";
+import { changeUserName, deleteUserAccount } from "@/app/actions/user";
 import { db } from "@/db";
 import { studyStreaksTable } from "@/db/schemas";
 import { revokeAppleAccess } from "@/lib/mobile/apple";
-import { authed, fail, ok } from "@/lib/mobile/http";
+import { authed, fail, ok, readJson } from "@/lib/mobile/http";
+import { userNameProblem } from "@/lib/userName";
+
+export async function PATCH (request: Request) {
+   return authed(async () => {
+      const { name } = await readJson(request, z.object({ name: z.string() }));
+      const problem = userNameProblem(name);
+      if (problem) return fail("bad_request", problem);
+
+      const saved = await changeUserName(name);
+      if (!saved) return fail("server_error", "Couldn't change your name. Please try again.");
+      return ok({ name: saved });
+   });
+}
 
 export async function DELETE (request: Request) {
    return authed(async user => {

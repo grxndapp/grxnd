@@ -86,11 +86,8 @@ export const authOptions: NextAuthOptions = {
          cookieStore.delete("grxnd_signup");
          return googleSignInUserAuth; // Allow sign in
       },
-      jwt: async ({ user, token, trigger, session }) => {
-         if (trigger == "update") {
-            return { ...token, ...session.user }
-         }
-         return { ...token, ...user }
-      }
+      // Never copy anything from the "update" trigger's session in here: it comes from the browser,
+      // so anyone could put someone else's email in it and be signed in as them.
+      jwt: async ({ user, token }) => ({ ...token, ...user })
    }
-}
+}

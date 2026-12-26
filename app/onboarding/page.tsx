@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "../actions/user";
-import { sanitise } from "@/utils/extractJson";
 import OnboardingPage from "./OnboardingPage";
 
 export default async function Onboarding () {
@@ -9,5 +8,6 @@ export default async function Onboarding () {
    if (currentUser == null) redirect("/sign-in");
    if (currentUser.onboarded) redirect("/home");
 
-   return <OnboardingPage user={sanitise(currentUser)} />
+   // Only what the page needs: everything passed here is sent to the browser.
+   return <OnboardingPage user={{ name: currentUser.name, is_subscribed: currentUser.is_subscribed }} />
 }

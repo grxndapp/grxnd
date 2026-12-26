@@ -127,7 +127,7 @@ function PersonalityReveal ({ onComplete }: { onComplete: () => void }) {
    );
 }
 
-export default function OnboardingPage ({ user }: { user: User }) {
+export default function OnboardingPage ({ user }: { user: Pick<User, "name" | "is_subscribed"> }) {
    const { refreshUser } = useUser();
    const router = useRouter();
 

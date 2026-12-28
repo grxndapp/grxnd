@@ -31,7 +31,6 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate, duringO
       const result = await dalRequireAuth(user => 
          dalDbOperation(async () => {
             const planData = buildFirstStudyPlan({ userid: user.userid!, answers, examDate });
-            console.log(planData)
 
             // The table's unique rule doesn't count plans without an exam date as the same plan, so check here.
             if (!planData.examDate) {

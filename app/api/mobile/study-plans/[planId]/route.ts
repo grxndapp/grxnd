@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deleteStudyPlan, updateStudySchedule } from "@/app/actions/study-plan";
+import { loadExamProgress } from "@/lib/examProgress";
 import { loadPlanPage } from "@/lib/planPage";
 import { subjectInfoFromFullName } from "@/lib/mobile/subjects";
 import { authed, fail, ok, plain, readJson } from "@/lib/mobile/http";
@@ -15,6 +16,7 @@ export async function GET (_request: Request, { params }: { params: Promise<{ pl
          studyPlan: page.plan,
          subject: subjectInfoFromFullName(page.plan.subjectInformation ?? ""),
          overview: page.overview,
+         examProgress: await loadExamProgress(user.userid!, page.plan),
       }));
    });
 }

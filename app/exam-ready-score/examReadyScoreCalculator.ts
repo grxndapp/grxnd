@@ -77,6 +77,9 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 // ---------- Helpers ----------
 
+// Quizzes are saved with their topic in title case ("Laws Of Indices"), but the topic list isn't ("Laws of Indices").
+export const topicKey = (topic: string | null) => (topic ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+
 // Weights the latest 3 attempts on a topic (newest counts most),
 // so improvement is rewarded and old bad scores fade.
 function topicScore(topicQuizzes: SavedQuiz[]): number | null {
@@ -90,7 +93,7 @@ function topicScore(topicQuizzes: SavedQuiz[]): number | null {
 	let weightTotal = 0;
 	latest.forEach((q, i) => {
 		const weight = i + 1; // 1, 2, 3 (newest = highest)
-		weighted += q.score * weight;
+		weighted += q.scorePercentage * weight; // q.score is the number of correct answers
 		weightTotal += weight;
 	});
 	return weighted / weightTotal;
@@ -110,16 +113,18 @@ export function createExamReadyScore(subjectLevel: string, subject: string, targ
 	const topics = retrieveSubjectTopic(subjectLevel, subject) ?? (defaultSubTopics ?? []);
 	const averageNeeded = QUIZ_AVERAGE_NEEDED[targetGrade];
 
+	const topicKeys = new Set(topics.map(topicKey));
+
 	// Only quizzes for this level + subject + a valid topic
 	const relevantQuizzes = quizzes.filter((q) =>
 		q.subjectLevel === subjectLevel &&
 		q.subject === subject &&
-		topics.includes(q.topic)
+		topicKeys.has(topicKey(q.topic))
 	);
 
 	// Per-topic breakdown
 	const insights: (TopicInsight & { gap: number })[] = topics.map((topic) => {
-		const score = topicScore(relevantQuizzes.filter((q) => q.topic === topic));
+		const score = topicScore(relevantQuizzes.filter((q) => topicKey(q.topic) === topicKey(topic)));
 		const status: TopicInsight["status"] = 
 			score === null ? "not_started" : score >= averageNeeded ? "strong" : "needs_work";
 		return {

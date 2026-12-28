@@ -24,10 +24,14 @@ import { compareDates, formatDuration } from "@/utils/date";
 import { formatStudyDays } from "@/utils/studyPlan";
 import { useModal } from "@/components/Modal/ModalContext";
 import DeleteStudyPlan from "@/modal-forms/DeleteStudyPlan";
+import ExamProgressCard from "@/components/ExamProgress/ExamProgress";
+import type { ExamProgress } from "@/lib/examProgress";
 
 type StudyPlansPageProps = {
    studyPlan: StudyPlan | null;
    studyPlanOverview: StudyPlanOverview | null;
+   /** Null without an exam to come. */
+   examProgress: ExamProgress | null;
 }
 
 type StudyPlanOverview = {
@@ -70,7 +74,7 @@ function completionMessage (subject: string, today: string) {
    return messages[messageIndex];
 }
 
-export default function StudyPlanPage ({ studyPlan, studyPlanOverview }: StudyPlansPageProps) {
+export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgress }: StudyPlansPageProps) {
    const router = useRouter();
    const { startActivity } = useStudyActivity();
    const { showModal } = useModal();
@@ -200,6 +204,17 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview }: StudyPl
                   </div>
                )}
             </div>
+
+            {(studyPlan && examProgress) && (
+               <div className="box full pd-1 mw-600">
+                  <ExamProgressCard
+                     progress={examProgress}
+                     subjectName={subjectInfo.subjectFullName}
+                     targetGrade={studyPlan.targetGrade}
+                     daysToExam={daysToExam}
+                  />
+               </div>
+            )}
 
             {studyPlanOverview.session && (
                <div className="box full pd-1 mw-600">
@@ -356,4 +371,4 @@ function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task
          </div>
       )}
    </>)
-}
+}

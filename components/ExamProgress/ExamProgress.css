@@ -1,0 +1,79 @@
+.exam-progress-card {
+   width: 100%;
+   display: flex;
+   align-items: center;
+   gap: 15px;
+   padding: 15px;
+   border-radius: 20px;
+   background-color: white;
+   border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
+   cursor: pointer;
+   user-select: none;
+   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exam-progress-card:active {
+   transform: scale(0.97);
+}
+
+.exam-progress-card:focus-visible {
+   outline: 3px solid var(--accent-color-50);
+   outline-offset: 2px;
+}
+
+.exam-progress-chevron {
+   flex-shrink: 0;
+   color: #464646;
+}
+
+.exam-progress-ring {
+   position: relative;
+   flex-shrink: 0;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+}
+
+.exam-progress-ring > svg {
+   position: absolute;
+   inset: 0;
+   width: 100%;
+   height: 100%;
+   transform: rotate(-90deg);
+}
+
+.exam-progress-detail {
+   width: 100%;
+   display: flex;
+   flex-direction: column;
+   gap: 20px;
+   padding: 10px 0;
+}
+
+.exam-progress-summary {
+   width: 100%;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 12px;
+   padding-top: 10px;
+}
+
+.exam-progress-stat {
+   flex: 1;
+   padding: 15px;
+   border-radius: 20px;
+   background-color: #f0f0ff;
+}
+
+.exam-progress-topic {
+   max-width: 100%;
+   padding: 7px 12px;
+   border-radius: 15px;
+   background-color: var(--accent-color-10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .exam-progress-card { transition: none; }
+}

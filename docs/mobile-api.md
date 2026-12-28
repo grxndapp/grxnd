@@ -64,7 +64,7 @@ its NextAuth cookie and is unchanged.
 | GET / POST | `folders` | Pro. POST `{name}` |
 | DELETE | `folders/:folderId` | Pro |
 | POST | `study-plans` | `{answers, examDate?}`, the same as the web create page |
-| GET | `study-plans/:planId` | `{studyPlan, subject, overview}` |
+| GET | `study-plans/:planId` | `{studyPlan, subject, overview, examProgress}`. `examProgress` is the Exam Ready Score, or null without an exam to come |
 | DELETE | `study-plans/:planId` | Deletes the plan and its sessions |
 | POST | `study-plans/:planId/deactivate` | `{examDate}` |
 | POST | `study-plans/activity` | Same input as `trackPlanActivity` |

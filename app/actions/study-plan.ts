@@ -2,13 +2,12 @@
 import { getExamDate } from "@/components/Onboarding/getExamDate";
 import { dalDbOperation, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { studyPlansTable, studySessionsTable } from "@/db/schemas";
+import { studyPlanAdjustmentsTable, studyPlansTable, studySessionsTable } from "@/db/schemas";
 import { StudyPlan } from "@/types/global2";
-import { buildDailySession } from "@/utils/buildStudySession";
-import { buildFirstStudyPlan, cleanSchedule, isStudyDay, StudySchedule } from "@/utils/studyPlan";
+import { buildFirstStudyPlan, cleanSchedule, StudySchedule } from "@/utils/studyPlan";
 import { studyPagesChanged } from "@/lib/studyPagesChanged";
 import { getToday } from "@/utils/date";
-import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 type CreateStudyPlanParams = {
    answers: any;
@@ -41,7 +40,7 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate, duringO
                      isNull(studyPlansTable.examDate),
                      eq(studyPlansTable.active, true),
                   )).limit(1);
-               if (samePlan) return samePlan;
+               if (samePlan) return await withNewAnswers(user.userid!, samePlan, planData);
             }
 
             const [createdPlan] = await db
@@ -65,10 +64,9 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate, duringO
                )).limit(1);
 
             if (!existingPlan) throw new Error("Could not retrieve the study plan. Please try again.");
-            return existingPlan;
+            return await withNewAnswers(user.userid!, existingPlan, planData);
          })
       )
-      console.log(result)
       // This also reloads the page on screen, and /onboarding sends anyone who is onboarded to Home,
       // so there they would miss the welcome, the 300 points and the first word.
       if (result.success && !duringOnboarding) studyPagesChanged();
@@ -77,179 +75,6 @@ export async function createStudyPlan ({ answers, examDate: rawExamDate, duringO
       console.error(err);
       return false;
    }
-}
-
-export async function getTodaySessionForSubject(subjectInformation: string, today: string) {
-   try {
-      const result = await dalRequireAuth(user =>
-         dalDbOperation(async () => {
-            const [row] = await db
-               .select({ session: studySessionsTable })
-               .from(studyPlansTable)
-               .innerJoin(
-                  studySessionsTable,
-                  eq(studySessionsTable.planId, studyPlansTable.planId),
-               )
-               .where(and(
-                  eq(studyPlansTable.userid, user.userid!),
-                  eq(studyPlansTable.subjectInformation, subjectInformation),
-                  eq(studyPlansTable.active, true),
-                  eq(studySessionsTable.day, today),
-               ))
-               .limit(1);
-         
-            return row?.session ?? null;
-         })
-      )
-
-      return result.success ? result.data : null;
-   } catch (err) {
-      console.error(err);
-      return null;
-   }
-}
-
-type Event = {
-   kind: "start"
-} | {
-   kind: "finish";
-   score: number | null
-};
-
-type Inputs = Pick<Parameters<typeof buildDailySession>[0], "sources" | "subjectName" | "userSubjects" | "personality">;
-
-type LoadInputs = (plan: StudyPlan) => Promise<Inputs>;
-async function sessionForPlan (plan: StudyPlan, today: string, loadInputs: LoadInputs) {
-   try {
-      const where = and(
-         eq(studySessionsTable.planId, plan.planId),
-         eq(studySessionsTable.day, today)
-      );
-      
-      const read = async () => {
-         const res = await dalRequireAuth(user => 
-            dalDbOperation(async () => {
-               return (await db.select().from(studySessionsTable).where(where).limit(1))[0]
-            })
-         )
-         return res.success ? res.data : null;
-      };
-      const existing = await read();
-   
-      if (existing) return existing;
-      if (!isStudyDay(plan, today)) return null;
-   
-      const [inputs, rows] = await Promise.all([
-         loadInputs(plan),
-         db.select({ day: studySessionsTable.day, tasks: studySessionsTable.tasks })
-            .from(studySessionsTable)
-            .where(and(
-               eq(studySessionsTable.planId, plan.planId),
-               lt(studySessionsTable.day, today)
-            ))
-      ]);
-   
-      const history = rows.map(row => ({
-         day: row.day,
-         tasks: row.tasks.flatMap(t => t.type === "quiz" ? [{ ...t, type: "quiz" as const }] : []),
-      }));
-   
-      const { tasks } = buildDailySession({ ...inputs, plan, today, history });
-      if (!tasks.length) return null;
-      
-      const [created] = await db
-         .insert(studySessionsTable).values({ planId: plan.planId, day: today, tasks })
-         .onConflictDoNothing({ target: [studySessionsTable.planId, studySessionsTable.day] })
-         .returning();
-   
-      const session = created ?? await read();
-      if (!session) throw Error("Could not retrieve today's study session");
-      
-      return session;
-
-   } catch (err) {
-      console.error(err);
-      return null;
-   }
-}
-
-export async function getPlanPageData (planId: string, today: string, loadInputs: LoadInputs) {
-   try {
-      const res = await dalRequireAuth(user => 
-         dalDbOperation(async () => {
-            return await db.select()
-               .from(studyPlansTable)
-               .where(and(
-                  eq(studyPlansTable.userid, user.userid!),
-                  eq(studyPlansTable.planId, planId)
-               ))
-               .limit(1);
-         })
-      )
-      if (!res.success) return null;
-      if (res.data.length < 1) return null;
-
-      const studyPlan = res.data[0];
-      if (!studyPlan) return null;
-      
-      const session = await sessionForPlan(studyPlan, today, loadInputs);
-      const tasks = session?.tasks ?? [];
-      const completed = tasks.filter(task => task.done).length;
-      const daysToExam = studyPlan.examDate === null 
-         ? null
-         : (Date.parse(studyPlan.examDate) - Date.parse(today)) / 86_400_000;
-
-      return {
-         studyPlan, session, daysToExam, isScheduledToday: isStudyDay(studyPlan, today),
-         completed, total: tasks.length,
-         progressScore: tasks.length ? Math.round(100 * completed / tasks.length) : null,
-         nextTask: tasks.find(task => !task.done) ?? null,
-         remainingMinutes: tasks.reduce((sum,t) => sum + (t.done ? 0 : t.minutes), 0),
-      };
-   } catch (err) {
-      console.error(err);
-      return null;
-   }
-}
-
-export async function ensureTodayStudySession(plan: StudyPlan, today: string, loadInputs: LoadInputs) {
-   const where = and(eq(studySessionsTable.planId, plan.planId), eq(studySessionsTable.day, today));
-   const read = async () => {
-      const result = await dalRequireAuth(user =>
-         dalDbOperation(async () => {
-            const res = await db.select().from(studySessionsTable).where(where).limit(1);
-            return res.length > 0 ? res[0] : null;
-         })
-      )
-      return result.success ? result.data : null;
-   }
-
-   const existing = await read();
-   if (existing) return existing;
-   if (!isStudyDay(plan, today)) return null;
-
-   const [inputs, rows] = await Promise.all([
-      loadInputs(plan),
-      db.select({ day: studySessionsTable.day, tasks: studySessionsTable.tasks })
-         .from(studySessionsTable)
-         .where(and(eq(studySessionsTable.planId, plan.planId), lt(studySessionsTable.day, today))),
-   ]);
-   
-   const history = rows.map(row => ({
-      day: row.day,
-      tasks: row.tasks.flatMap(t => t.type === "quiz" ? [{ ...t, type: "quiz" as const }] : []),
-   }));
-   
-   const { tasks } = buildDailySession({ ...inputs, plan, today, history });
-   if (!tasks.length) return null;
-   
-   const [created] = await db.insert(studySessionsTable).values({ planId: plan.planId, day: today, tasks })
-      .onConflictDoNothing({ target: [studySessionsTable.planId, studySessionsTable.day] }).returning();
-   
-   const session = created ?? await read();
-   if (!session) throw Error("Could not retrieve today's study session");
-   
-   return session;
 }
 
 export async function deactivateStudyPlan (planId: string, examDate: string): Promise<boolean> {
@@ -291,8 +116,45 @@ function planAndCopies (userid: string, planId: string, plan: { subject: string 
    );
 }
 
+/** Saves a new schedule on a plan and its copies, and clears what today's plan was based on. False if nothing changed. */
+async function saveSchedule (userid: string, plan: Pick<StudyPlan, "planId" | "subjectInformation" | "examDate" | "days">, schedule: StudySchedule) {
+   const today = getToday();
+   const where = planAndCopies(userid, plan.planId, { subject: plan.subjectInformation, examDate: plan.examDate });
+   const planIds = db.select({ id: studyPlansTable.planId }).from(studyPlansTable).where(where);
+   const sameDays = [...plan.days].sort().join() === [...schedule.days].sort().join();
+
+   const [updated] = await db.batch([
+      // Days that weren't study days until now can't have been missed.
+      db.update(studyPlansTable).set({ ...schedule, ...(sameDays ? {} : { reconcileFrom: today }) }).where(where),
+      // Home and the plan page make it again with the new length, if today is still a study day.
+      db.delete(studySessionsTable).where(and(
+         inArray(studySessionsTable.planId, planIds),
+         eq(studySessionsTable.day, today),
+         eq(studySessionsTable.status, "pending"),
+      )),
+      // "There's more to cover than your plan has time for" was about the old schedule.
+      db.delete(studyPlanAdjustmentsTable).where(and(
+         inArray(studyPlanAdjustmentsTable.planId, planIds),
+         eq(studyPlanAdjustmentsTable.day, today),
+         eq(studyPlanAdjustmentsTable.kind, "more_time"),
+      )),
+   ]);
+   return (updated.rowCount ?? 0) > 0;
+}
+
+/** They already have this plan, so it takes on the days, length and grade they've just chosen instead of ignoring them. */
+async function withNewAnswers (userid: string, plan: StudyPlan, chosen: { days: number[]; minutes: number; targetGrade?: string | null }): Promise<StudyPlan> {
+   const schedule = cleanSchedule({ days: chosen.days, minutes: chosen.minutes, targetGrade: chosen.targetGrade ?? undefined });
+   if (!schedule) return plan;
+   const same = plan.minutes === schedule.minutes && (!schedule.targetGrade || plan.targetGrade === schedule.targetGrade)
+      && [...plan.days].sort().join() === schedule.days.join();
+   if (same) return plan;
+   await saveSchedule(userid, plan, schedule);
+   return { ...plan, ...schedule };
+}
+
 /**
- * Changes which days a plan is studied on and how long for. Copies of the plan change too, so an old
+ * Changes which days a plan is studied on, how long for, and the target grade if one is sent. Copies of the plan change too, so an old
  * one can't keep showing on the old days. Today's session is made again, unless it has been started.
  */
 export async function updateStudySchedule (planId: string, newSchedule: StudySchedule): Promise<StudySchedule | false> {
@@ -303,26 +165,14 @@ export async function updateStudySchedule (planId: string, newSchedule: StudySch
       const result = await dalRequireAuth(user =>
          dalDbOperation(async () => {
             const [plan] = await db
-               .select({ subject: studyPlansTable.subjectInformation, examDate: studyPlansTable.examDate })
+               .select()
                .from(studyPlansTable)
                .where(and(
                   eq(studyPlansTable.userid, user.userid!),
                   eq(studyPlansTable.planId, planId),
                ))
                .limit(1);
-            if (!plan) return false;
-
-            const where = planAndCopies(user.userid!, planId, plan);
-            const [updated] = await db.batch([
-               db.update(studyPlansTable).set(schedule).where(where),
-               // Home and the plan page make it again with the new length, if today is still a study day.
-               db.delete(studySessionsTable).where(and(
-                  inArray(studySessionsTable.planId, db.select({ id: studyPlansTable.planId }).from(studyPlansTable).where(where)),
-                  eq(studySessionsTable.day, getToday()),
-                  eq(studySessionsTable.status, "pending"),
-               )),
-            ]);
-            return (updated.rowCount ?? 0) > 0;
+            return plan ? await saveSchedule(user.userid!, plan, schedule) : false;
          })
       );
       if (!result.success || !result.data) return false;

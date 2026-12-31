@@ -1,11 +1,16 @@
 "use server"
 import PDFParser from "pdf2json";
 
+/** Text with a plain % in it can't be decoded, and is already readable. */
+function decodeText (text: string) {
+   try { return decodeURIComponent(text); } catch { return text; }
+}
+
 export async function extractPdfText (file: any): Promise<string | false> {
    try {
       const buffer = Buffer.from(await file.arrayBuffer());
 
-      return new Promise((resolve, reject) => {
+      return await new Promise<string>((resolve, reject) => {
          const pdfParser = new PDFParser();
 
          pdfParser.on("pdfParser_dataError", (errData: any) => {
@@ -34,7 +39,7 @@ export async function extractPdfText (file: any): Promise<string | false> {
                   }
 
                   const lineText = text.R.map((run: any) =>
-                     decodeURIComponent(run.T)
+                     decodeText(run.T)
                   ).join("");
 
                   extractedText += lineText;
@@ -52,4 +57,4 @@ export async function extractPdfText (file: any): Promise<string | false> {
    } catch (err) {
       return false;
    }
-}
+}

@@ -1,7 +1,8 @@
 'use client'
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { titleCase } from "@/lib/str";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { subjectCombinator } from "../clientHelper";
 import { Edit2, PlayingCardsFan, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -9,12 +10,10 @@ import { generateUsingAi } from "@/app/actions/ai";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { anySubjectDefIcon } from "@/utils/subjects";
 import { flashcardNoteMakerPrompt } from "@/prompts/aiFlashcardsMaker";
-import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
-import { trackPlanActivity } from "@/app/actions/record-study-plan";
+import { usePlanTask } from "@/components/StudyActivity/usePlanTask";
 import { HomePageCardStyles } from "@/styles-extra/styles";
-import { FlashcardsIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
-import { createFlashcard } from "@/app/actions/flashcards";
-import { getToday } from "@/utils/date";
+import { FlashcardsIllustration, StudyPlanIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
+import { createFlashcard, getFlashcard } from "@/app/actions/flashcards";
 import ModalSelect from "@/components/ModalSelect/ModalSelect";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
@@ -36,8 +35,27 @@ export default function CustomSubFlashcardsPage ({ notes, noteSelected: actualNo
    const [noteSelected, setNoteSelected] = useState<Note | null>(actualNoteSelected ?? null);
    const [aiFlashcards, setAiFlashcards] = useState<Flashcard[] | null>(null);
    
+   const router = useRouter();
    const { openSplash, closeSplash } = useSplashScreen();
-   const { activity } = useStudyActivity();
+   const { current: planActivity, settings, planUrl, track } = usePlanTask("flashcards", subInfo.subjectFullName);
+   const [deck, setDeck] = useState<{ flashcardId: string; sourceId: string } | null>(null);
+   const [finished, setFinished] = useState(false);
+
+   // The plan already has a set of cards for this topic, so open that one.
+   useEffect(() => {
+      const planTask = planActivity?.planTask;
+      if (!settings?.openId || !planTask?.sourceId) return;
+      getFlashcard(settings.openId).then(saved => {
+         if (!saved?.flashcardJson) return;
+         setAiFlashcards(JSON.parse(saved.flashcardJson));
+         setDeck({ flashcardId: saved.flashcardId, sourceId: planTask.sourceId! });
+      }).catch(() => {});
+   }, [settings?.openId]);
+
+   async function handleFinishedDeck () {
+      setFinished(true);
+      if (deck) await track({ sourceId: deck.sourceId, resourceId: deck.flashcardId, event: { kind: "finish", score: null } });
+   }
 
    function handleLoadingCreateFlashcards () {
       openSplash({
@@ -48,27 +66,6 @@ export default function CustomSubFlashcardsPage ({ notes, noteSelected: actualNo
       })
    }
    
-   async function updateStudySessionFlashcards (flashcardId: string) {
-      if (!flashcardId) return;
-      // Use a plan hint only if it belongs to the deck actually created.
-      const planTask =
-         activity?.type === "flashcards" &&
-         activity.noteid === noteSelected?.noteid &&
-         activity.subjectInformation === subInfo.subjectFullName
-            ? activity.planTask
-            : undefined;
-      
-      await trackPlanActivity({
-         subjectInformation: subInfo.subjectFullName,
-         sourceId: noteSelected?.noteid!,
-         type: "flashcards",
-         resourceId: flashcardId,
-         day: planTask?.studyDay! ?? getToday(),
-         planId: planTask?.planId,
-         event: { kind: "finish", score: null },
-      });
-   }
-
    async function handleCreateFlashcards (callback: Function) {
       if (!noteSelected) {
          toast.error("Please select a note");
@@ -104,7 +101,9 @@ export default function CustomSubFlashcardsPage ({ notes, noteSelected: actualNo
       // create flashcard and update information in study plan session
       const flashcard = await createFlashcard(subInfo.subjectFullName, JSON.stringify(data.data.flashcards), noteSelected.noteid);
       if (flashcard) {
-         await updateStudySessionFlashcards(flashcard.flashcardId!);
+         const sourceId = noteSelected.noteid;
+         setDeck({ flashcardId: flashcard.flashcardId, sourceId });
+         await track({ sourceId, resourceId: flashcard.flashcardId, event: { kind: "start" } });
       }
    }
 
@@ -134,7 +133,18 @@ export default function CustomSubFlashcardsPage ({ notes, noteSelected: actualNo
                      }
                      noLoader
                   />
-                  <FlashcardViewer flashcards={aiFlashcards} />
+                  <FlashcardViewer flashcards={aiFlashcards} onFinish={handleFinishedDeck} />
+                  {planUrl && (
+                     <div className="box full pd-1 dfb column align-center gap-10">
+                        {finished ? (
+                           <button className="xs pd-15 full mw-500 accent-hover radius-20" onClick={() => router.push(planUrl)}>
+                              <StudyPlanIllustration size={23} /> Continue Session
+                           </button>
+                        ) : (
+                           <div className="text-xxs full text-center grey-5">Turn over every card to tick this off</div>
+                        )}
+                     </div>
+                  )}
                </>) : (<>
                   <ToolHeading
                      title="Flashcards"

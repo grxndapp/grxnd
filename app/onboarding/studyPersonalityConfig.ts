@@ -183,9 +183,9 @@ const subjectNames: Record<string, string> = {
 };
 
 const levelNames: Record<string, string> = {
-   advancedHigher: "Advanced Higher",
+   advanced_higher: "Advanced Higher",
    higher: "Higher",
-   national5: "National 5"
+   national_5: "National 5"
 };
 
 export function getStudyPersonality(answers: Answers, name: string) {
@@ -266,4 +266,4 @@ export function getStudyPersonality(answers: Answers, name: string) {
       activity,
       buttonLabel
    };
-}
+}

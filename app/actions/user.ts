@@ -1,9 +1,10 @@
 "use server"
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { errorReportsTable, feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, usageEventsTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { trackOpened } from "@/lib/tracking";
 import { hashPwd, uuid } from "@/utils/uuid";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { getSessionEmail } from "@/lib/session"
@@ -21,17 +22,18 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 // One page can ask who the user is several times (access checks, title, data), so while a page is
 // being built the answer is looked up once. Outside of pages it's looked up every time, as before.
+// null means "not signed in". If the database can't be reached this throws instead, because the
+// app and the website sign people out when they're told there is no such user.
 const loadCurrentUser = cache(async (): Promise<User | null> => {
-   try {
-      const sessionEmail = await getSessionEmail();
-      if (!sessionEmail) return null;
+   const sessionEmail = await getSessionEmail();
+   if (!sessionEmail) return null;
 
-      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
-      
-      return (user as User ?? null) as any;
-   } catch (err) {
-      return null;
-   }
+   const findUser = () => db.select().from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
+   // A dropped connection is usually fine on the next try.
+   const [user] = await findUser().catch(() => findUser());
+   if (user?.userid) await trackOpened(user.userid);
+
+   return (user as User ?? null) as any;
 });
 
 export async function getCurrentUser (): Promise<User | null> {
@@ -55,6 +57,7 @@ export async function getUserClient (): Promise<GetUserClientResult> {
          email: usersTable.email,
          user_role: usersTable.user_role,
          is_subscribed: usersTable.is_subscribed,
+         subscribedBefore: sql<boolean>`${usersTable.subscribedAt} is not null`,
       }).from(usersTable).where(eq(usersTable.email, sessionEmail)).limit(1);
 
       if (!user) return { user: null, userPersona: null, userScore: null };
@@ -109,43 +112,28 @@ export async function getUserByEmail (email: string): Promise<User | null> {
    }
 }
 
-export async function manageUserSubscription (email: string, subscribe: boolean): Promise<boolean> {
-   try {
-      const result = await db
-         .update(usersTable)
-         .set({ is_subscribed: subscribe })
-         .where(eq(usersTable.email, email));
-
-      return (result.rowCount === 1);
-   } catch (err) {
-      return false;
-   }
-}
+/** How long a password reset link works for. */
+const RESET_LINK_MINUTES = 30;
+const newerThan = (minutes: number) => gt(forgotPasswordTable.createdAt, sql`now() - ${minutes} * interval '1 minute'`);
 
 export async function sendUserForgotPasswordEmail (email: string): Promise<boolean> {
    try {
-      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-      
-      if (user) {
-         const [res] = await db.insert(forgotPasswordTable).values({
-            userid: user.userid!
-         }).returning({ id: forgotPasswordTable.forgottenPasswordCode });
+      const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email.trim().toLowerCase())).limit(1);
+      if (!user?.userid) return false;
 
-         if (res) {
-            const sentForgotPasswordEmail = await sendMail(
-               user.email!, "Grxnd - Reset your Password",
-               ForgotPwdEmail({ username: user.name!, code: res.id! })
-            )
+      // Three emails in half an hour is plenty, so nobody can fill someone else's inbox.
+      const [{ sent }] = await db.select({ sent: count() }).from(forgotPasswordTable)
+         .where(and(eq(forgotPasswordTable.userid, user.userid), newerThan(RESET_LINK_MINUTES)));
+      if (sent >= 3) return true;
 
-            return sentForgotPasswordEmail;
-         } else {
-            console.error("Failed to create forgotten password");
-            return false;
-         }
-      } else {
-         console.error("User not found");
-         return false;
-      }
+      const [res] = await db.insert(forgotPasswordTable).values({
+         userid: user.userid
+      }).returning({ id: forgotPasswordTable.forgottenPasswordCode });
+
+      return await sendMail(
+         user.email!, "Grxnd - Reset your Password",
+         ForgotPwdEmail({ username: user.name!, code: res.id })
+      );
    } catch (err) {
       console.error(err);
       return false;
@@ -169,7 +157,7 @@ export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt'
          return false;
       }
 
-      const res = await db.insert(usersTable).values({
+      const [res, res2] = await db.batch([db.insert(usersTable).values({
          userid,
          name: user.name,
          email: user.email.toLowerCase(),
@@ -180,8 +168,7 @@ export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt'
          referralChannel: user.referralChannel ?? '',
          stripeCustomerId: customer.id,
          is_subscribed: false
-      });
-      const res2 = await db.insert(scoresTable).values({ userid, score: 0 });
+      }), db.insert(scoresTable).values({ userid, score: 0 })]);
 
       if (res.rowCount == 1 && res2.rowCount == 1) {
          await sendMail(user.email, "Welcome to Grxnd", CreateAccountWelcomeEmail({ username: user.name }))
@@ -204,7 +191,7 @@ type CreateUserAccountFromGoogleAuthParams = {
 }
 export async function createUserAccountFromGoogleAuth (user: CreateUserAccountFromGoogleAuthParams) {
    try {
-      const existingUser = await db.select().from(usersTable).where(eq(usersTable.email, user.email!)).limit(1);
+      const existingUser = await db.select().from(usersTable).where(eq(usersTable.email, user.email.toLowerCase())).limit(1);
       if (existingUser.length < 1) {
          const userid = uuid();
          const customer = await stripe.customers.create({
@@ -215,7 +202,7 @@ export async function createUserAccountFromGoogleAuth (user: CreateUserAccountFr
             console.error("Failed to create stripe customer")
             return false;
          }
-         await db.insert(usersTable).values({
+         await db.batch([db.insert(usersTable).values({
             userid,
             name: user.name,
             email: user.email?.toLowerCase(),
@@ -226,8 +213,7 @@ export async function createUserAccountFromGoogleAuth (user: CreateUserAccountFr
             studentType: user.studentType ?? '',
             stripeCustomerId: customer.id,
             is_subscribed: false
-         });
-         await db.insert(scoresTable).values({ userid, score: 0 })
+         }), db.insert(scoresTable).values({ userid, score: 0 })]);
       }
       return true;
    } catch (e) {
@@ -279,23 +265,30 @@ export async function changeUserPassword (password: string) {
    }
 }
 
-export async function resetUserPassword (forgotPasswordCode: string, userid: string, password: string) {
+/** Sets a new password from the link in the reset email. The link itself says whose password it is. */
+export async function resetUserPassword (forgotPasswordCode: string, password: string) {
    try {
-      const hashed = hashPwd(password);
-      const result = await db.update(usersTable).set({ password: hashed }).where(eq(usersTable.userid, userid));
-      const result2 = await db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.forgottenPasswordCode, forgotPasswordCode));
+      if (typeof password !== "string" || password.length < 8) return false;
 
-      const [user] = await db.select().from(usersTable).where(eq(usersTable.userid, userid)).limit(1);
-      if (result.rowCount === 1 && result2.rowCount === 1 && user) {
-         const sentResetPasswordSuccess = await sendMail(
-            user.email!, "Grxnd - Successfully Reset your Password",
-            SuccessResetPasswordEmail({ username: user.name! })
-         )
-         return sentResetPasswordSuccess;
-      } else {
-         console.error("Failed to create forgotten password");
-         return false;
-      }
+      const [reset] = await db.select({ userid: forgotPasswordTable.userid }).from(forgotPasswordTable)
+         .where(and(eq(forgotPasswordTable.forgottenPasswordCode, forgotPasswordCode), newerThan(RESET_LINK_MINUTES))).limit(1);
+      if (!reset) return false;
+
+      // Every other link they were sent stops working too.
+      const [updated] = await db.batch([
+         db.update(usersTable).set({ password: hashPwd(password) }).where(eq(usersTable.userid, reset.userid))
+            .returning({ name: usersTable.name, email: usersTable.email }),
+         db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, reset.userid)),
+      ]);
+      const [user] = updated;
+      if (!user) return false;
+
+      // The password has changed by now, even if this email doesn't arrive.
+      await sendMail(
+         user.email!, "Grxnd - Successfully Reset your Password",
+         SuccessResetPasswordEmail({ username: user.name! })
+      );
+      return true;
    } catch (e) {
       console.error(e);
       return false;
@@ -329,6 +322,8 @@ async function removeUser (userid: string, stripeCustomerId: string | null) {
       db.delete(grxndHuntGiveawayTable).where(eq(grxndHuntGiveawayTable.userid, userid)),
       db.delete(flashcardsTable).where(eq(flashcardsTable.userid, userid)),
       db.delete(grxndTutorUsageTable).where(eq(grxndTutorUsageTable.userid, userid)),
+      db.delete(usageEventsTable).where(eq(usageEventsTable.userid, userid)),
+      db.delete(errorReportsTable).where(eq(errorReportsTable.userid, userid)),
       db.delete(usersTable).where(eq(usersTable.userid, userid)),
    ]);
 

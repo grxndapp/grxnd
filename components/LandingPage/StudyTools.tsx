@@ -1,19 +1,27 @@
 "use client";
-import {useState} from "react";
-import GrxndTutor from "./GrxndTutor";
+import { useState } from "react";
+import GrxndTutor, { type TutorMode } from "./GrxndTutor";
 
-const tools = [
- ["solve","Solver","Stuck halfway through a question? Upload a photo and work through the steps with Grxnd Tutor."],
- ["essay","Essay grader","Get feedback on your argument, structure and evidence before you hand in your essay."],
- ["lab","Lab report grader","Check how clearly you’ve explained your method, results and conclusion."]
-] as const;
-export default function StudyTools(){
- const [active,setActive]=useState(0);
- return <section id="grxnd-landing-tools" className="GrxndLandingContentSection GrxndLandingStudyToolsSection">
-  <span className="GrxndLandingSectionLabel">Grxnd Tutor</span><h2 className="GrxndLandingSectionHeading">When you get stuck.</h2>
-  <div className="GrxndLandingTutorLayout">
-    <div className="GrxndLandingTutorOptions">{tools.map((t,i)=><button type="button" className="GrxndLandingTutorToolButton" key={t[0]} aria-expanded={i===active} onClick={()=>setActive(i)}><strong className="GrxndLandingTutorToolTitle">{t[1]}</strong><span className="GrxndLandingTutorToggle">{active===i?"−":"+"}</span>{i===active&&<p className="GrxndLandingStudyToolsDescription">{t[2]}</p>}</button>)}</div>
-    <div className="GrxndLandingTutorPreview"><GrxndTutor mode={tools[active][0]} size={300}/></div>
-  </div>
- </section>
+const tools: { mode: TutorMode, title: string, text: string }[] = [
+   { mode: "solve", title: "Solver", text: "Stuck halfway through a question? Upload a photo and work through the steps together." },
+   { mode: "essay", title: "Essay grader", text: "Get feedback on your argument, structure and evidence before you hand it in." },
+   { mode: "lab", title: "Lab report grader", text: "Check how clearly you’ve explained your method, results and conclusion." },
+];
+
+export default function StudyTools () {
+   const [active, setActive] = useState(0);
+   return <section className="lp-section" id="tutor">
+      <div className="lp-wrap lp-tutor">
+         <div className="lp-tutor-art"><GrxndTutor mode={tools[active].mode} size={320} /></div>
+         <div>
+            <h2 className="lp-title">Stuck? <span>Ask Grxnd Tutor.</span></h2>
+            {tools.map(({ mode, title, text }, i) => <button
+               type="button" key={mode} className="lp-tool" aria-expanded={i === active} onClick={() => setActive(i)}
+            >
+               <strong>{title}</strong>
+               <span className="lp-tool-body"><span>{text}</span></span>
+            </button>)}
+         </div>
+      </div>
+   </section>
 }

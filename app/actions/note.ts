@@ -5,6 +5,7 @@ import { notesTable, studyPlansTable, studySessionsTable, subjectFoldersTable } 
 import { uuid } from "@/utils/uuid"
 import { and, eq, exists, inArray, sql } from "drizzle-orm"
 import { studyPagesChanged } from "@/lib/studyPagesChanged"
+import { forgetDeletedMaterial } from "@/lib/forgetMaterial"
 import { recordStudyStreak } from "./studyStreak"
 
 export async function addNoteToBackpack (noteInfo: NoteMaker, subject: string, noteType?: Note['noteType']) {
@@ -50,24 +51,20 @@ export async function addNoteToFolder (noteInfo: NoteMaker, folderCodeName: stri
    return result.success ? result.data : false;
 }
 
-export async function addNoteToNewFolder (noteInfo: NoteMaker, folderCodeName: string) {
+export async function addNoteToNewFolder (noteInfo: NoteMaker, folderCodeName: string, noteType?: Note['noteType']) {
    const result = await dalRequireAuth((user) => 
       dalDbOperation(async () => {
-         const createdSubjectFolder = await db.insert(subjectFoldersTable).values({
-            userid: user.userid!, name: folderCodeName
-         });
-         if (createdSubjectFolder.rowCount === 1) {
-            const res = await db.insert(notesTable).values({
+         // Both or neither, so trying again after a failure can't make the folder twice.
+         const [, res] = await db.batch([
+            db.insert(subjectFoldersTable).values({ userid: user.userid!, name: folderCodeName }),
+            db.insert(notesTable).values({
                userid: user.userid,
                noteid: uuid(), folderCodeName,
-               noteJson: JSON.stringify(noteInfo)
-            }).returning({
-               noteid: notesTable.noteid
-            });
-            return res[0].noteid!;
-         } else {
-            throw new Error("Couldn't Make a Folder")
-         }
+               noteJson: JSON.stringify(noteInfo),
+               noteType: noteType ?? "summary"
+            }).returning({ noteid: notesTable.noteid }),
+         ]);
+         return res[0].noteid!;
       })
    );
    
@@ -116,6 +113,7 @@ async function removeTasksNeedingDeletedNote (noteId: string) {
                      where ${referencesNote}
                   )`,
                ));
+            await forgetDeletedMaterial(user.userid!, noteId);
 
             return true;
          })
@@ -195,4 +193,4 @@ export async function renameUserNote (noteId: string, newName: string) {
       console.error(err);
       return false;
    }
-}
+}

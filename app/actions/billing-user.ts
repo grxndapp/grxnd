@@ -17,16 +17,3 @@ export async function setUserAccessById (userId: string, access: boolean) {
       return false;
    }
 }
-
-export async function getUserFromStripeCustomerId (customerId: string) {
-   try {
-      const res = await db
-         .select().from(usersTable)
-         .where(eq(usersTable.stripeCustomerId, customerId))
-         .limit(1);
-      return res.length > 0 ? res[0] : null;
-   } catch (err) {
-      console.error(err);
-      return null;
-   }
-}

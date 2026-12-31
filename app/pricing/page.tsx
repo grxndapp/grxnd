@@ -14,6 +14,9 @@ import Link from "next/link";
 import UserDefaultImage from "@/public/user-def.png"
 import SubscribeButton from "@/components/SubscribeButton/SubscribeButton";
 import { BiStopwatch } from "react-icons/bi";
+import { getCurrentUser } from "@/app/actions/user";
+import { getProOffer, TRIAL_DAYS } from "@/lib/proOffer";
+import { offerButton, TrialTerms } from "@/components/ProOffer/ProOffer";
 
 export async function generateMetadata (): Promise<Metadata> {
    return { title: "Pricing" }
@@ -22,6 +25,7 @@ export async function generateMetadata (): Promise<Metadata> {
 export default async function PricingPage () {
    const subscriptionStatus = await dalCheckUserSubscription();
    const session = await getServerSession(authOptions);
+   const offer = getProOffer(Boolean((await getCurrentUser())?.subscribedAt));
 
    const pricingCardStyles: CSSProperties = {
       width: "500px", padding: "35px",
@@ -71,6 +75,12 @@ export default async function PricingPage () {
                   <div className="text-s bold-500 full">Standard</div>
                   <div className="text-xxxl bold-800 full">£3.99</div>
                   <div className="text-xxxs grey-5 full mb-15">per month</div>
+                  {offer === "trial" && subscriptionStatus != "subscribed" && (
+                     <div className="box full mb-15">
+                        <div className="text-s full bold-700 accent-color mb-05">First {TRIAL_DAYS} days free</div>
+                        <TrialTerms />
+                     </div>
+                  )}
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Undo size={16} color="#1121ff" /> Everything in Free
                   </div>
@@ -101,7 +111,7 @@ export default async function PricingPage () {
                         <button className="xxs pd-15 full accent-hover radius-20">Grxnd Now !</button>
                      </Link>
                   ) : (session?.user) ? (
-                     <SubscribeButton />
+                     <SubscribeButton>{offerButton(offer) ?? undefined}</SubscribeButton>
                      // <Link href={`${plans[0].billingLink}?prefilled_email=${session?.user?.email}`} target="_blank">
                      //    <button className="xxs pd-15 full accent-hover">
                      //       <UserRoundPlus size={18} /> Subscribe

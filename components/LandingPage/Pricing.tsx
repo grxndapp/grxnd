@@ -1,9 +1,29 @@
-'use client'
-import { links, Arrow } from "./Brand";
-export default function Pricing() {
-  return <section id="grxnd-landing-pricing" className="GrxndLandingContentSection GrxndLandingPricingSection">
-    <span className="GrxndLandingSectionLabel">Pricing</span><h2 className="GrxndLandingSectionHeading">Your first month for 99p.</h2>
-    <p className="GrxndLandingPricingDescription">Then £3.99 a month. Get your study plan, revision tools and Grxnd Tutor together.</p>
-    <a className="GrxndLandingCallToAction" href={links.signup}>Get started for 99p <Arrow /></a>
-  </section>
+import { Tick } from "./Brand";
+import type { Offer } from "./offer";
+import StartButton from "./StartButton";
+
+const included = [
+   "A study plan for each subject",
+   "Notes, quizzes and flashcards made for you",
+   "Unlimited help from Grxnd Tutor",
+   "Your Exam Ready Score",
+   "The website and the iPhone app",
+];
+
+export default function Pricing ({ offer }: { offer: Offer }) {
+   return <section className="lp-section" id="pricing">
+      <div className="lp-wrap lp-pricing">
+         <div>
+            <h2 className="lp-title">{offer.heading} <span>{offer.headingAfter}</span></h2>
+            <p className="lp-lead">One plan with everything in it.</p>
+         </div>
+         <div className="lp-price-card">
+            <p className="lp-price"><strong>{offer.price}</strong> {offer.priceNote}</p>
+            <p className="lp-price-then">{offer.then}</p>
+            <ul>{included.map(item => <li key={item}><Tick /> {item}</li>)}</ul>
+            <StartButton label={offer.cta} />
+            <a className="lp-price-link" href="/pricing">See what you can do for free</a>
+         </div>
+      </div>
+   </section>
 }

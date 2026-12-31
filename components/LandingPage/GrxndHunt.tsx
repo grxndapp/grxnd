@@ -1,12 +1,14 @@
 'use client'
-import "./GrxndHunt.css";
+import { useEffect, useState } from "react";
 import { Arrow, links } from "./Brand";
+import type { Offer } from "./offer";
 
 const instagram = "https://www.instagram.com/grxndapp/";
+const huntEnds = Date.parse("2027-01-01T12:00:00Z");
 
 function PrizeTickets() {
   return (
-    <svg className="GrxndLandingHuntTickets" viewBox="0 0 390 202" aria-hidden="true">
+    <svg className="lp-hunt-tickets" viewBox="0 0 390 202" aria-hidden="true">
       <defs>
         <linearGradient id="grxnd-hunt-blue" x2="1" y2="1">
           <stop stopColor="#5965ff" /><stop offset="1" stopColor="#1121ff" />
@@ -32,47 +34,32 @@ function PrizeTickets() {
   );
 }
 
-type HuntProps = {
-  signupHref?: string;
-  entryHref?: string;
-  pointsRule?: string;
-  winnerSelection?: string;
-};
+/** Takes itself off the page when the hunt closes. */
+export default function GrxndHunt ({ offer }: { offer: Offer }) {
+   const [open, setOpen] = useState(false);
+   useEffect(() => setOpen(Date.now() < huntEnds), []);
+   if (!open) return null;
 
-export default function GrxndHunt({
-  signupHref = links.signup,
-  entryHref,
-  pointsRule,
-  winnerSelection,
-}: HuntProps) {
-  return (
-    <section className="GrxndLandingHunt" id="grxnd-landing-hunt" aria-labelledby="grxnd-hunt-heading">
-      <div className="GrxndLandingHuntPrize">
-        <span className="GrxndLandingHuntLabel">Grxnd Hunt Giveaway</span>
-        <h2 id="grxnd-hunt-heading">Win <span>£100</span></h2>
-        <p>Two winners. £100 each.</p>
-        <PrizeTickets />
+   return <section className="lp-section" id="hunt" aria-labelledby="hunt-heading">
+      <div className="lp-wrap">
+         <div className="lp-hunt">
+            <div className="lp-hunt-prize">
+               <h2 id="hunt-heading">Win £100 in the Grxnd Hunt</h2>
+               <p>Two winners. £100 each.</p>
+               <PrizeTickets />
+            </div>
+            <div>
+               <h3>How to qualify</h3>
+               <ol>
+                  <li>Follow <a href={instagram} target="_blank" rel="noopener noreferrer">@grxndapp</a> on Instagram.</li>
+                  <li>Create your Grxnd account <strong>before 1 January 2027.</strong></li>
+                  <li>Subscribe to Grxnd. {offer.line}</li>
+                  <li>Submit the correct four-part code in <strong>three attempts or fewer.</strong></li>
+               </ol>
+               <p>Submit your code before <strong>noon UK time on 1 January 2027.</strong></p>
+               <a className="lp-button" href={links.signup}>Sign up for Grxnd <Arrow /></a>
+            </div>
+         </div>
       </div>
-      <div className="GrxndLandingHuntRules">
-        <h3>How to qualify</h3>
-        <ol>
-          <li><span>Follow <a href={instagram} target="_blank" rel="noopener noreferrer">@grxndapp</a> on Instagram.</span></li>
-          <li><span>Create your Grxnd account <strong>before 1 January 2027.</strong></span></li>
-          <li><span>Subscribe to Grxnd. Your first month is <strong>99p</strong>, then £3.99 a month.</span></li>
-          {pointsRule && <li><span>{pointsRule}</span></li>}
-          <li><span>Submit the correct four-part code in <strong>three attempts or fewer.</strong></span></li>
-        </ol>
-        <p className="GrxndLandingHuntDeadline">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-          </svg>
-          <span>Submit your code before <strong>noon UK time on 1 January 2027.</strong></span>
-        </p>
-        {winnerSelection && <p className="GrxndLandingHuntSelection">{winnerSelection}</p>}
-        <a className="GrxndLandingCallToAction GrxndLandingHuntAction" href={entryHref || signupHref}>
-          {entryHref ? "Enter the hunt" : "Sign up for Grxnd"} <Arrow />
-        </a>
-      </div>
-    </section>
-  );
+   </section>
 }

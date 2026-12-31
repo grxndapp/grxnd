@@ -46,6 +46,24 @@
    border-bottom: none;
 }
 
+.stats-error {
+   min-width: 220px;
+   max-width: 620px;
+   white-space: normal;
+   overflow-wrap: anywhere;
+}
+
+.stats-error summary {
+   cursor: pointer;
+}
+
+.stats-error pre {
+   margin: 8px 0 0;
+   font-size: 0.75rem;
+   white-space: pre-wrap;
+   color: #6b6b6b;
+}
+
 @media (max-width: 600px) {
    .stats-table th,
    .stats-table td {

@@ -9,6 +9,7 @@ import { ResponseFormats } from "@/prompts/responseFormats";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { fullSubjectBreakDown, isAmongstDefaultSubjects } from "@/utils/subjects";
 import { NoteIntensity } from "@/prompts/promptExtras";
+import { isPastSchool } from "@/lib/studentType";
 import { noteExplanationTypeIntensityOptions } from "@/utils/intensityOptions";
 import { useUser } from "@/hooks/useUser";
 import { uploadPresigned } from "@vercel/blob/client";
@@ -29,7 +30,7 @@ type FileInfo = {
 }
 
 export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullName: string }) {
-	const { user } = useUser();
+	const { user, userPersonality } = useUser();
    const { openSplash, closeSplash } = useSplashScreen();
 	const { activity } = useStudyActivity();
 
@@ -38,7 +39,9 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
    const [isDragging, setIsDragging] = useState(false);
    const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
    const [documentFile, setDocumentFile] = useState<File | null>(null);
-	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
+	// Anyone past high school starts on the uni style, until they pick another.
+	const [pickedIntensity, setIntensity] = useState<NoteIntensity | null>(null);
+	const intensity = pickedIntensity ?? (isPastSchool(userPersonality?.studentType) ? "uni-student" : "high-school");
 	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
    const [noteFromAI, setNoteFromAI] = useState<NoteMaker | null>(null);
 
@@ -291,11 +294,13 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			</div>
 			<div className="box full pd-2">
 				<div className="text-sm full bold-700 accent-color-gradient-text pd-1">Choose Explanation Style</div>
+				{/* Starts again when their student type arrives, so it opens on the right style. */}
 				<ModalCustomSelect
+					key={userPersonality?.studentType}
 					title="Choose Explanation Style"
 					options={noteExplanationTypeIntensityOptions.map(qs => ({ option: qs.nameLabel, optionName: qs.name }) )}
 					onSelect={option => setIntensity(option.optionName as any)}
-					defaultOption={2}
+					defaultOption={noteExplanationTypeIntensityOptions.findIndex(style => style.name === intensity)}
 				/>
 			</div>
 			<div className="box full dfb justify-start pd-1">

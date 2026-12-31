@@ -9,6 +9,8 @@ import Spacing from "../Spacing/Spacing"
 import SubscribeButton from "../SubscribeButton/SubscribeButton"
 import React, { cloneElement } from "react"
 import { useUser } from "@/hooks/useUser"
+import { getProOffer, PRO_PRICE, TRIAL_DAYS } from "@/lib/proOffer"
+import { offerButton, TrialTerms } from "../ProOffer/ProOffer"
 
 type OnboardingPaywallProps = {
    answers: Answers;
@@ -17,7 +19,8 @@ type OnboardingPaywallProps = {
 
 export default function OnboardingPaywall ({ answers, animations }: OnboardingPaywallProps) {
    const { data: session } = useSession();
-   const { user } = useUser();
+   const { user, userPersonality } = useUser();
+   const offer = getProOffer(user?.subscribedBefore ?? false);
    const SubjectIconBubbleAccent: React.CSSProperties = {
       width: "fit-content", aspectRatio: 1, borderRadius: "100%",
       background: "#b7b7ff", display: "flex", alignItems: "center",
@@ -31,6 +34,9 @@ export default function OnboardingPaywall ({ answers, animations }: OnboardingPa
       // `Target Grade is ${(answers['target_grade'] as string).toUpperCase()}`,
    ]
    
+   // Only school students get a study plan made for them.
+   const studentType = answers['studentType'] ?? userPersonality?.studentType;
+   const hasPlan = !studentType || studentType === "school";
    const personality = getStudyPersonality(answers, user?.name ?? session?.user?.name! ?? "there");
 
    return (
@@ -40,7 +46,7 @@ export default function OnboardingPaywall ({ answers, animations }: OnboardingPa
                <div className="text-l bold-700 full line-height-11 text-center accent-color-gradient-dark-text">
                   {titleCase(user?.name ?? session?.user?.name! ?? "there")}
                </div>
-               <div className="text-xxs full text-center">Your plan is ready</div>
+               <div className="text-xxs full text-center">{hasPlan ? "Your plan is ready" : "Grxnd is ready for you"}</div>
             </div>
 
             <div className="box full dfb align-center justify-center">
@@ -60,7 +66,7 @@ export default function OnboardingPaywall ({ answers, animations }: OnboardingPa
             <Spacing />
 
             <div className="paywall-card">
-               <div className="text-sm bold-700 accent-color-gradient-text mb-05">Your Plan</div>
+               <div className="text-sm bold-700 accent-color-gradient-text mb-05">{hasPlan ? "Your Plan" : "What You Get"}</div>
                {personalisedPlan.map((planItem, index) => (
                   <div key={index} className="box full dfb align-center gap-10">
                      <div className="box full dfb align-center gap-15">
@@ -94,16 +100,25 @@ export default function OnboardingPaywall ({ answers, animations }: OnboardingPa
                <div className="text-s accent-color bold-600">64% discount!</div>
             </div> */}
             <div className="box full pd-05">
-               <div className="text-b full bold-700 line-height-10">£0.99</div>
-               <div className="text-xxxs grey-5 line-height-10">£0.99 for your first month</div>
-               <div className="text-xxxs grey-5 line-height-10 mt-05">Then £3.99/month. Cancel anytime</div>
+               {(offer === "trial") ? (<>
+                  <div className="text-b full bold-700 line-height-10">{TRIAL_DAYS} days free</div>
+                  <div className="text-s full bold-700 mt-05 mb-05">Then {PRO_PRICE}/month</div>
+                  <TrialTerms />
+               </>) : (offer === "99p") ? (<>
+                  <div className="text-b full bold-700 line-height-10">£0.99</div>
+                  <div className="text-xxxs grey-5 line-height-10">£0.99 for your first month</div>
+                  <div className="text-xxxs grey-5 line-height-10 mt-05">Then {PRO_PRICE}/month. Cancel anytime</div>
+               </>) : (<>
+                  <div className="text-b full bold-700 line-height-10">{PRO_PRICE}</div>
+                  <div className="text-xxxs grey-5 line-height-10">Every month. Cancel anytime</div>
+               </>)}
             </div>
             <Spacing />
 
             <div className="box full pd-1 dfb column gap-10 align-center">
                {/* <div className="text-xxxs grey-5 line-height-10 full text-center">The price stays £3.99/month, if you unlock now!</div> */}
                <SubscribeButton>
-                  <div className="text-s full bold-600 dfb justify-center align-center gap-5">Unlock My Plan <ArrowRight size={17} strokeWidth={4} /></div>
+                  <div className="text-s full bold-600 dfb justify-center align-center gap-5">{offerButton(offer) ?? (hasPlan ? "Unlock My Plan" : "Unlock Grxnd Pro")} <ArrowRight size={17} strokeWidth={4} /></div>
                </SubscribeButton>
             </div>
             <Spacing size={3} />

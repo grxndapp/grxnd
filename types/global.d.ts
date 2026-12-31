@@ -32,6 +32,8 @@ type ClientUser = {
    email: string;
    user_role: "user" | "admin";
    is_subscribed: boolean;
+   /** They've had Pro, so they don't get the new subscriber offer again. */
+   subscribedBefore: boolean;
 }
 
 type UserPersonality = {
@@ -155,11 +157,27 @@ type Note = {
 type StudyTask = {
    id: string;
    source: Source;
-   type: "notes" | "quiz" | "flashcards";
+   type: "notes" | "quiz" | "flashcards" | "fitb";
    minutes: number;
+   /** The note, quiz or flashcards made or used for this task. For a failed quiz, the latest try. */
    resourceId: string | null;
    done: boolean;
    score: number | null;
+
+   // Everything below is missing on sessions made before 31 Dec 2026.
+   /** check: a quick look at what they know. learn: new topic. improve: fell short last time. recall: due again. exam: exam practice. */
+   purpose?: "check" | "learn" | "improve" | "recall" | "exam";
+   /** Times the quiz has been handed in. */
+   attempts?: number;
+   /** They moved on, or passed the topic's quiz without needing this. */
+   skipped?: boolean;
+   /** A note or set of flashcards they already have on the topic. */
+   openId?: string;
+   /** Explain it more simply. */
+   simple?: boolean;
+   /** Quiz settings. */
+   questions?: 5 | 10;
+   difficult?: boolean;
 };
 
 type StudySource = {
@@ -186,4 +204,4 @@ type UserOnboardingAnswers = {
    quiz: number | null;
    createdAt: Date;
    updatedAt: Date;
-}
+}

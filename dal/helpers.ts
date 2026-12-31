@@ -12,6 +12,9 @@ import { DrizzleQueryError } from "drizzle-orm"
 import { getSessionEmail } from "@/lib/session"
 
 
+/** The signed-in user. If the database can't be reached that's an error, not "nobody is signed in". */
+const findUser = () => dalDbOperation(getCurrentUser);
+
 export async function dalRequireAuthRedirect() {
    const user = await getCurrentUser();
    if (user == null) redirect("/sign-in");
@@ -47,7 +50,9 @@ export async function dalRequireAdmin() {
 export async function dalRequireAdminAuth<T, E extends DalError>(
   operation: (user: typeof usersTable.$inferSelect) => Promise<DalReturn<T, E>>,
 ) {
-   const user = await getCurrentUser();
+   const found = await findUser();
+   if (!found.success) return found;
+   const user = found.data;
 
    if (user == null) return createErrorReturn({ type: "no-user" });
    if (user.user_role == "user") return createErrorReturn({ type: "no-access" });
@@ -68,7 +73,9 @@ export async function dalCheckUserSubscription(): Promise<"session-no-user" | "n
 export async function dalRequireSubscribedAuth<T, E extends DalError>(
   operation: (user: typeof usersTable.$inferSelect) => Promise<DalReturn<T, E>>,
 ) {
-   const user = await getCurrentUser();
+   const found = await findUser();
+   if (!found.success) return found;
+   const user = found.data;
 
    if (user == null) return createErrorReturn({ type: "no-user" });
    if (!user.onboarded) redirect("/onboarding");
@@ -81,7 +88,9 @@ export async function dalRequireAuth<T, E extends DalError>(
   operation: (user: typeof usersTable.$inferSelect) => Promise<DalReturn<T, E>>,
   { allowedRoles }: { allowedRoles?: string[] } = {},
 ) {
-   const user = await getCurrentUser();
+   const found = await findUser();
+   if (!found.success) return found;
+   const user = found.data;
 
    if (user == null) return createErrorReturn({ type: "no-user" });
    if (allowedRoles && !allowedRoles.includes(user.user_role)) return createErrorReturn({ type: "no-access" });
@@ -119,4 +128,4 @@ export function dalFormatErrorMessage(error: DalError) {
       default:
          throw new Error(`Unhandled error type: ${type as never}`)
    }
-}
+}

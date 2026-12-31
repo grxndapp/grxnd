@@ -191,14 +191,15 @@ export function getOnboardingQuestions ({ name = "there", notSchoolStudent, subj
             { value: 300, label: "5+ hours" },
          ],
       },
-      {
+      // Only school students get a plan or a quiz at the end, so everyone else finishes on the question above.
+      ...(notSchoolStudent ? [] : [{
          id: "activity",
          screen: "firstActivity",
          type: "single",
-         question: notSchoolStudent ? `Let's make a plan to tackle ${formatSubject(subject)}` : `Let's tackle ${formatSubject(subject)}. How do you want to start?`,
+         question: `Let's tackle ${formatSubject(subject)}. How do you want to start?`,
          animation: "next",
          options: [
-            ...((!notSchoolStudent && ["advanced_higher", "higher", "national_5"].includes(subjectLevel!))
+            ...((["advanced_higher", "higher", "national_5"].includes(subjectLevel!))
                ? [{ value: "quiz", label: "Quiz me", description: "Test yourself with 2 quick questions." }]
                : []
             ),
@@ -217,6 +218,6 @@ export function getOnboardingQuestions ({ name = "there", notSchoolStudent, subj
                : [{ value: "plan", label: "Show me" }]
             )
          ],
-      },
+      }]),
    ];
 }

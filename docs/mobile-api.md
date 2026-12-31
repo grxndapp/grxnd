@@ -65,10 +65,14 @@ its NextAuth cookie and is unchanged.
 | DELETE | `folders/:folderId` | Pro |
 | POST | `study-plans` | `{answers, examDate?}`, the same as the web create page |
 | GET | `study-plans/:planId` | `{studyPlan, subject, overview, examProgress}`. `examProgress` is the Exam Ready Score, or null without an exam to come |
+| PATCH | `study-plans/:planId` | `{days, minutes, targetGrade?}`. `targetGrade` is `A` to `D` |
 | DELETE | `study-plans/:planId` | Deletes the plan and its sessions |
 | POST | `study-plans/:planId/deactivate` | `{examDate}` |
-| POST | `study-plans/activity` | Same input as `trackPlanActivity` |
+| POST | `study-plans/activity` | Same input as `trackPlanActivity` → `{result, outcome}`. `result` is the session, `outcome` says how a quiz went against the plan's pass mark (null for anything else) |
 | POST | `study-plans/sessions/:sessionId/award` | Pro. `{planId}` |
+
+The app sends `x-grxnd-plans: 2` once it knows fill in the blanks (`fitb`) and skipped tasks. Without it, those
+tasks are left out of sessions, so older versions of the app keep working.
 
 ## AI, files and other
 
@@ -81,6 +85,7 @@ its NextAuth cookie and is unchanged.
 | GET | `tutor/:usageId` | |
 | GET / POST | `feedback` | Pro. POST `{feedback}` |
 | POST | `feedback/:feedbackId/upvote` | Pro. `{accumulator: 1 \| -1}` |
+| POST | `activity` | `{event: "paywall_seen" \| "purchase_started" \| "onboarding_<step>"}` or `{error: {kind: "crash" \| "error", message, page?, details?, appVersion?}}`. For /admin/stats. Steps are in `lib/onboardingSteps.ts` |
 | POST | `billing/sync` | Re-check Pro after an in-app purchase or restore → `{isSubscribed}` |
 
 ## Payments (RevenueCat)

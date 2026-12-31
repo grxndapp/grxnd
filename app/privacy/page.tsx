@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage () {
    return (
-      <LegalPage title="Privacy Policy" updated="22 December 2026">
+      <LegalPage title="Privacy Policy" updated="30 December 2026">
          <p>This policy covers the Grxnd website and the Grxnd phone app. It says what we collect, why, who we share it with, and how to delete it. Questions? Email <a href="mailto:grxndapp@gmail.com">grxndapp@gmail.com</a>.</p>
 
          <h2>What we collect</h2>
@@ -14,13 +14,15 @@ export default function PrivacyPage () {
             <li><b>Your studies:</b> what you tell us when you set up your account (such as subjects, level, goals and study days), and the notes, quizzes, flashcards, study plans, scores and streaks you make.</li>
             <li><b>What you upload or type:</b> photos of questions, documents, essays, lab reports and feedback.</li>
             <li><b>Payments:</b> whether you have Grxnd Pro. Apple, Google or Stripe take the payment. We never see your card number.</li>
-            <li><b>Website use:</b> page views, through Vercel Analytics.</li>
+            <li><b>Visits to the website:</b> whether or not you&apos;re signed in, Vercel Analytics records the pages you open, when, the site or link that brought you, your type of device, and roughly where you are (country and city).</li>
+            <li><b>How you use Grxnd:</b> when you&apos;re signed in, we also note which days you open the website or app, which set-up step you get to, whether you see the Grxnd Pro page, start to buy it and subscribe, and whether you start, cancel or pay after a free trial.</li>
+            <li><b>Crashes and errors:</b> what went wrong, the page it happened on, the app version, and which account it happened to. We delete these after 90 days.</li>
             <li><b>Giveaways:</b> if you enter one, your Instagram username and your answers.</li>
          </ul>
 
          <h2>Why we use it</h2>
-         <p>To run your account, make your study material, show your progress and leaderboard rank, provide Grxnd Pro, answer you, run giveaways you enter, and keep Grxnd working and safe. We don&apos;t sell your data or use it for advertising. Other Grxnd users can see your name and score on the leaderboard, and feedback you post.</p>
-         <p>Under UK data protection law we rely on our agreement with you (to provide Grxnd), your consent (for sending content to AI in the app, and for giveaways) and our legitimate interest in keeping Grxnd working and safe.</p>
+         <p>To run your account, make your study material, show your progress and leaderboard rank, provide Grxnd Pro, answer you, run giveaways you enter, understand what to improve, and keep Grxnd working and safe. We don&apos;t sell your data or use it for advertising. Other Grxnd users can see your name and score on the leaderboard, and feedback you post.</p>
+         <p>Under UK data protection law we rely on our agreement with you (to provide Grxnd), your consent (for sending content to AI in the app, and for giveaways) and our legitimate interest in improving Grxnd and keeping it working and safe.</p>
 
          <h2>AI</h2>
          <p>Grxnd uses AI to make notes, quizzes, flashcards, answers and marking. To do that, the text, photos and documents you give an AI tool are sent through OpenRouter to AI companies, currently Anthropic and Google. The app asks for your permission first. Please don&apos;t include private information about yourself or anyone else.</p>

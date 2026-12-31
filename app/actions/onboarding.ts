@@ -2,43 +2,55 @@
 import { dalDbOperation, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { scoresTable, userOnboardingTable, usersTable } from "@/db/schemas";
-import { eq, sql } from "drizzle-orm";
+import { trackServerError } from "@/lib/tracking";
+import { and, eq, exists, sql } from "drizzle-orm";
 
+const POINTS_GAINED = 300;
+
+/** Saves the onboarding answers. Saving again replaces them, and the points are only given once. */
 export async function saveUserOnboarding (answers: any) {
    try {
       const {
          studentType, subject, subjectLevel, milestone,
          goal, target_grade: targetGrade, motivation, studyBlocker, 
          confidence, studyDays, sessionMinutes, activity,
-         topic, quiz
+         topic, quiz_score: quizScore
       } = answers;
-      const pointsGained = 300;
 
       const saved = await dalRequireAuth(user => 
          dalDbOperation(async () => {
-            const result = await db.insert(userOnboardingTable).values({
-               userid: user.userid!,
+            const row = {
                studentType, subject, subjectLevel, topic: topic ?? '',
                milestone, goal, targetGrade, motivation, studyBlocker, confidence,
-               studyDays: [...studyDays], sessionMinutes, studyTime: '09:00',
-               activity, quizScore: quiz ? parseInt(quiz) : null,
-            });
-
-            const result2 = await db.update(usersTable)
-               .set({ onboarded: true })
-               .where(eq(usersTable.userid, user.userid!));
-
-            const result3 = await db.update(scoresTable)
-               .set({ score: sql`${scoresTable.score} + ${pointsGained}` })
-               .where(eq(scoresTable.userid, user.userid!));
-            
-            return (result.rowCount == 1 && result2.rowCount == 1 && result3.rowCount == 1)
+               studyDays: [...(studyDays ?? [])], sessionMinutes, studyTime: '09:00',
+               activity, quizScore: quizScore ? parseInt(quizScore) : null,
+            };
+            // All or nothing. The points go first, while "onboarded" still says if this is the first time.
+            const results = await db.batch([
+               db.update(scoresTable)
+                  .set({ score: sql`${scoresTable.score} + ${POINTS_GAINED}` })
+                  .where(and(
+                     eq(scoresTable.userid, user.userid!),
+                     exists(db.select({ one: sql`1` }).from(usersTable).where(and(
+                        eq(usersTable.userid, user.userid!), sql`${usersTable.onboarded} is not true`,
+                     ))),
+                  )),
+               db.insert(userOnboardingTable).values({ userid: user.userid!, ...row })
+                  .onConflictDoUpdate({ target: userOnboardingTable.userid, set: row }),
+               db.update(usersTable).set({ onboarded: true }).where(eq(usersTable.userid, user.userid!)),
+            ]);
+            return results[2].rowCount === 1;
          })
       )
 
-      return saved.success ? saved.data : false;
+      if (!saved.success) {
+         // Someone who can't save this can't get past onboarding, so it has to show up in /admin/stats.
+         const { error } = saved;
+         await trackServerError("error" in error ? error.error : new Error(error.type), "Onboarding");
+         return false;
+      }
+      return saved.data;
    } catch (err) {
-      console.log(err);
       console.error(err);
       return false;
    }

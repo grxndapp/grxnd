@@ -11,16 +11,15 @@ import { toast } from "sonner";
 import { QuizStyle } from "@/prompts/promptExtras";
 import { quizStyleIntensityOptions } from "@/utils/intensityOptions";
 import { subjectCombinator } from "../clientHelper";
-import { StudyActivity, useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
+import { StudyActivity } from "@/components/StudyActivity/StudyActivityContext";
+import { usePlanTask } from "@/components/StudyActivity/usePlanTask";
 import { usePathname, useSearchParams } from "next/navigation";
-import { trackPlanActivity } from "@/app/actions/record-study-plan";
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import QuizViewer from "@/app/quiz-maker/QuizViewer";
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb";
 import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
-import { getToday } from "@/utils/date";
 import ToolHeading from "@/components/ToolHeading/ToolHeading";
 import { HomePageCardStyles } from "@/styles-extra/styles";
 import { QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
@@ -45,60 +44,19 @@ export function matchedStudyActivity (
    return pathname === `${subjectPageUrl}/start-quiz` ? activity : null;
 }
 
-type QuizTracking = {
-   subjectInformation: string;
-   sourceId: string;
-   day: string;
-   planId?: string;
-   sessionId?: string;
-   taskId?: string;
-};
-
-type QuizUpdate =
-   | { kind: "start" }
-   | { kind: "finish"; quizId: string; score: number };
-
 export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjectLevel }: SubjectStartQuizProps) {
    const { openSplash, closeSplash } = useSplashScreen();
-   const [numQuestions, setNumQuestions] = useState<string>('5');
+   const subjectInfo = subjectCombinator(subject, subjectLevel);
+   const { current: planActivity, settings, track } = usePlanTask("quiz", subjectInfo.subjectFullName);
+   const quizSourceRef = useRef<string | null>(null);
+   const [numQuestions, setNumQuestions] = useState<string>(`${settings?.questions ?? 5}`);
    const [quizNoteSelected, setQuizNoteSelected] = useState<Note | undefined>(noteSelected);
-   const [quizStyle, setQuizStyle] = useState<QuizStyle>("mixture");
+   const [quizStyle, setQuizStyle] = useState<QuizStyle>(settings?.difficult ? "difficult" : "mixture");
    const [aiQuiz, setAiQuiz] = useState<Quiz | null>(null);
+   // A fresh quiz starts the viewer again.
+   const [quizNumber, setQuizNumber] = useState(0);
    const [showMoreSettings, setShowMoreSettings] = useState(false);
    
-   const subjectInfo = subjectCombinator(subject, subjectLevel);
-   const { activity } = useStudyActivity();
-
-   const quizTrackingRef = useRef<QuizTracking | null>(null);
-
-   function getQuizTracking (sourceId: string): QuizTracking {
-      const subjectInformation = subjectInfo.subjectFullName;
-
-      const planTask =
-         activity?.type === "quiz" &&
-         activity.noteid === sourceId &&
-         activity.subjectInformation === subjectInformation
-            ? activity.planTask
-            : undefined;
-
-      console.log("tracking value", {
-         subjectInformation,
-         sourceId,
-         day: planTask?.studyDay ?? getToday(),
-         planId: planTask?.planId,
-         sessionId: planTask?.sessionId,
-         taskId: planTask?.taskId,
-      })
-
-      return {
-         subjectInformation,
-         sourceId,
-         day: planTask?.studyDay ?? getToday(),
-         planId: planTask?.planId,
-         sessionId: planTask?.sessionId,
-         taskId: planTask?.taskId,
-      };
-   }
 
    function handleLoadingCreateQuiz () {
       openSplash({
@@ -109,29 +67,6 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
       })
    }
 
-   async function updateStudyPlanSession (tracking: QuizTracking | null, update: QuizUpdate) {
-      console.log(tracking, update)
-      if (!tracking) return null;
-
-      if (update.kind === "finish" && (
-         !update.quizId ||
-         !Number.isFinite(update.score) ||
-         update.score < 0 ||
-         update.score > 100
-      )) {
-         return null;
-      }
-
-      return trackPlanActivity({
-         ...tracking,
-         type: "quiz",
-         resourceId: update.kind === "finish" ? update.quizId : null,
-         event: update.kind === "finish"
-            ? { kind: "finish", score: update.score }
-            : { kind: "start" },
-      });
-   }
-
    const createQuizAI = async (callback: Function) => {
       if (!quizNoteSelected) {
          toast.error("Please select a note");
@@ -139,8 +74,7 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
          return;
       }
       handleLoadingCreateQuiz();
-      const sourceId = quizNoteSelected?.noteid;
-      const tracking = sourceId ? getQuizTracking(sourceId) : null;
+      const sourceId = quizNoteSelected.noteid;
 
       const data = await generateUsingAi({
          prompt: buildNoteQuizPrompt({ note: quizNoteSelected.noteJson, numberOfQuestions: parseInt(numQuestions), style: quizStyle }),
@@ -164,9 +98,10 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
          return;
       }
       setAiQuiz(data.data.quiz || null);
+      setQuizNumber(number => number + 1);
       closeSplash();
-      quizTrackingRef.current = tracking;
-      await updateStudyPlanSession(tracking, { kind: "start" });
+      quizSourceRef.current = sourceId;
+      await track({ sourceId, resourceId: null, event: { kind: "start" } });
    }
    
    return (
@@ -192,7 +127,7 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
                         </span>
                      }
                   />
-                  <div className="text-s full text-center">For each correct answer, you get <b className="accent-color">5</b> points</div>
+                  <div className="text-s full text-center">For each correct answer, you get <b className="accent-color">50</b> points</div>
                   
                   {!noteSelected && (<>
                      <Spacing />
@@ -233,7 +168,7 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
                            title="Choose Number of Questions"
                            options={["5","10"]}
                            onSelect={option => setNumQuestions(option)}
-                           defaultOption={0}
+                           defaultOption={numQuestions === "10" ? 1 : 0}
                         />
                      </div>
 
@@ -244,7 +179,7 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
                            title="Choose Question Style"
                            options={quizStyleIntensityOptions.map(qs => ({ option: qs.nameLabel, optionName: qs.name }) )}
                            onSelect={option => setQuizStyle(option.optionName as any)}
-                           defaultOption={0}
+                           defaultOption={quizStyleIntensityOptions.findIndex(style => style.name === quizStyle)}
                         />
                      </div>
 
@@ -273,18 +208,21 @@ export default function SubjectStartQuiz ({ notes, noteSelected, subject, subjec
 
             {(aiQuiz !== null && aiQuiz !== undefined) && (<>
                <QuizViewer 
+                  key={quizNumber}
                   subject={subject}
                   subjectLevel={subjectLevel}
                   subjectTopic={JSON.parse(quizNoteSelected?.noteJson!).title}
                   noteid={quizNoteSelected?.noteid}
                   quiz={aiQuiz}
-                  currentStudyActivity={activity}
+                  currentStudyActivity={planActivity}
+                  makeNewQuiz={() => createQuizAI(() => {})}
                   onCompleteQuiz={async info => {
-                     await updateStudyPlanSession(quizTrackingRef.current, {
-                        kind: "finish",
-                        quizId: info.quizId,
-                        score: info.scorePercentage,
+                     if (!quizSourceRef.current) return null;
+                     const tracked = await track({
+                        sourceId: quizSourceRef.current, resourceId: info.quizId,
+                        event: { kind: "finish", score: info.scorePercentage },
                      });
+                     return tracked?.outcome ?? null;
                   }}
                />
                <Spacing size={3} />

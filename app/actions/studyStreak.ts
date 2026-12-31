@@ -105,9 +105,9 @@ export async function recordStudyStreak () {
    try {
       const user = await getCurrentUser();
       if (!user) throw Error("No User Found");
-      return await updateStudyStreak(user.userid!);
+      return await updateStudyStreak();
    } catch (error) {
       console.log("Failed to update study streak:", error);
       return null;
    }
-}
+}

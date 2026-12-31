@@ -6,7 +6,7 @@ import { authed, fail, ok, readJson } from "@/lib/mobile/http";
 export async function POST (request: Request) {
    return authed(async () => {
       const { answers } = await readJson(request, z.object({
-         answers: z.looseObject({ studyDays: z.array(z.string()) }),
+         answers: z.looseObject({ studyDays: z.array(z.string()).default([]) }),
       }));
       const saved = await saveUserOnboarding(answers);
       if (!saved) return fail("server_error", "Couldn't save your answers. Please try again.");

@@ -3,7 +3,7 @@ import { dalDbOperation, dalRequireSubscribedAuth } from "@/dal/helpers";
 import { getCurrentUser } from "./user";
 import { db } from "@/db";
 import { feedbackTable } from "@/db/schemas";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { formatMilliseconds } from "@/utils/date";
 
 export async function canSendFeedback () {
@@ -23,29 +23,14 @@ export async function canSendFeedback () {
             .orderBy(desc(feedbackTable.createdAt))
             .limit(1);
          
-         const res2 = await db
-            .select({ howMuch: count(feedbackTable.feedbackId) })
-            .from(feedbackTable)
-            .where(eq(feedbackTable.resolved, false));
-         
-         return {
-            lastUserFeedback: res,
-            isMaxFeedbacks: res2[0].howMuch == 20
-         };
+         return { lastUserFeedback: res };
       })
-
-      console.log(lastUserFeedback)
 
       if (lastUserFeedback.success) {
          if (!lastUserFeedback.data.lastUserFeedback) {
             return {
                canSend: true,
                reason: "Has not sent a feedback."
-            };
-         } else if (lastUserFeedback.data.isMaxFeedbacks) {
-            return {
-               canSend: false,
-               reason: "You cannot send feedback at this time. Please check again later."
             };
          } else {
             const lastUserFeedbackDate = new Date(lastUserFeedback.data.lastUserFeedback.createdAt);
@@ -80,8 +65,18 @@ export async function canSendFeedback () {
 }
 
 
+// The website form stops at 500. The app's API allows up to 5000.
+const maxFeedbackLength = 5000;
+
 export async function userCreateFeedback (feedback: string) {
    try {
+      const text = typeof feedback == "string" ? feedback.trim() : "";
+      if (text == "") return { sent: false, error: "Please enter your feedback" };
+      if (text.length > maxFeedbackLength) return {
+         sent: false,
+         error: `Too many characters. Max ${maxFeedbackLength} characters.`
+      };
+
       const user = await getCurrentUser();
       if (!user) return {
          sent: false,
@@ -98,13 +93,13 @@ export async function userCreateFeedback (feedback: string) {
          dalDbOperation(async () => {
             const res = await db
                .insert(feedbackTable)
-               .values({ userid: user.userid!, feedback });
+               .values({ userid: user.userid!, feedback: text });
             
             return res.rowCount === 1;
          })
       );
 
-      return addedFeedback.success 
+      return addedFeedback.success && addedFeedback.data
          ? { sent: true, error: undefined }
          : { sent: false, error: "You cannot send feedback at this time. Please check again later." };
    } catch (err) {
@@ -118,6 +113,9 @@ export async function userCreateFeedback (feedback: string) {
 
 export async function upvoteFeedback (feedbackId: string, accumulator: number) {
    try {
+      // One vote up, or one vote taken back
+      if (accumulator !== 1 && accumulator !== -1) return false;
+
       const user = await getCurrentUser();
       if (!user) return false;
 

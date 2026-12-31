@@ -105,3 +105,55 @@
    padding: 15px;
    background-color: var(--accent-color-10);
 }
+
+.study-plan-page-task-btn {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   border: none;
+   color: inherit;
+   font-weight: 400;
+   text-align: left;
+   box-shadow: none;
+   cursor: pointer;
+}
+
+.study-plan-page-task-btn > .task-checkbox { flex-shrink: 0; }
+
+.study-plan-page-task-btn:active,
+.study-plan-topics-row:active {
+   transform: scale(0.97);
+}
+
+.study-plan-skip {
+   align-self: center;
+   padding: 4px 12px;
+   border: none;
+   background: none;
+   box-shadow: none;
+   color: #464646;
+   font-weight: 500;
+   cursor: pointer;
+}
+
+.study-plan-encouragement {
+   width: 100%;
+   padding: 15px 20px;
+   border-radius: 20px;
+   background-color: var(--accent-color-10);
+}
+
+.study-plan-topics-row {
+   width: 100%;
+   display: flex;
+   align-items: center;
+   gap: 15px;
+   padding: 18px 20px;
+   border-radius: 20px;
+   border: 1px solid var(--accent-color-10);
+   background-color: white;
+   color: inherit;
+   box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
+   cursor: pointer;
+   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}

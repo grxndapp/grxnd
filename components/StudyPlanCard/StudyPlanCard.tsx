@@ -2,17 +2,16 @@
 import "./StudyPlanCard.css"
 import { useEffect, useState } from "react";
 import { ArrowRight, Dot, GraduationCap } from "lucide-react";
-import { Task } from "@/utils/buildStudySession";
 import { StudyPlan, StudySession } from "@/types/global2";
 import { subjectCombinator } from "@/app/subject/[level]/[subjectName]/clientHelper";
 import { fullSubjectBreakDown } from "@/utils/subjects";
 import { SubjectIconBubble } from "@/styles-extra/styles";
 import { pluralSuffixer } from "@/lib/str";
-import { FlashcardMakingLoader, NoteMakingLoader, QuizLoader } from "../SubjectLoaders/SubjectLoaders";
+import { passMarkFor, sessionProgress } from "@/utils/studyEngine";
+import { formatTaskTime, taskCta, taskHint, taskIcons, taskLabel } from "../StudyPlanTask/StudyPlanTask";
 import { isStudyDay, pastExamDay } from "@/utils/studyPlan";
 import { deactivateStudyPlan } from "@/app/actions/study-plan";
-import { useStudyActivity } from "../StudyActivity/StudyActivityContext";
-import { useRouter } from "next/navigation";
+import { useOpenPlanTask } from "../StudyActivity/usePlanTask";
 import Link from "next/link";
 import { awardPointsForCompletedSessions } from "@/app/actions/record-study-plan";
 
@@ -21,26 +20,10 @@ type StudyPlanCardProps = {
 	session: StudySession | null;
 };
 
-const labels = { notes: "Review notes", quiz: "Take a quiz", flashcards: "Practise flashcards" };
-const ctaLabels = { notes: "Review Notes", quiz: "Start quiz", flashcards: "Start flashcards" };
-
-const taskTypeIconsSize = 80;
-const taskTypeIcons: Record<Task['type'], React.JSX.Element> = {
-	quiz: <QuizLoader size={taskTypeIconsSize} />,
-	notes: <NoteMakingLoader size={taskTypeIconsSize} />,
-	flashcards: <FlashcardMakingLoader size={taskTypeIconsSize} />,
-}
-
-function urlTaskType (type: "quiz" | "notes" | "flashcards") {
-	const urls = { notes: "/note", quiz: "/start-quiz", flashcards: "/flashcards" }
-	return urls[type];
-}
-
 export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 	const timeZone = "Europe/London";
-	const router = useRouter();
 	const [today, setToday] = useState("");
-	const { startActivity } = useStudyActivity();
+	const openTask = useOpenPlanTask(plan, session);
 
 	async function handleAwardPoints (session: StudySession) {
 		await awardPointsForCompletedSessions(session.id, session.planId);
@@ -59,14 +42,18 @@ export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 	}, [timeZone]);
 
 	useEffect(() => {
-		if (pastExamDay(plan, today)) handleDeactivateStudyPlan();
+		if (today && pastExamDay(plan, today)) handleDeactivateStudyPlan();
+	}, [plan.planId, plan.examDate, today])
+
+	useEffect(() => {
 		if (session?.status === "completed" && !session.extraPointsAwarded) handleAwardPoints(session);
 	}, [plan, session])
 
 	if (!isStudyDay(plan, today)) return null;
 	if (!session) return null;
 	if (session.status == "completed") return null;
-	if (!session.tasks.some(t => !t.done)) return null;
+	const [taskNow, nextTask] = sessionProgress(session.tasks).open;
+	if (!taskNow) return null;
 	if (session && (session.planId !== plan.planId || session.day !== today)) {
 		return null;
 	}
@@ -74,57 +61,13 @@ export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 	const href = "/study-plans/" + encodeURIComponent(plan.planId);
 	const daysLeft = plan.examDate ? (Date.parse(plan.examDate) - Date.parse(today)) / 86400000 : null;
 
-	function currentPlan () {
-		const unDoneTasks = session?.tasks.filter(t => !t.done) ?? [];
-		if (unDoneTasks.length > 1) {
-			return { taskNow: unDoneTasks[0], nextTask: unDoneTasks[1] }
-		} else if (unDoneTasks.length == 1) {
-			return { taskNow: unDoneTasks[0], nextTask: null }
-		} else {
-			return { taskNow: null, nextTask: null }
-		}
-	}
-
-	function formatTaskTime (timeMinutes: number) {
-		return timeMinutes > 59
-			? `${parseInt(`${Math.floor(timeMinutes/60)}`)} hour(s)`
-			: `${timeMinutes} ${pluralSuffixer('min', timeMinutes, 's')}`
-	}
-
-	
 	const subjectBreakdown = fullSubjectBreakDown(plan.subjectInformation!);
 	const subjectInfo = subjectCombinator(subjectBreakdown.subject, subjectBreakdown.subjectLevel);
 	const studyPlanCardInfo = {
 		subjectInfo,
-		studyPlanComplete: (session.tasks.filter(t => t.done).length / session.tasks.length) * 100,
 	}
 
-	function openStudyPlanAction (taskType: "quiz" | "notes" | "flashcards", topicTask: Task) {
-		const subjectFullBd = fullSubjectBreakDown(plan.subjectInformation!);
-		const subjectInfo = subjectCombinator(subjectFullBd.subject, subjectFullBd.subjectLevel);
-		const noteId = subjectInfo.isDefaultSubject ? undefined : topicTask.source.id;
-		
-		startActivity({
-			planTask: {
-				planId: plan.planId,
-				sessionId: session?.id!,
-				taskId: topicTask.id!,
-				studyDay: session?.day!
-			},
-			noteid: noteId ?? '',
-			subjectInformation: subjectInfo.subjectFullName,
-			topic: subjectInfo.isDefaultSubject ? topicTask.source.name : '',
-			type: taskType
-		})
-		
-		const noteIdUrl = noteId ? `?noteId=${currentPlan().taskNow?.source.id}` : '';
-		const taskTypeUrl = urlTaskType(currentPlan().taskNow?.type!);
-		const url = (taskType == "notes")
-			? noteId ? `${subjectInfo.subjectPageUrl}${taskTypeUrl}/${noteId}` : `${subjectInfo.subjectPageUrl}/make-note`
-			: `${subjectInfo.subjectPageUrl}${taskTypeUrl}${noteIdUrl}`
-		
-		router.push(url);
-	}
+	const hint = taskHint(taskNow, passMarkFor(plan.targetGrade));
 
 	return (
 		<div className="study-plan-card">
@@ -150,31 +93,34 @@ export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 				<div className="study-plan-up-next-card-container">
 					<div className="study-plan-up-next-card">
 						<div className="study-plan-up-next-card-icon">
-							{taskTypeIcons[currentPlan().taskNow?.type!]}
+							{taskIcons[taskNow.type]}
 						</div>
 						<div className="study-plan-up-next-card-info">
-							<div className="text-xxxs full grey-5">Up Next for {formatTaskTime(currentPlan().taskNow?.minutes!)}</div>
-							<div className="text-s full bold-600">{labels[currentPlan().taskNow?.type!]}</div>
-							<div className="text-xxs full">{currentPlan().taskNow?.source.name}</div>
+							<div className="text-xxxs full grey-5">Up Next for {formatTaskTime(taskNow.minutes)}</div>
+							<div className="text-s full bold-600">{taskLabel(taskNow)}</div>
+							<div className="text-xxs full">{taskNow.source.name}</div>
+							{hint && <div className="text-xxxs full grey-5 mt-05">{hint}</div>}
 						</div>
 					</div>
 					<div className="box full">
 						<button 
 							className="xs pd-13 full accent-hover radius-20"
-							onClick={() => openStudyPlanAction(currentPlan().taskNow?.type!, currentPlan().taskNow!)}
+							onClick={() => openTask(taskNow)}
 						>
-							{ctaLabels[currentPlan().taskNow?.type!]} <ArrowRight size={16} />
+							{taskCta(taskNow)} <ArrowRight size={16} />
 						</button>
 					</div>
 				</div>
 
 				{(session.tasks.length > 1) && (
 					<div className="box full mt-2 pdx-05">
-						<div className="text-xxs bold-700 full">After This</div>
-						<div className="text-xs full bold-500">{currentPlan().nextTask?.source.name}</div>
-						<div className="text-xxxs full grey-5 dfb wrap align-center" style={{ wordBreak: "break-word" }}>
-							{labels[currentPlan().taskNow?.type!]} <Dot size={18} /> {formatTaskTime(currentPlan().taskNow?.minutes!)}
-						</div>
+						{nextTask && (<>
+							<div className="text-xxs bold-700 full">After This</div>
+							<div className="text-xs full bold-500">{nextTask.source.name}</div>
+							<div className="text-xxxs full grey-5 dfb wrap align-center" style={{ wordBreak: "break-word" }}>
+								{taskLabel(nextTask)} <Dot size={18} /> {formatTaskTime(nextTask.minutes)}
+							</div>
+						</>)}
 
 						<div className="box full pd-1">
 							<Link href={href} className="box full">

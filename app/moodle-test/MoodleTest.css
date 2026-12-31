@@ -1,0 +1,140 @@
+.moodle-page {
+   width: 100%;
+   max-width: 760px;
+   margin: 0 auto;
+   padding: 20px 0 80px;
+}
+.moodle-page h1 { font-size: 1.8rem; font-weight: 700; line-height: 120%; }
+.moodle-page h2 { font-size: 1.1rem; font-weight: 600; margin: 28px 0 10px; }
+.moodle-page p { color: #464646; margin-top: 4px; }
+.moodle-page .moodle-small { font-size: 0.9rem; line-height: 145%; }
+
+.moodle-connect { max-width: 440px; margin: 40px auto 0; }
+.moodle-connect label { display: block; font-size: 0.95rem; font-weight: 600; margin: 20px 0 8px; }
+.moodle-connect button[type="submit"] { margin-top: 14px; }
+.moodle-page button.moodle-back {
+   background: transparent;
+   color: #464646;
+   box-shadow: none;
+   padding: 5px 0;
+   margin-bottom: 14px;
+   font-size: 0.95rem;
+}
+
+.moodle-school-sign-in {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+   width: 100%;
+   margin-top: 20px;
+   padding: 12px 14px;
+   border-radius: 12px;
+   background: var(--accent-color);
+   color: white;
+   user-select: none;
+}
+.moodle-school-sign-in:active { scale: 0.95; }
+.moodle-school-sign-in.second { background: #dbdbdb; color: black; margin-top: 12px; }
+
+.moodle-page .moodle-hint { margin-top: 12px; }
+
+.moodle-steps { display: grid; gap: 10px; margin: 20px 0 0 20px; line-height: 145%; }
+.moodle-steps a { color: var(--accent-color); text-decoration: underline; }
+.moodle-steps a.moodle-bookmark {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   width: fit-content;
+   margin: 10px 0 4px;
+   padding: 10px 16px;
+   border-radius: 12px;
+   background: var(--accent-color);
+   color: white;
+   text-decoration: none;
+   cursor: grab;
+   user-select: none;
+}
+.moodle-more { margin-top: 28px; }
+.moodle-more summary { cursor: pointer; font-weight: 600; }
+.moodle-more form { margin-top: 10px; }
+
+.moodle-tab-page { margin: 20px 0; }
+.moodle-courses { display: grid; gap: 12px; }
+.moodle-page button.moodle-course {
+   width: 100%;
+   justify-content: space-between;
+   gap: 20px;
+   padding: 16px 18px;
+   border-radius: 0;
+   background: transparent;
+   color: black;
+   text-align: left;
+   box-shadow: none;
+   font-size: 1rem;
+}
+.moodle-page button.moodle-course:hover { scale: 1; }
+.moodle-page button.moodle-course:active { scale: 0.98; }
+.moodle-course svg { flex-shrink: 0; }
+.moodle-course[aria-expanded="true"] svg { transform: rotate(180deg); }
+.moodle-course b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.moodle-course span, .moodle-item span { display: block; font-size: 0.9rem; color: #5a5a5a; margin-top: 3px; }
+.moodle-courses h3 { font-size: 0.95rem; font-weight: 600; padding: 14px 18px 6px; border-top: 1px solid #ececec; }
+.moodle-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; }
+.moodle-item > div { min-width: 0; overflow-wrap: anywhere; }
+.moodle-item > button { flex-shrink: 0; }
+.moodle-item a.moodle-file { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--accent-color); font-size: 0.9rem; }
+.moodle-item span.moodle-item-problem { color: #a80f0f; }
+
+.moodle-page .moodle-note { margin: -8px 0 18px; }
+
+.moodle-paste { margin-top: 28px; }
+.moodle-paste input { margin-top: 12px; }
+
+.moodle-error {
+   margin: 16px 0;
+   padding: 12px 16px;
+   border-radius: 12px;
+   border: 1px solid #ff8c8c;
+   background: #ffe3e3;
+   color: #a80f0f;
+   line-height: 140%;
+}
+
+.moodle-waiting {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 10px;
+   padding-top: 100px;
+}
+
+.moodle-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.moodle-header > div { min-width: 0; }
+.moodle-header h1 { overflow-wrap: anywhere; }
+.moodle-header-buttons { flex-shrink: 0; display: flex; gap: 8px; }
+.moodle-spin { animation: moodle-spin 0.9s linear infinite; }
+@keyframes moodle-spin { to { transform: rotate(360deg); } }
+
+.moodle-tabs { display: flex; gap: 4px; width: fit-content; padding: 4px; border-radius: 14px; background: var(--accent-color-10); }
+.moodle-tabs button { background: transparent; color: #464646; box-shadow: none; border-radius: 10px; }
+.moodle-tabs button[aria-selected="true"] { background: white; color: black; }
+.moodle-tabs + .moodle-list { margin-top: 20px; }
+
+.moodle-list { background: white; border: 1px solid #ececec; border-radius: 16px; overflow: hidden; }
+.moodle-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 18px; }
+.moodle-row + .moodle-row { border-top: 1px solid #ececec; }
+.moodle-row:active { background: var(--accent-color-10); }
+.moodle-row > div { min-width: 0; }
+.moodle-row b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.moodle-row span { display: block; font-size: 0.9rem; color: #5a5a5a; margin-top: 3px; }
+.moodle-row .moodle-row-end { flex-shrink: 0; text-align: right; }
+.moodle-row .moodle-state.submitted, .moodle-row .moodle-state.marked { color: #0b7a00; }
+.moodle-row .moodle-state.draft { color: #a85500; }
+.moodle-empty { padding: 30px 0; }
+
+@media screen and (max-width: 600px) {
+   .moodle-header { flex-direction: column; gap: 14px; }
+   .moodle-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+   .moodle-row .moodle-row-end { text-align: left; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+}

@@ -1,7 +1,7 @@
 'use client'
 
 export default function Highlands() {
-  return <svg className="GrxndLandingHighlandsIllustration" aria-hidden="true" viewBox="0 0 1440 810" preserveAspectRatio="none">
+  return <svg className="lp-highlands" aria-hidden="true" viewBox="0 0 1440 810" preserveAspectRatio="none">
     <defs>
       <linearGradient id="grxnd-landing-highlands-fog" x2="0" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#fff" stopOpacity=".05"/></linearGradient>
       <linearGradient id="grxnd-landing-highlands-grass" x2=".2" y2="1"><stop stopColor="#c9e878"/><stop offset=".7" stopColor="#68ba86"/></linearGradient>

@@ -23,12 +23,28 @@ const variants = {
    }),
 };
 
-export default function FlashcardViewer({ flashcards }: { flashcards: Flashcard[]; }) {
+type FlashcardViewerProps = {
+   flashcards: Flashcard[];
+   /** Called once, when every card has been seen. */
+   onFinish?: () => void;
+}
+
+export default function FlashcardViewer({ flashcards, onFinish }: FlashcardViewerProps) {
    const [currentIndex, setCurrentIndex] = useState(0);
    const [direction, setDirection] = useState(1);
    const [transitioning, setTransitioning] = useState(false);
    const [showAnswer, setShowAnswer] = useState(false);
    const animating = useRef(false);
+   const seen = useRef(new Set<number>());
+   const finished = useRef(false);
+
+   useEffect(() => {
+      // Turning a card over is what counts as going through it.
+      if (showAnswer) seen.current.add(currentIndex);
+      if (finished.current || !flashcards.length || seen.current.size < flashcards.length) return;
+      finished.current = true;
+      onFinish?.();
+   }, [showAnswer, currentIndex]);
 
    useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {

@@ -17,6 +17,8 @@ import { pluralSuffixer } from "@/lib/str";
 import { createStudyPlan } from "@/app/actions/study-plan";
 import { useRouter } from "next/navigation";
 import { getExamDate } from "@/components/Onboarding/getExamDate";
+import { gradeOf } from "@/utils/studyEngine";
+import ChooseGrade from "@/components/ChooseGrade/ChooseGrade";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Spacing from "@/components/Spacing/Spacing";
 import Calendar from "@/components/Calendar/Calendar";
@@ -32,7 +34,10 @@ type CreateStudyPlanPageProps = {
    notes: Note[];
 }
 
-type StudyPlanStepSections = "subjects" | "exam-date" | "days" | "daily-duration" | "review"
+type StudyPlanStepSections = "subjects" | "exam-date" | "days" | "daily-duration" | "target-grade" | "review"
+
+/** The day they tapped, as midnight UTC like the official dates. Midnight in British Summer Time is still the day before on the server. */
+const calendarDay = (date: Date) => new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 
 export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanPageProps) {
    const { user, userPersonality } = useUser();
@@ -46,6 +51,9 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
    const [studyDays, setStudyDays] = useState<string[] | null>(null);
    const [dailyStudyDurationMins, setDailyStudyDurationMins] = useState(60);
    const [examDate, setExamDate] = useState<Date | null>(null);
+   const [targetGrade, setTargetGrade] = useState<string | null>(null);
+   // What they said in onboarding is the starting point.
+   const grade = targetGrade ?? gradeOf(userPersonality?.targetGrade);
 
    function getSubjectInfo () {
       if (!subjectChosen) return;
@@ -67,7 +75,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
       const answers = {
          ...userPersonality,
          sessionMinutes: `${dailyStudyDurationMins}`,
-         studyDays, subjectFullName, isDefaultSubject
+         studyDays, subjectFullName, isDefaultSubject, targetGrade: grade?.toLowerCase() ?? null
       } as any;
       const created = await createStudyPlan({ answers, examDate });
       if (created) {
@@ -100,6 +108,14 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
          return;
       }
       setTimeout(() => setStepSection("days"), 300);
+   }
+
+   function handleChooseDays () {
+      if (!studyDays?.length) {
+         toast.error("Please choose at least one day");
+         return;
+      }
+      setStepSection("daily-duration");
    }
 
    useEffect(() => {
@@ -163,6 +179,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                               <div className="box full dfb column">
                                  <div className="text-s bold-700 full accent-color-gradient-dark-text">Study Schedule</div>
                                  <div className="text-xs">{formatDuration(dailyStudyDurationMins)} for {studyDays?.length} {pluralSuffixer('day', studyDays?.length??0, 's')} a week</div>
+                                 {grade && <div className="text-xs">Aiming for {grade === "A" ? "an" : "a"} {grade}</div>}
                               </div>
                            </div>
                         </Card>
@@ -172,6 +189,26 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                            Finish <StudyPlanIllustration size={18} />
                         </AwaitButton>
                         <button className="xs pd-15 full outline-black tiny-shadow radius-20" onClick={() => setStepSection("exam-date")}>
+                           <ArrowLeft size={17} /> Back
+                        </button>
+                     </div>
+                  </>) : (stepSection == "target-grade") ? (<>
+                     <div className="box full dfb justify-center">
+                        <StudyPlannerLoader size={110} />
+                     </div>
+                     <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Target Grade</div>
+                     <div className="text-s full pd-1 text-center line-height-12">What do you want to get in <b>{subjectChosen}</b>?</div>
+                     <div className="box full pd-2 dfb justify-center">
+                        <ChooseGrade value={grade} onChange={setTargetGrade} />
+                     </div>
+                     <div className="box full pd-15 dfb column gap-10 mw-500">
+                        <button
+                           className="xs pd-15 full accent-hover radius-20"
+                           onClick={() => grade ? setStepSection("review") : toast.error("Please choose a grade")}
+                        >
+                           Next <ArrowRight size={17} />
+                        </button>
+                        <button className="xs pd-15 full outline-black tiny-shadow radius-20" onClick={() => setStepSection("daily-duration")}>
                            <ArrowLeft size={17} /> Back
                         </button>
                      </div>
@@ -190,10 +227,10 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                         <StudyDurationSlider value={dailyStudyDurationMins} defaultValue={60} onChange={setDailyStudyDurationMins} />
                      </div>
                      <div className="box full pd-15 dfb column gap-10 mw-500">
-                        <button className="xs pd-15 full accent-hover radius-20" onClick={() => setStepSection("review")}>
+                        <button className="xs pd-15 full accent-hover radius-20" onClick={() => setStepSection("target-grade")}>
                            Next <ArrowRight size={17} />
                         </button>
-                        <button className="xs pd-15 full outline-black tiny-shadow radius-20" onClick={() => setStepSection("subjects")}>
+                        <button className="xs pd-15 full outline-black tiny-shadow radius-20" onClick={() => setStepSection("days")}>
                            <ArrowLeft size={17} /> Back
                         </button>
                      </div>
@@ -204,10 +241,10 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                      <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text">Study Days</div>
                      <div className="text-s full pd-1 text-center line-height-12">What days in the week do you want to study <b>{subjectChosen}</b>?</div>
                      <div className="box full pd-2 dfb justify-center">
-                        <ChooseDays onSelect={days => setStudyDays(days)} />
+                        <ChooseDays defaultDays={studyDays ?? []} onSelect={days => setStudyDays(days)} />
                      </div>
                      <div className="box full pd-15 dfb column gap-10 mw-500">
-                        <button className="xs pd-15 full accent-hover radius-20" onClick={() => setStepSection("daily-duration")}>
+                        <button className="xs pd-15 full accent-hover radius-20" onClick={handleChooseDays}>
                            Next <ArrowRight size={17} />
                         </button>
                         <button className="xs pd-15 full outline-black tiny-shadow radius-20" onClick={() => setStepSection("exam-date")}>
@@ -238,7 +275,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                      </>) : (<>
                         <div className="text-s full pd-1 text-center line-height-12">When is your test or exam?</div>
                         <div className="box full pd-2 dfb justify-center">
-                           <Calendar onSelect={date => setExamDate(date)} />
+                           <Calendar onSelect={date => setExamDate(calendarDay(date))} />
                         </div>
                      </>)}
                      <div className="box full pd-15 dfb column gap-10 mw-500">
@@ -269,6 +306,7 @@ export default function CreateStudyPlanPage({ quizzes, notes }: CreateStudyPlanP
                                     key={index} className={`study-plan-subject-btn ${subjectChosen == subject ? "selected" : ""}`}
                                     onClick={() => {
                                        setSubjectChosen(subject)
+                                       setExamDate(null);
                                        handleChooseSubject();
                                     }}
                                  >

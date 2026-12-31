@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { updateStudySchedule } from "@/app/actions/study-plan";
 import { formatDuration } from "@/utils/date";
 import { getStudyDays, MAX_SESSION_MINUTES, weekdays } from "@/utils/studyPlan";
+import { gradeOf } from "@/utils/studyEngine";
+import ChooseGrade from "@/components/ChooseGrade/ChooseGrade";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import ChooseDays from "@/components/Calendar/ChooseDays";
@@ -18,15 +20,17 @@ type EditStudyPlanPageProps = {
    subject: string;
    days: number[];
    minutes: number;
+   targetGrade: string | null;
 }
 
-export default function EditStudyPlanPage ({ planId, subject, days, minutes }: EditStudyPlanPageProps) {
+export default function EditStudyPlanPage ({ planId, subject, days, minutes, targetGrade }: EditStudyPlanPageProps) {
    const router = useRouter();
    const planUrl = `/study-plans/${encodeURIComponent(planId)}`;
    const currentDays = Object.keys(weekdays).filter(day => days.includes(weekdays[day]));
 
    const [studyDays, setStudyDays] = useState<string[]>(currentDays);
    const [sessionMinutes, setSessionMinutes] = useState(minutes);
+   const [grade, setGrade] = useState<string | null>(gradeOf(targetGrade));
 
    async function handleSave (callback: Function) {
       if (!studyDays.length) {
@@ -34,7 +38,9 @@ export default function EditStudyPlanPage ({ planId, subject, days, minutes }: E
          callback();
          return;
       }
-      const saved = await updateStudySchedule(planId, { days: getStudyDays(studyDays), minutes: sessionMinutes }).catch(() => false);
+      const saved = await updateStudySchedule(planId, {
+         days: getStudyDays(studyDays), minutes: sessionMinutes, ...(grade ? { targetGrade: grade } : {}),
+      }).catch(() => false);
       if (saved) {
          toast.success("Updated Study Plan");
          router.replace(planUrl);
@@ -49,7 +55,12 @@ export default function EditStudyPlanPage ({ planId, subject, days, minutes }: E
          <div className="box full pd-1 dfb column gap-05 align-center no-select">
             <Spacing size={1} />
             <div className="text-xxl full text-center bold-700 accent-color-gradient-dark-text line-height-12">Edit Study Plan</div>
-            <div className="text-s full pd-1 text-center line-height-12">Change when you study <b>{subject}</b></div>
+            <div className="text-s full pd-1 text-center line-height-12">Change how you study <b>{subject}</b></div>
+
+            <div className="text-m full text-center bold-600 mt-2">Target Grade</div>
+            <div className="box full pd-15 dfb justify-center">
+               <ChooseGrade value={grade} onChange={setGrade} />
+            </div>
 
             <div className="text-m full text-center bold-600 mt-2">Study Days</div>
             <div className="box full pd-15 dfb justify-center">

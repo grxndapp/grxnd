@@ -11,6 +11,7 @@ import { StudyPlan, StudySession } from "@/types/global2";
 import { useUser } from "@/hooks/useUser";
 import { useEffect, useState } from "react";
 import { formatStudyDays, isExamToday } from "@/utils/studyPlan";
+import { sessionProgress } from "@/utils/studyEngine";
 import { TryAgainLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Card from "@/components/Card/Card";
@@ -74,7 +75,7 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
    // StudyPlanCard only shows plans with tasks left today. List the rest, so every plan can be opened.
    const otherPlans = sortPlansByDaysTillExam().filter(plan => {
       const session = planSessions[plan.planId]?.session;
-      return !session || session.status === "completed" || !session.tasks.some(t => !t.done);
+      return !session || session.status === "completed" || !sessionProgress(session.tasks).open.length;
    });
 
    return (

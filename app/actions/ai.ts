@@ -1,10 +1,41 @@
 "use server"
 import { convertPdfFileToBase64 } from "@/utils/aiFileHandling";
 import { extractJson } from "@/utils/extractJson";
-import { normalizeText } from "@/utils/validate";
-import { validateKatex } from "@/utils/validateKatex";
+import { dropBrokenQuestions } from "@/utils/dropBrokenQuestions";
+import { officeFileText } from "@/utils/officeFileText";
 import { getCurrentUser } from "./user";
-import { get, del } from "@vercel/blob";
+import { trackServerError } from "@/lib/tracking";
+import { get } from "@vercel/blob";
+import { db } from "@/db";
+import { userOnboardingTable } from "@/db/schemas";
+import { eq } from "drizzle-orm";
+import { isPastSchool } from "@/lib/studentType";
+
+/** The other models the note makers ask for. Anything else sent by a browser is ignored, because we pay for it. */
+const ExtraModels = ["openai/gpt-6.1-terra", "z-ai/glm-5.3-flash"];
+const AI_TIME_LIMIT = 240_000;
+
+/** One request to the AI. Throws if there's no answer, or none we can use. */
+async function askAi (body: string, timeLimit: number): Promise<any> {
+   const res = await fetch(OpenRouterApiUrl, {
+      method: "POST",
+      headers: {
+         "Authorization": `Bearer ${process.env.AI_API_KEY!}`,
+         "Content-Type": "application/json"
+      },
+      body,
+      signal: AbortSignal.timeout(timeLimit),
+   });
+   const response = await res.json();
+   if (!response.choices?.length) throw new Error(`The AI didn't answer (${res.status}): ${response.error?.message ?? "no reason given"}`);
+
+   const answer = response.choices[0].message?.content;
+   if (!answer) throw new Error("The AI gave an empty answer");
+
+   const json: unknown = extractJson(answer);
+   if (typeof json === "string") throw new Error("The AI's answer couldn't be read");
+   return dropBrokenQuestions(json);
+}
 
 type GenerateUsingAiParams = {
    prompt: string;
@@ -20,7 +51,7 @@ type GenerateUsingAiParams = {
 
 const OpenRouterApiUrl = "https://openrouter.ai/api/v1/chat/completions";
 const AiModel = "anthropic/claude-haiku-5.5" // "moonshotai/kimi-k3.1-pro"
-const SystemPrompt = `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher).
+const SchoolIntro = `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher).
 
 ## SQA STYLE
 - Align explanations with the SQA curriculum and use the terminology and marking conventions students see in SQA exams (command words such as "describe", "explain", "evaluate", and how many marks each typically carries).
@@ -29,7 +60,21 @@ const SystemPrompt = `You are a study assistant helping Scottish secondary schoo
 - Be encouraging but honest about gaps in the student's understanding. Never validate a wrong answer.
 - Keep explanations concise unless the student asks for more depth.
 
-### BANNED LATEX (NEVER USE, NO EXCEPTIONS)
+`;
+
+const PastSchoolIntro = `You are a study assistant helping students who have left high school: at university, at college, or studying independently.
+
+## LEVEL AND STYLE
+- Pitch explanations at university level, unless the request or the student's own material shows a different level. Then match that. Use the terminology, notation and conventions of the subject at that level.
+- When the student gives their own lecture material, follow its definitions, notation, scope and order.
+- Structure answers the way university and college exams and coursework are marked: accurate reasoning, evidence, and application rather than recall alone.
+- Do not mention or follow a school exam board such as the SQA, unless the request names a school level (National 5, Higher or Advanced Higher).
+- Be encouraging but honest about gaps in the student's understanding. Never validate a wrong answer.
+- Keep explanations concise unless the student asks for more depth.
+
+`;
+
+const FormatRules = `### BANNED LATEX (NEVER USE, NO EXCEPTIONS)
 These commands are completely forbidden anywhere in the response, inside or outside maths, in every field:
 - \\begin and \\end (this bans array, aligned, align, matrix, pmatrix, bmatrix, cases, equation, gathered, split and every other environment)
 - \\hline
@@ -131,7 +176,16 @@ Before sending, verify ALL of these:
 (12) there is no \\begin, \\end, \\hline, \\cline or \\multicolumn anywhere in the response.
 If any check fails, fix it before responding.`;
 
+/** Students past high school get their own opening. School students, and anyone we can't look up, get the school one. */
+async function systemPromptFor (userid: string) {
+   const [onboarding] = await db.select({ studentType: userOnboardingTable.studentType }).from(userOnboardingTable)
+      .where(eq(userOnboardingTable.userid, userid)).limit(1)
+      .catch(() => []);
+   return (isPastSchool(onboarding?.studentType) ? PastSchoolIntro : SchoolIntro) + FormatRules;
+}
+
 export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat, customModel }: GenerateUsingAiParams) {
+   let userid: string | undefined;
    try {
       console.info("[Grxnd] generateUsingAi called");
 
@@ -145,7 +199,10 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat,
          }
       }
 
+      userid = user.userid;
+
       let fileData;
+      let fileText: string | null = null;
       if (file) {
          // Verify the file belongs to this user
          if (!file.pathname.startsWith(`grxnd-uploads/${user.email}/`)) {
@@ -181,8 +238,18 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat,
             type: blob.blob.contentType ?? "application/octet-stream"
          });
 
-         // YOUR EXISTING FUNCTION
-         fileData = await convertPdfFileToBase64(originalFile);
+         // The AI only opens PDFs, so the words are taken out of the other kinds.
+         try {
+            fileText = await officeFileText(originalFile);
+         } catch (err) {
+            console.error(err);
+            return {
+               success: false,
+               data: undefined,
+               error: "We couldn't read that file. Save it as a PDF and try again."
+            }
+         }
+         if (fileText === null) fileData = await convertPdfFileToBase64(originalFile);
       }
       // let fileData;
       // if (file) {
@@ -190,7 +257,9 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat,
       //    fileData = convertedPdf;
       // }
 
-      const content = file
+      const content = file && fileText !== null
+         ? `${prompt}\n\nThe uploaded file "${file.name}" (its words only, so don't comment on missing pictures or graphs):\n<file>\n${fileText}\n</file>`
+         : file
          ? [
             { type: "text", text: prompt },
             { type: "file", file: { filename: file.name, file_data: fileData } }
@@ -203,231 +272,42 @@ export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat,
             : prompt);
 
 
-      const openRouterResponse = await fetch(OpenRouterApiUrl, {
-         method: "POST",
-         headers: {
-            "Authorization": `Bearer ${process.env.AI_API_KEY!}`,
-            "Content-Type": "application/json"
-         },
-         body: JSON.stringify({
-            model: customModel ?? AiModel,
-            messages: [
-               { role: "system", content: SystemPrompt },
-               { role: "user", content: content }
-            ],
-            temperature: 0.2,
-            top_p: 0.95,
-            stream: false,
-            reasoning: { effort: "medium" },
-            response_format: responseFormat ?? undefined
-         })
+      const body = JSON.stringify({
+         model: customModel && ExtraModels.includes(customModel) ? customModel : AiModel,
+         messages: [
+            { role: "system", content: await systemPromptFor(user.userid!) },
+            { role: "user", content: content }
+         ],
+         temperature: 0.2,
+         top_p: 0.95,
+         stream: false,
+         reasoning: { effort: "medium" },
+         response_format: responseFormat ?? undefined
       });
 
-      const response = await openRouterResponse.json();
-      const result = response.choices[0].message.content;
-
-      if (!result) return {
-         success: false,
-         data: undefined,
-         error: "No Quiz Found, Please try again later"
-      }
-      
-      // try to extract the json result
-      const jsonResult: any = extractJson(result);
-      if (typeof jsonResult == "string") {
-         return {
-            success: false,
-            data: undefined,
-            error: jsonResult
-         }
+      const startedAt = Date.now();
+      let data = await askAi(body, AI_TIME_LIMIT).catch((err: unknown) => err as Error);
+      if (data instanceof Error) {
+         // A busy AI or an answer that can't be read is usually fine the second time. Only try
+         // again while there's time left, because Vercel stops the request after 5 minutes.
+         const timeLeft = AI_TIME_LIMIT - (Date.now() - startedAt);
+         if (timeLeft < AI_TIME_LIMIT / 2) throw data;
+         console.error("[Grxnd] AI failed, trying again:", data.message);
+         data = await askAi(body, timeLeft);
       }
 
       return {
          success: true,
-         data: jsonResult,
+         data,
          error: undefined
       };
-
-      const validatedRawString = normalizeText(result);
-      if (validatedRawString) {
-
-      }
-
-      return {
-         success: false,
-         data: undefined,
-         error: "Please try again later"
-      }
    } catch (err) {
       console.error(err);
+      await trackServerError(err, "AI", userid);
       return {
          success: false,
          data: undefined,
          error: "Please try again later"
       }
-   }
-}
-
-
-
-export async function aiFileUpload (prompt: string, file: File) {
-   try {
-      // Convert PDF into Base64
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const base64PDF = buffer.toString("base64");
-      const fileData = `data:application/pdf;base64,${base64PDF}`;
-
-      const openRouterResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-         method: "POST",
-         headers: {
-            "Authorization": `Bearer ${process.env.AI_API_KEY!}`,
-            "Content-Type": "application/json"
-         },
-         body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
-            messages: [
-               {
-                  role: "system",
-                  content: `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher). 
-- Align explanations with the SQA curriculum and use terminology/marking conventions the student would see in an SQA exam (e.g. command words like "describe", "explain", "evaluate" and how many marks they typically carry).
-- Break down answers the way SQA markers expect: clear structure, correct use of command words, and appropriate depth for the qualification level.
-- When helpful, reference relevant SQA subject specifications or past paper style.
-- Be encouraging but honest about gaps in the student's understanding — don't just validate wrong answers.
-- Keep explanations concise unless the student asks for more depth.
-- Return plain text unless the user's app requires structured JSON output.`
-               },
-               {
-                  role: "user",
-                  content: [
-                     { type: "text", text: prompt },
-                     { type: "file", file: { filename: file.name, file_data: fileData } }
-                  ]
-               }
-            ],
-            temperature: 0.88,
-            top_p: 0.95,
-            stream: false,
-            reasoning: { effort: "low" },
-         })
-      });
-      const response = await openRouterResponse.json();
-      console.log(response.choices[0].message.content);
-      return extractJson(response.choices[0].message.content);
-   } catch (err) {
-      console.error(err)
-      return false;
-   }
-}
-
-export async function callChatGPT (prompt: string) {
-   try {
-      const openRouterResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-         method: "POST",
-         headers: {
-            "Authorization": `Bearer ${process.env.AI_API_KEY!}`,
-            "Content-Type": "application/json"
-         },
-         body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
-            messages: [
-               {
-                  role: "system",
-                  content: `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher). 
-- Align explanations with the SQA curriculum and use terminology/marking conventions the student would see in an SQA exam (e.g. command words like "describe", "explain", "evaluate" and how many marks they typically carry).
-- Break down answers the way SQA markers expect: clear structure, correct use of command words, and appropriate depth for the qualification level.
-- When helpful, reference relevant SQA subject specifications or past paper style.
-- Be encouraging but honest about gaps in the student's understanding — don't just validate wrong answers.
-- Keep explanations concise unless the student asks for more depth.
-- Return plain text unless the user's app requires structured JSON output.`
-               },
-               {
-                  role: "user",
-                  content: prompt
-               }
-            ],
-            temperature: 0.88,
-            top_p: 0.95,
-            stream: false,
-            reasoning: { effort: "low" },
-         })
-      });
-      const response = await openRouterResponse.json();
-      console.log(response.choices[0].message.content);
-      const result = response.choices[0].message.content;
-
-      if (!result) {
-         return false;
-      }
-
-      return extractJson(result);
-   } catch (err) {
-      console.error(err)
-      return false;
-   }
-}
-
-export async function llmForMarkdownAndJson (prompt: string) {
-   try {
-      const openRouterResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-         method: "POST",
-         headers: {
-            "Authorization": `Bearer ${process.env.AI_API_KEY!}`,
-            "Content-Type": "application/json"
-         },
-         body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
-            messages: [
-               {
-                  role: "system",
-                  content: `You are a study assistant helping Scottish secondary school students prepare for SQA exams (National 5, Higher, and Advanced Higher). 
-- Align explanations with the SQA curriculum and use terminology/marking conventions the student would see in an SQA exam (e.g. command words like "describe", "explain", "evaluate" and how many marks they typically carry).
-- Break down answers the way SQA markers expect: clear structure, correct use of command words, and appropriate depth for the qualification level.
-- When helpful, reference relevant SQA subject specifications or past paper style.
-- Be encouraging but honest about gaps in the student's understanding — don't just validate wrong answers.
-- Keep explanations concise unless the student asks for more depth.
-- Return plain text unless the user's app requires structured JSON output.`
-               },
-               {
-                  role: "user",
-                  content: prompt
-               }
-            ],
-            temperature: 0.88,
-            top_p: 0.95,
-            stream: false,
-            reasoning: { effort: "low" },
-         })
-      });
-      const response = await openRouterResponse.json();
-      const result = response.choices[0].message.content;
-      if (!result) return false;
-
-      const jsonResult: any = extractJson(result);
-      const errors: string[] = [];
-
-      jsonResult.quiz.forEach((question: any, index: number) => {
-         const fields = [
-            question.question,
-            ...question.options,
-            question.explanation,
-         ];
-
-         fields.forEach((content, fieldIndex) => {
-            const result = validateKatex(content);
-            if (!result.valid) {
-               errors.push(`Question ${index + 1}, field ${fieldIndex}: ` + JSON.stringify(result.errors));
-            }
-         });
-      });
-
-      if (errors.length === 0) {
-         return jsonResult;
-      } else {
-         return await llmForMarkdownAndJson(prompt);
-      }
-   } catch (err) {
-      console.error(err)
-      return false;
    }
 }

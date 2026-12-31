@@ -27,7 +27,10 @@ export default async function page ({ params }: ForgotPwdPageProps) {
 
    try {
       const { code } = await params;
-      const [forgotPassword] = await db.select().from(forgotPasswordTable).where(eq(forgotPasswordTable.forgottenPasswordCode, code)).limit(1);
+      const [forgotPassword] = await db.select({
+         forgottenPasswordCode: forgotPasswordTable.forgottenPasswordCode,
+         createdAt: forgotPasswordTable.createdAt,
+      }).from(forgotPasswordTable).where(eq(forgotPasswordTable.forgottenPasswordCode, code)).limit(1);
    
       return (
          <ForgotPasswordPage forgotPassword={forgotPassword ? sanitise(forgotPassword) : null} />

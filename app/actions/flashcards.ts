@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { flashcardsTable } from "@/db/schemas";
 import { uuid } from "@/utils/uuid";
 import { and, eq } from "drizzle-orm";
+import { forgetDeletedMaterial } from "@/lib/forgetMaterial";
 import { recordStudyStreak } from "./studyStreak";
 
 export async function createFlashcard (subjectInfo: string, flashcardJson: string, noteid?: string, topic?: string) {
@@ -37,6 +38,26 @@ export async function createFlashcard (subjectInfo: string, flashcardJson: strin
    }
 }
 
+/** One of the user's own decks, or null. */
+export async function getFlashcard (flashcardId: string) {
+   try {
+      const result = await dalRequireAuth(user =>
+         dalDbOperation(async () => {
+            const [deck] = await db.select().from(flashcardsTable)
+               .where(and(
+                  eq(flashcardsTable.userid, user.userid!),
+                  eq(flashcardsTable.flashcardId, flashcardId),
+               )).limit(1);
+            return deck ?? null;
+         })
+      );
+      return result.success ? result.data : null;
+   } catch (err) {
+      console.log(err);
+      return null;
+   }
+}
+
 export async function deleteFlashcard (flashcardId: string) {
    try {
       const result = await dalRequireAuth(user =>
@@ -47,6 +68,7 @@ export async function deleteFlashcard (flashcardId: string) {
                   eq(flashcardsTable.userid, user.userid!),
                   eq(flashcardsTable.flashcardId, flashcardId),
                ));
+            await forgetDeletedMaterial(user.userid!, flashcardId);
             return res.rowCount == 1;
          })
       );

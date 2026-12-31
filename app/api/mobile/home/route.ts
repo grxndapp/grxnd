@@ -4,20 +4,23 @@ import { db } from "@/db";
 import { notesTable, quizzesTable } from "@/db/schemas";
 import { deactivateStudyPlan } from "@/app/actions/study-plan";
 import { getTodayStudyCards } from "@/lib/todayStudyCards";
+import { getStudyStreak } from "@/app/actions/studyStreak";
 import { awardPointsForCompletedSessions } from "@/app/actions/record-study-plan";
 import { getDashboardMode, isExamToday, isStudyDay, pastExamDay } from "@/utils/studyPlan";
 import { fullSubjectBreakDown } from "@/utils/subjects";
 import { getToday } from "@/utils/date";
-import { StudyPlan } from "@/types/global2";
+import { gradeOf, passMarkFor, sessionProgress } from "@/utils/studyEngine";
+import { sessionForApp } from "@/lib/mobile/planTasks";
+import { StudyPlan, StudySession } from "@/types/global2";
 import { subjectInfo, subjectInfoFromFullName } from "@/lib/mobile/subjects";
 import { authed, ok, plain } from "@/lib/mobile/http";
 
 // Data for the Pro home page (app/home/page.tsx + HomePage.tsx + StudyPlanCard.tsx).
 // Non-Pro users get subscription_required; the app shows its paywall home instead.
-export async function GET () {
+export async function GET (request: Request) {
    return authed(async user => {
       // Home only shows the latest quiz and note, so don't load all of them.
-      const [[lastQuizRow], [lastNoteRow], { plans, planSessions, today }] = await Promise.all([
+      const [[lastQuizRow], [lastNoteRow], { plans, planSessions, today }, streak] = await Promise.all([
          db.select({
                quizId: quizzesTable.quizId, subject: quizzesTable.subject, subjectLevel: quizzesTable.subjectLevel,
                topic: quizzesTable.topic, score: quizzesTable.score, scorePercentage: quizzesTable.scorePercentage,
@@ -26,6 +29,7 @@ export async function GET () {
             .from(quizzesTable).where(eq(quizzesTable.userid, user.userid!)).orderBy(desc(quizzesTable.createdAt)).limit(1),
          db.select().from(notesTable).where(eq(notesTable.userid, user.userid!)).orderBy(desc(notesTable.createdAt)).limit(1),
          getTodayStudyCards(user.userid!),
+         getStudyStreak(),
       ]);
 
       const mode = getDashboardMode(!!lastQuizRow || !!lastNoteRow, plans);
@@ -49,7 +53,7 @@ export async function GET () {
       const visible = sorted.flatMap(plan => {
          const session = planSessions[plan.planId]?.session ?? null;
          if (!isStudyDay(plan, today) || !session) return [];
-         if (session.status === "completed" || !session.tasks.some(t => !t.done)) return [];
+         if (session.status === "completed" || !sessionProgress(session.tasks).open.length) return [];
          if (session.planId !== plan.planId || session.day !== today) return [];
 
          const info = subjectInfoFromFullName(plan.subjectInformation ?? "");
@@ -63,9 +67,10 @@ export async function GET () {
             subjectPageUrl: info.subjectPageUrl,
             examDate: plan.examDate,
             daysLeft: daysLeft(plan),
+            passMark: passMarkFor(plan.targetGrade),
             session: {
                id: session.id, planId: session.planId, day: session.day, status: session.status,
-               tasks: session.tasks,
+               tasks: sessionForApp(request, session).tasks,
             },
          }];
       });
@@ -99,11 +104,20 @@ export async function GET () {
       // Every active plan, not only today's: the app schedules study reminders from these.
       const reminders = plans.map(plan => ({
          planId: plan.planId,
+         /** What today's session has next, so today's reminder can name it. */
+         nextTopic: sessionProgress(planSessions[plan.planId]?.session?.tasks ?? []).open[0]?.source.name ?? null,
+         targetGrade: gradeOf(plan.targetGrade),
          subjectFullName: subjectInfoFromFullName(plan.subjectInformation ?? "").subjectFullName,
          days: plan.days, startDate: plan.startDate, examDate: plan.examDate,
-         doneToday: planSessions[plan.planId]?.session?.day === today && planSessions[plan.planId]?.session?.status === "completed",
+         doneToday: nothingLeft(planSessions[plan.planId]?.session ?? null, today),
       }));
 
-      return ok(plain({ mode, examsToday, plans: visible, reminders, lastQuiz, lastNote }));
+      return ok(plain({ mode, examsToday, plans: visible, reminders, streak: streak.currentStreak, lastQuiz, lastNote }));
    }, { subscriber: true });
+}
+
+/** Finished, or moved on from everything that was left. There's nothing to remind them about. */
+function nothingLeft (session: StudySession | null, today: string) {
+   if (!session || session.day !== today) return false;
+   return session.status === "completed" || (session.tasks.length > 0 && sessionProgress(session.tasks).open.length === 0);
 }

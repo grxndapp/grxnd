@@ -12,10 +12,13 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { saveUserOnboarding } from "../actions/onboarding";
 import { titleCase } from "@/lib/str";
+import { toast } from "sonner";
 import { StudyPersonality } from "./StudyPersonality";
 import { generateUsingAi } from "../actions/ai";
 import { quizMakerPrompt } from "@/prompts/quizMaker";
 import { ResponseFormats } from "@/prompts/responseFormats";
+import { trackOnboardingStep } from "@/lib/activity";
+import type { OnboardingStep } from "@/lib/onboardingSteps";
 import { scrollAllToTop } from "@/utils/ui";
 import Spacing from "@/components/Spacing/Spacing";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
@@ -171,11 +174,12 @@ export default function OnboardingPage ({ user }: { user: Pick<User, "name" | "i
          prompt: quizMakerPrompt({ subjectLevel, subject, subjectTopic, numberOfQuestions: 2, style: "mix" }),
          responseFormat: ResponseFormats.QuizMaker
       })
-      if (data.success == false) {
+      if (data.success == false || !data.data.quiz?.length) {
+         toast.error("Couldn't make your quiz. Please try again.");
          setStepSection("questions");
          return;
       }
-      setAiQuiz(data.data.quiz || null);
+      setAiQuiz(data.data.quiz);
    }
 
    async function handleSaveOnboardingAnswers () {
@@ -211,7 +215,7 @@ export default function OnboardingPage ({ user }: { user: Pick<User, "name" | "i
    function nextStep () {
       setTimeout(() => {
          if (step == (questions.length-1)) {
-            setStepSection((answers.activity === "quiz") ? "quiz" : "personality");
+            setStepSection((answers.studentType === "school" && answers.activity === "quiz") ? "quiz" : "personality");
          } else {
             setStep(prev => prev+1)
          }
@@ -241,6 +245,13 @@ export default function OnboardingPage ({ user }: { user: Pick<User, "name" | "i
          nextStep();
       }
    }
+
+   useEffect(() => {
+      trackOnboardingStep(
+         stepSection === "questions" ? questions[step].id as OnboardingStep
+            : stepSection === "personality" ? "finished" : stepSection
+      );
+   }, [step, stepSection]);
 
    useEffect(() => {
       scrollAllToTop();
@@ -422,7 +433,14 @@ export default function OnboardingPage ({ user }: { user: Pick<User, "name" | "i
 
                            {currentStep().buttonLabel && (
                               <div className="box full pd-1 mt-1 dfb justify-center">
-                                 <button className="s full mw-500 radius-30 pd-15 accent-hover" onClick={nextStep}>
+                                 <button className="s full mw-500 radius-30 pd-15 accent-hover" onClick={() => {
+                                    // Without a study day there's nothing to plan around.
+                                    if (currentStep().type === "multiple" && !currentStepAnswer()?.length) {
+                                       toast.error("Please pick at least one day");
+                                       return;
+                                    }
+                                    nextStep();
+                                 }}>
                                     {currentStep().buttonLabel}
                                  </button>
                               </div>

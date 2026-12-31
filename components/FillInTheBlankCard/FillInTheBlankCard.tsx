@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { motion, useAnimationControls } from "framer-motion";
-import { Play, RotateCw } from "lucide-react";
+import { ArrowRight, Play, RotateCw } from "lucide-react";
+import Link from "next/link";
+import type { StudyTaskOutcome } from "@/lib/recordStudyTask";
 import { titleCase } from "@/lib/str";
 import Spacing from "../Spacing/Spacing";
 import styles from "./FillInTheBlankCard.module.css";
@@ -18,13 +20,16 @@ type Props = {
    questions: Question[];
    subjectInfo: any;
    topic: string;
-   onComplete?: () => void;
+   /** Their score out of 100. */
+   onComplete?: (percentage: number) => void;
+   /** Set when these questions were a study plan task. */
+   outcome?: StudyTaskOutcome | null;
    onMakeNew?: () => void;
 };
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
-export default function FillInTheBlankCard({ title, questions, topic, onComplete, subjectInfo, onMakeNew }: Props) {
+export default function FillInTheBlankCard({ title, questions, topic, onComplete, subjectInfo, onMakeNew, outcome }: Props) {
    const controls = useAnimationControls();
 
    const [index, setIndex] = useState(0);
@@ -57,9 +62,17 @@ export default function FillInTheBlankCard({ title, questions, topic, onComplete
             color={subjectInfo.subjectColor}
          />
       </div>
-      <div className="text-xxs pd-1 full">You can try again or make a new one</div>
+      {outcome ? (<>
+         <div className="text-s full bold-600">{outcome.message.title}</div>
+         <div className="text-xs full">{outcome.message.text}</div>
+         <div className="box full pd-1">
+            <Link href={`/study-plans/${outcome.planId}`} className="box fit">
+               <button className="xxs pd-13 pdx-3 radius-20 accent-hover">Continue Session <ArrowRight size={17} /></button>
+            </Link>
+         </div>
+      </>) : <div className="text-xxs pd-1 full">You can try again or make a new one</div>}
       <div className="box full pd-1 dfb wrap gap-10">
-         <button className="xxs pd-13 pdx-3 radius-20 accent-hover" onClick={restartFitb}><RotateCw size={17} /> Restart</button>
+         <button className={`xxs pd-13 pdx-3 radius-20 ${outcome ? "outline-black tiny-shadow" : "accent-hover"}`} onClick={restartFitb}><RotateCw size={17} /> Restart</button>
          <button className="xxs pd-13 pdx-3 radius-20 outline-black tiny-shadow" onClick={() => { if (onMakeNew) onMakeNew(); }}>
             <Play size={17} /> New Questions
          </button>
@@ -87,7 +100,7 @@ export default function FillInTheBlankCard({ title, questions, topic, onComplete
       if (animating || !showFeedback) return;
       if (index === questions.length - 1) {
          setCompleted(true);
-         onComplete?.();
+         onComplete?.(Math.round((correctAnswers / questions.length) * 100));
          return;
       }
       setAnimating(true);

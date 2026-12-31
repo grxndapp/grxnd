@@ -1,9 +1,9 @@
 'use client'
 import '@/styles/quiz.css'
 import { useRouter } from 'next/navigation';
-import { cloneElement, useEffect, useState } from 'react'
+import { cloneElement, useState } from 'react'
 import { toast } from 'sonner';
-import { ArrowRightFromLine, CircleCheck, RotateCcw, TrendingUp } from 'lucide-react';
+import { ArrowRight, ArrowRightFromLine, CircleCheck, RotateCcw, TrendingUp } from 'lucide-react';
 import { saveUserQuiz } from '../actions/quiz';
 import { titleCase } from '@/lib/str';
 import { subjectCombinator } from '../subject/[level]/[subjectName]/clientHelper';
@@ -15,7 +15,10 @@ import RenderMarkdown from '@/components/RenderMarkdown/RenderMarkdown';
 import Card from '@/components/Card/Card';
 import { HomePageCardStyles } from '@/styles-extra/styles';
 import { StudyActivity } from '@/components/StudyActivity/StudyActivityContext';
+import { trackPlanActivity } from '../actions/record-study-plan';
+import type { StudyTaskOutcome } from '@/lib/recordStudyTask';
 import { StudyPlanIllustration } from '@/components/StudyMethodIcons/StudyMethodIcons';
+import QuizMistakes, { type QuizMistake } from './QuizMistakes';
 import StudyDiagram from '@/components/StudyDiagram/StudyDiagram';
 
 
@@ -80,11 +83,12 @@ type QuizViewerProps = {
       label: React.ReactNode | string;
       href: string;
    }
-   onCompleteQuiz?: (info: { quizId: string, scorePercentage: number, score: number }) => void;
+   /** Resolves to how it went against the study plan's pass mark, if this quiz was one of its tasks. */
+   onCompleteQuiz?: (info: { quizId: string, scorePercentage: number, score: number }) => Promise<StudyTaskOutcome | null>;
 }
 
 export default function QuizViewer ({
-   noteid, quiz, subject, subjectLevel, subjectTopic, onCompleteQuiz, currentStudyActivity
+   noteid, quiz, subject, subjectLevel, subjectTopic, onCompleteQuiz, currentStudyActivity, makeNewQuiz
 }: QuizViewerProps) {
    const router = useRouter();
 
@@ -98,6 +102,10 @@ export default function QuizViewer ({
    const [retake, setRetake] = useState(false);
    const [showAnswerExplanation, setShowAnswerExplanation] = useState(false);
    const [savedQuizId, setSavedQuizId] = useState<string | null>(null);
+   const [mistakes, setMistakes] = useState<QuizMistake[]>([]);
+   const [outcome, setOutcome] = useState<StudyTaskOutcome | null>(null);
+   const [marking, setMarking] = useState(false);
+   const [saveFailed, setSaveFailed] = useState(false);
 
    const answerQuestion = () => {
       if (!quizQuestions) return;
@@ -106,17 +114,15 @@ export default function QuizViewer ({
       } else {
          setQuestionAnswered(true);
          if (optionChosen == quizQuestions[questionIndex].answerIndex) setScore((prev)=>prev+1);
+         else setMistakes(prev => [...prev, { question: quizQuestions[questionIndex], chosen: optionChosen }]);
       }
    }
-
-   useEffect(() => {
-      if (quizFormDisplay == "end") {
-      }
-   }, [quizFormDisplay])
 
    const retakeQuiz = () => {
       setRetake(true)
       setScore(0)
+      setMistakes([])
+      setOutcome(null)
       setOptionChosen(undefined)
       setQuestionIndex(0)
       setQuestionAnswered(false)
@@ -129,25 +135,7 @@ export default function QuizViewer ({
       setShowAnswerExplanation(false);
       if (questionIndex+1 >= quizQuestions.length) {
          setQuizFormDisplay('end');
-         if (!retake) {
-            const res: any = await saveUserQuiz({
-               subjectLevel: titleCase(subjectLevel),
-               subject: titleCase(subject),
-               subjectTopic: titleCase(subjectTopic),
-               score,
-               scorePercentage: ((score/quizQuestions.length)*100),
-               pointsGained: (score*SCORE_INCREMENTOR_VAL),
-               quizJson: JSON.stringify(quiz),
-               noteid
-            })
-            setSavedQuizId(res);
-            if (res && onCompleteQuiz) {
-               onCompleteQuiz({
-                  quizId: res, score,
-                  scorePercentage: ((score/quizQuestions.length)*100)
-               })
-            }
-         }
+         if (!retake) await saveQuiz();
       } else {
          setOptionChosen(undefined);
          setQuestionAnswered(false);
@@ -155,7 +143,44 @@ export default function QuizViewer ({
       }
    }
 
+   async function saveQuiz () {
+      const scorePercentage = Math.round((score/quizQuestions.length)*100);
+      setMarking(saveFailed || !!currentStudyActivity?.planTask);
+      try {
+         const res: any = await saveUserQuiz({
+            subjectLevel: titleCase(subjectLevel),
+            subject: titleCase(subject),
+            subjectTopic: titleCase(subjectTopic),
+            score, scorePercentage,
+            pointsGained: (score*SCORE_INCREMENTOR_VAL),
+            quizJson: JSON.stringify(quiz),
+            noteid
+         })
+         setSavedQuizId(res);
+         setSaveFailed(!res);
+         if (res && onCompleteQuiz) setOutcome(await onCompleteQuiz({ quizId: res, score, scorePercentage }));
+      } catch {
+         setSaveFailed(true);
+      } finally {
+         setMarking(false);
+      }
+   }
+
    const subjectInfo = subjectCombinator(subject, subjectLevel);
+   const planUrl = `/study-plans/${outcome?.planId ?? currentStudyActivity?.planTask?.planId}`;
+
+   /** Leaves this topic for another day and goes back to the session. */
+   async function moveOn () {
+      const planTask = currentStudyActivity?.planTask;
+      if (planTask?.sessionId && planTask.taskId && planTask.sourceId) {
+         await trackPlanActivity({
+            subjectInformation: currentStudyActivity!.subjectInformation, type: "quiz", resourceId: null,
+            sourceId: planTask.sourceId, planId: planTask.planId, sessionId: planTask.sessionId, taskId: planTask.taskId,
+            day: planTask.studyDay, event: { kind: "skip" },
+         }).catch(() => null);
+      }
+      router.push(planUrl);
+   }
 
    return <div className='quiz-container'>
       <div className="qc-container">
@@ -279,54 +304,54 @@ export default function QuizViewer ({
                         </div>
                         <br />
 
-                        <Card styles={{ ...HomePageCardStyles, maxWidth: "600px" }}>
+                        {marking ? (
+                           <div className="text-xs full text-center grey-5 pd-2">Marking your quiz...</div>
+                        ) : saveFailed ? (
+                           <Card styles={{ ...HomePageCardStyles, maxWidth: "600px" }}>
+                              <div className="text-m bold-600 text-left accent-color">We couldn&apos;t save this quiz</div>
+                              <div className="text-xs grey text-left pd-05">Check your connection and try again, so it counts.</div>
+                           </Card>
+                        ) : outcome ? (
+                           <motion.div className="box full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }}>
+                              <Card styles={{ ...HomePageCardStyles, maxWidth: "600px" }}>
+                                 <div className="text-m bold-600 text-left accent-color">{outcome.message.title}</div>
+                                 <div className="text-xs grey text-left pd-05">{outcome.message.text}</div>
+                              </Card>
+                           </motion.div>
+                        ) : (<Card styles={{ ...HomePageCardStyles, maxWidth: "600px" }}>
                            <div className="text-m bold-600 text-left accent-color">{getProgressMessage((score/quizQuestions.length)*100).title}</div>
                            <div className="text-xs grey text-left pd-05">{getProgressMessage((score/quizQuestions.length)*100).message}</div>
                            <div className="text-xs grey text-left">{getProgressMessage((score/quizQuestions.length)*100).advice}</div>
-                        </Card>
+                        </Card>)}
 
                         <br />
 
                         <div className="actions">
                            <div className="box full dfb column align-center gap-10">
 
-                              {currentStudyActivity ? (<>
-                                 {(score/quizQuestions.length)*100 >= 70 ? (<>
-                                    <button 
-                                       className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
-                                       onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
+                              {marking ? null : saveFailed ? (
+                                 <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={saveQuiz}>
+                                    <RotateCcw size={17} /> Save Again
+                                 </button>
+                              ) : (outcome && !outcome.complete && outcome.canRetry && makeNewQuiz) ? (<>
+                                 <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={makeNewQuiz}>
+                                    <RotateCcw size={17} /> Try a Fresh Quiz
+                                 </button>
+                                 <button className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow' onClick={moveOn}>
+                                    Move On for Now <ArrowRight size={17} />
+                                 </button>
+                              </>) : (outcome || currentStudyActivity?.planTask) ? (<>
+                                 <button className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow' onClick={() => router.push(planUrl)}>
+                                    <StudyPlanIllustration size={23} /> {outcome?.sessionComplete ? "Finish Session" : "Continue Session"}
+                                 </button>
+                                 {(!outcome && savedQuizId) && (
+                                    <button
+                                       className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow'
+                                       onClick={() => router.push(`${subjectInfo.subjectPageUrl}/saved-quiz/${savedQuizId}`)}
                                     >
-                                       <StudyPlanIllustration size={23} /> Continue Session
+                                       <CircleCheck size={17} /> Check Answers
                                     </button>
-                                 </>) : (<>
-                                    {savedQuizId ? (<>
-                                       <button 
-                                          className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
-                                          onClick={() => router.push(`${subjectInfo.subjectPageUrl}/saved-quiz/${savedQuizId}`)}
-                                       >
-                                          <CircleCheck size={17} /> Check Answers
-                                       </button>
-                                       <button 
-                                          className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow'
-                                          onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
-                                       >
-                                          <StudyPlanIllustration size={17} /> Continue Session
-                                       </button>
-                                    </>) : (<>
-                                       <button 
-                                          className='xs full mw-500 pd-15 radius-20 accent-hover tiny-shadow'
-                                          onClick={() => router.push(`/study-plans/${currentStudyActivity.planTask?.planId}`)}
-                                       >
-                                          <StudyPlanIllustration size={17} /> Continue Session
-                                       </button>
-                                       <button 
-                                          className='xs full mw-500 pd-15 radius-20 outline-black tiny-shadow'
-                                          onClick={retakeQuiz}
-                                       >
-                                          <RotateCcw size={17} /> Retake Quiz
-                                       </button>
-                                    </>)}
-                                 </>)}
+                                 )}
                               </>) : (<>
                                  {(score/quizQuestions.length)*100 >= 70 ? (<>
                                     <button 
@@ -346,6 +371,8 @@ export default function QuizViewer ({
                               </>)}
                            </div>
                         </div>
+
+                        {(outcome && mistakes.length > 0) && <QuizMistakes mistakes={mistakes} startOpen={!outcome.complete} />}
                      </div>
                   </div>
                </>}

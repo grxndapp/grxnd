@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { Flame, UserRoundCog } from "lucide-react";
 import { pluralSuffixer, titleCase } from "@/lib/str";
 import { HomePageCardStyles } from "@/styles-extra/styles";
+import { onboardingSteps } from "@/lib/onboardingSteps";
 import type { AdminStats, StatRow } from "@/lib/adminStats";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcrumb";
@@ -92,13 +93,16 @@ function AnswersCard ({ title, answers = [], label, limit }: {
    )
 }
 
+const platformLabels = { app: "App", website: "Website", either: "Either One" };
+const offerLabels = { "99p": "99p First Month", trial: "7 Day Free Trial" };
+
 /** "2 of 5 (40%)", or a dash while nobody in that week has had long enough to come back. */
 function cameBack (back: number, due: number) {
    return due > 0 ? `${back} of ${due} (${Math.round(percent(back, due))}%)` : "–";
 }
 
 export default function StatsPage ({ stats }: { stats: AdminStats }) {
-   const { overview, funnel, subscriptions, retention, features, streaks, subjects, answers, channels } = stats;
+   const { overview, funnel, subscriptions, retention, features, streaks, subjects, answers, channels, opens, paywall, onboarding, trials, errors } = stats;
    const { short, medium, long, longestEver } = streaks.groups;
 
    const allWeeks = retention.reduce((sum, week) => ({
@@ -132,6 +136,63 @@ export default function StatsPage ({ stats }: { stats: AdminStats }) {
                   <b className="accent-color">{formatNumber(overview.studiedLastWeek)}</b> in the 7 days before
                </NumberCard>
             </div>
+
+            <Section title="App and Website" description="How many different signed-in people opened Grxnd. Someone who uses both is counted once in the last row.">
+               <Card styles={cardStyles}>
+                  <Table
+                     headings={["Where", "Today", "Last 7 Days", "Last 30 Days"]}
+                     empty="Nobody yet"
+                     rows={opens.map(row => [
+                        platformLabels[row.platform], formatNumber(row.today), formatNumber(row.week), formatNumber(row.month),
+                     ])}
+                  />
+               </Card>
+            </Section>
+
+            <Section
+               title="Paywall"
+               description="How many different people saw the paywall, tapped to buy, and subscribed. The free trial starts on 2 January, and starting a trial counts as subscribing."
+            >
+               <Card styles={cardStyles}>
+                  <Table
+                     headings={["Offer", "Where", "Saw It", "Tapped Buy", "Subscribed", "Saw It, Then Subscribed"]}
+                     empty="Nobody has seen the paywall yet"
+                     rows={paywall.map(row => [
+                        offerLabels[row.offer], platformLabels[row.platform], formatNumber(row.saw), formatNumber(row.started), formatNumber(row.subscribed),
+                        <b key="rate" className="accent-color">{row.saw > 0 ? `${percent(row.converted, row.saw).toFixed(1)}%` : "–"}</b>,
+                     ])}
+                  />
+               </Card>
+            </Section>
+
+            <Section
+               title="Free Trials"
+               description="Everyone who has started the 7 day free trial. Left means they turned it off, or it ended without a payment. Trial to Paid only counts people who have done one or the other."
+            >
+               <Card styles={cardStyles}>
+                  <Table
+                     headings={["Where", "Started", "In It Now", "Paid After", "Left", "Trial to Paid"]}
+                     empty="Nobody has started a free trial yet"
+                     rows={trials.map(row => [
+                        platformLabels[row.platform], formatNumber(row.started), formatNumber(row.active), formatNumber(row.paid), formatNumber(row.left),
+                        <b key="rate" className="accent-color">{row.paid + row.left > 0 ? `${percent(row.paid, row.paid + row.left).toFixed(1)}%` : "–"}</b>,
+                     ])}
+                  />
+               </Card>
+            </Section>
+
+            <Section title="Onboarding Steps" description="How many different people got to each step, and how many got no further.">
+               <Card styles={cardStyles}>
+                  <Table
+                     headings={["Step", "App", "Website", "Stopped Here"]}
+                     empty="Nobody yet"
+                     rows={onboarding.some(row => row.app + row.website > 0) ? onboarding.map(row => [
+                        onboardingSteps[row.step], formatNumber(row.app), formatNumber(row.website),
+                        row.step === "paywall" ? "–" : <b key="left" className="accent-color">{formatNumber(row.leftHere)}</b>,
+                     ]) : []}
+                  />
+               </Card>
+            </Section>
 
             <Section title="From Sign Up to Studying" description="Each bar is a share of everyone who has signed up.">
                <Card styles={cardStyles}>
@@ -239,6 +300,25 @@ export default function StatsPage ({ stats }: { stats: AdminStats }) {
                      rows={channels.map(channel => [
                         channelLabels[channel.channel] ?? titleCase(channel.channel), formatNumber(channel.joined), formatNumber(channel.pro),
                         <b key="rate" className="accent-color">{percent(channel.pro, channel.joined).toFixed(1)}%</b>,
+                     ])}
+                  />
+               </Card>
+            </Section>
+
+            <Section title="Crashes and Errors" description="The last 7 days. A crash stopped the page or app. After an error they could carry on. Tap one to see where it happened.">
+               <Card styles={cardStyles}>
+                  <div className="text-xs full">
+                     <b className="accent-color">{formatNumber(errors.totals.crashes)}</b> {pluralSuffixer("crash", errors.totals.crashes, "es")} and <b className="accent-color">{formatNumber(errors.totals.errors)}</b> {pluralSuffixer("error", errors.totals.errors)}, seen by <b className="accent-color">{formatNumber(errors.totals.people)}</b> signed-in {errors.totals.people === 1 ? "person" : "people"}
+                  </div>
+                  <Table
+                     headings={["What Happened", "Where", "Times", "People", "Last Seen"]}
+                     empty="No crashes or errors"
+                     rows={errors.top.map(error => [
+                        <details key="message" className="stats-error">
+                           <summary>{error.kind === "crash" ? <b>Crash: </b> : null}{error.message}</summary>
+                           <pre>{[error.page, error.details].filter(Boolean).join("\n")}</pre>
+                        </details>,
+                        platformLabels[error.platform], formatNumber(error.times), formatNumber(error.people), error.lastSeen,
                      ])}
                   />
                </Card>

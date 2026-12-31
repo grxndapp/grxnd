@@ -3,16 +3,14 @@ import { createExamReadyScore, topicKey } from "@/app/exam-ready-score/examReady
 import { db } from "@/db";
 import { notesTable, quizzesTable } from "@/db/schemas";
 import { StudyPlan } from "@/types/global2";
+import { gradeOf } from "@/utils/studyEngine";
 import { fullSubjectBreakDown, isAmongstDefaultSubjects, retrieveSubjectTopic } from "@/utils/subjects";
 
 type TargetGrade = Parameters<typeof createExamReadyScore>[2];
 type ProgressQuiz = Pick<SavedQuiz, "topic" | "scorePercentage" | "createdAt">;
 
-/** A, B or C. Plans without a target grade aim for a C, as the plan page's "Target met" does. */
-function targetGradeOf (plan: Pick<StudyPlan, "targetGrade">): TargetGrade {
-   const grade = plan.targetGrade?.trim().toUpperCase();
-   return grade === "A" || grade === "B" ? grade : "C";
-}
+/** Plans without a target grade aim for a C, the same pass mark as their quizzes. */
+const targetGradeOf = (plan: Pick<StudyPlan, "targetGrade">): TargetGrade => gradeOf(plan.targetGrade) ?? "C";
 
 /** The curriculum's topics for a school subject. Empty for every other subject. */
 function curriculumTopics (subjectName: string) {

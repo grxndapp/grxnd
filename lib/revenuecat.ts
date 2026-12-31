@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { usersTable } from "@/db/schemas";
 import { paidAccess } from "@/lib/paidAccess";
+import { recordUsage } from "@/lib/tracking";
 
 // RevenueCat (App Store / Google Play) Pro access. Stripe stays the web's billing.
 // Both feed the same users.is_subscribed flag, so each side checks the other before revoking.
@@ -16,39 +17,33 @@ export function revenueCatConfigured () {
 /**
  * RevenueCat's view of this app user's (our users.userid) Pro entitlement:
  * "active", "expired" (they had it, it ran out), "none" (never bought in the app),
- * or null when RevenueCat isn't configured or can't be reached.
+ * or null when RevenueCat isn't configured. Throws when it can't be reached, so the payment
+ * webhooks answer with an error and are sent again, instead of leaving a payer without Pro.
  */
 export async function revenueCatProStatus (appUserId: string): Promise<"active" | "expired" | "none" | null> {
    const key = process.env.REVENUECAT_SECRET_API_KEY;
    if (!key) return null;
 
-   try {
-      const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`, {
-         headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
-         cache: "no-store",
-      });
-      if (!res.ok) {
-         console.error("[revenuecat] subscriber lookup failed", res.status);
-         return null;
-      }
-      const body = await res.json() as {
-         subscriber?: { entitlements?: Record<string, { expires_date: string | null; grace_period_expires_date?: string | null }> };
-      };
-      const entitlement = body.subscriber?.entitlements?.[PRO_ENTITLEMENT];
-      if (!entitlement) return "none";
-      const until = entitlement.grace_period_expires_date ?? entitlement.expires_date;
-      return (until === null || new Date(until).getTime() > Date.now()) ? "active" : "expired";
-   } catch (err) {
-      console.error("[revenuecat] subscriber lookup error", err);
-      return null;
-   }
+   const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`, {
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+      cache: "no-store",
+   });
+   if (!res.ok) throw new Error(`RevenueCat subscriber lookup failed (${res.status})`);
+   const body = await res.json() as {
+      subscriber?: { entitlements?: Record<string, { expires_date: string | null; grace_period_expires_date?: string | null }> };
+   };
+   const entitlement = body.subscriber?.entitlements?.[PRO_ENTITLEMENT];
+   if (!entitlement) return "none";
+   const until = entitlement.grace_period_expires_date ?? entitlement.expires_date;
+   return (until === null || new Date(until).getTime() > Date.now()) ? "active" : "expired";
 }
 
 export async function stripeHasActiveSubscription (customerId: string | null | undefined) {
    if (!customerId || !process.env.STRIPE_SECRET_KEY) return false;
    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-   const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 1 });
-   return subs.data.length > 0;
+   // Without a status, Stripe lists every subscription that hasn't been cancelled. A free trial counts as Pro.
+   const subs = await stripe.subscriptions.list({ customer: customerId, limit: 100 });
+   return subs.data.some(sub => sub.status === "active" || sub.status === "trialing");
 }
 
 /**
@@ -77,6 +72,8 @@ export async function syncProAccess (userid: string, fallback?: boolean) {
    if (Boolean(user.is_subscribed) !== hasPro || isPaying !== hasPro) {
       await db.update(usersTable).set(paidAccess(hasPro)).where(eq(usersTable.userid, userid));
    }
+   // A new subscription bought in the app. Renewals are already paying, so they don't count.
+   if (rcPro && !isPaying) await recordUsage(userid, "app", "purchase_completed");
    return hasPro;
 }
 

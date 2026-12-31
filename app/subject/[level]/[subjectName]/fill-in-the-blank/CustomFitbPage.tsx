@@ -10,6 +10,8 @@ import { generateUsingAi } from "@/app/actions/ai";
 import { fitbNoteMakerPrompt } from "@/prompts/aiFillInTheBlankMaker";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { anySubjectDefIcon } from "@/utils/subjects";
+import { usePlanTask } from "@/components/StudyActivity/usePlanTask";
+import type { StudyTaskOutcome } from "@/lib/recordStudyTask";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import ModalSelect from "@/components/ModalSelect/ModalSelect";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
@@ -23,11 +25,13 @@ type CustomFitbPageProps = {
    subjectLevel: string;
 }
 
-export default function CustomFitbPage ({ notes, subject, subjectLevel }: CustomFitbPageProps) {
+export default function CustomFitbPage ({ notes, noteSelected: startingNote, subject, subjectLevel }: CustomFitbPageProps) {
    const router = useRouter();
    const subInfo = subjectCombinator(subject, subjectLevel);
+   const { current: planActivity, track } = usePlanTask("fitb", subInfo.subjectFullName);
+   const [outcome, setOutcome] = useState<StudyTaskOutcome | null>(null);
    const [numQuestions, setNumQuestions] = useState<string>('5');
-   const [noteSelected, setNoteSelected] = useState<Note | null>(null);
+   const [noteSelected, setNoteSelected] = useState<Note | null>(startingNote ?? null);
    const [aiFitb, setAiFitb] = useState<FillInTheBlank | null>(null);
    
    const { openSplash, closeSplash } = useSplashScreen();
@@ -91,7 +95,12 @@ export default function CustomFitbPage ({ notes, subject, subjectLevel }: Custom
             {aiFitb ? (<>
                <FillInTheBlankCard 
                   title={`${subInfo.subjectLevel} ${subInfo.subject} ${JSON.parse(noteSelected?.noteJson!).title!}`} questions={aiFitb} subjectInfo={subInfo}
-                  onMakeNew={() => setAiFitb(null)} topic={JSON.parse(noteSelected?.noteJson!).title!}
+                  outcome={outcome}
+                  onComplete={async score => {
+                     const tracked = await track({ sourceId: noteSelected!.noteid, resourceId: null, event: { kind: "finish", score } });
+                     if (tracked?.outcome) setOutcome(tracked.outcome);
+                  }}
+                  onMakeNew={() => { setAiFitb(null); setOutcome(null); }} topic={JSON.parse(noteSelected?.noteJson!).title!}
                />
             </>) : (<>
                <div className="box full pd-15">
@@ -114,8 +123,9 @@ export default function CustomFitbPage ({ notes, subject, subjectLevel }: Custom
                      <div className="text-m full bold-600">Choose Note</div>
                      <ModalSelect
                         title="Choose Note"
-                        options={notes.map(n => JSON.parse(n.noteJson).title)}
-                        onSelect={(option, index) => setNoteSelected(notes.find((_,i) => i == index)!)}
+                        options={(notes ?? [startingNote]).map(n => JSON.parse(n.noteJson).title)}
+                        onSelect={(option, index) => setNoteSelected((notes ?? [startingNote])[index!])}
+                        defaultOption={startingNote ? 0 : undefined}
                      />
                   </div>
                </div>

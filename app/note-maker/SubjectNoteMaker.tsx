@@ -7,6 +7,8 @@ import { subjectNoteMakerPrompt } from "@/prompts/subjectNoteMaker";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { NoteIntensity } from "@/prompts/promptExtras";
+import { isPastSchool } from "@/lib/studentType";
+import { useUser } from "@/hooks/useUser";
 import { noteExplanationTypeIntensityOptions } from "@/utils/intensityOptions";
 import { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
 import { toast } from "sonner";
@@ -23,7 +25,10 @@ export default function SubjectNoteMaker ({ contentRef, defaultSubjectLevel }: {
    const [subjectLevel, setSubjectLevel] = useState<string>(defaultSubjectLevel ?? '');
    const [subject, setSubject] = useState<string>('');
    const [topic, setTopic] = useState<string>('');
-	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
+	const { userPersonality } = useUser();
+	// Anyone past high school starts on the uni style, until they pick another.
+	const [pickedIntensity, setIntensity] = useState<NoteIntensity | null>(null);
+	const intensity = pickedIntensity ?? (isPastSchool(userPersonality?.studentType) ? "uni-student" : "high-school");
    const [noteFromAI, setNoteFromAI] = useState<any | null>(null);
 
    const { openSplash, closeSplash } = useSplashScreen();
@@ -149,11 +154,13 @@ export default function SubjectNoteMaker ({ contentRef, defaultSubjectLevel }: {
 				<div className="box full pd-2">					
 					<div className="box full pd-1">
 						<div className="text-sm bold-700 full">Choose Explanation Type</div>
+						{/* Starts again when their student type arrives, so it opens on the right style. */}
 						<IntensityChooser
+							key={userPersonality?.studentType}
 							title=""
 							options={noteExplanationTypeIntensityOptions}
 							onChange={name => setIntensity(name)}
-							defaultOption={2}
+							defaultOption={noteExplanationTypeIntensityOptions.findIndex(style => style.name === intensity)}
 						/>
 					</div>
 					<Spacing size={2} />

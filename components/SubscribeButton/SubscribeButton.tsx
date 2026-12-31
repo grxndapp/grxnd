@@ -1,11 +1,15 @@
 'use client';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { CustomSpinner } from '../Spinner/Spinner';
 import { UserRoundPlus } from 'lucide-react';
+import { trackPaywallSeen } from '@/lib/activity';
 
 export default function SubscribeButton ({ children, className }: { children?: ReactNode, className?: string }) {
    const [loading, setLoading] = useState(false);
    const [error, setError] = useState<string | null>(null);
+
+   // Every paywall has this button, so seeing it counts as seeing the paywall.
+   useEffect(trackPaywallSeen, []);
 
    async function handleSubscribe(): Promise<void> {
       setLoading(true);

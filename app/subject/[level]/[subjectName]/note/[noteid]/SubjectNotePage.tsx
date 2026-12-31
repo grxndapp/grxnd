@@ -1,13 +1,13 @@
 'use client'
 import { useModal } from "@/components/Modal/ModalContext"
 import { titleCase } from "@/lib/str"
-import { BookCheck, ChevronDown, Notebook, NotebookPen, Trash2 } from "lucide-react"
+import { BookCheck, Check, ChevronDown, Notebook, NotebookPen, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { subjectCombinator } from "../../clientHelper"
-import { StudyActivity, useStudyActivity } from "@/components/StudyActivity/StudyActivityContext"
-import { trackPlanActivity } from "@/app/actions/record-study-plan"
-import { getToday } from "@/utils/date"
+import { usePlanTask } from "@/components/StudyActivity/usePlanTask"
+import { topicKey } from "@/utils/studyEngine"
+import AwaitButton from "@/components/AwaitButton/AwaitButton"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
 import NoteViewer from "@/components/NoteViewer/NoteViewer"
 import Spacing from "@/components/Spacing/Spacing"
@@ -24,7 +24,18 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
    
    const subjectInfo = subjectCombinator(subject, subjectLevel);
 
-   const { activity } = useStudyActivity();
+   const { current: planActivity, planUrl, track } = usePlanTask("notes", subjectInfo.subjectFullName);
+
+   // Only when the plan sent them here for this note, not for any note they open along the way.
+   const isPlanNote = !!planActivity && (planActivity.noteid
+      ? planActivity.noteid === note.noteid
+      : topicKey(planActivity.topic) === topicKey(JSON.parse(note.noteJson).title) || planActivity.settings?.openId === note.noteid);
+
+   async function handleFinishedReading (callback: Function) {
+      await track({ sourceId: planActivity!.planTask!.sourceId!, resourceId: note.noteid, event: { kind: "finish", score: null } });
+      callback();
+      router.push(planUrl!);
+   }
 
    function handleCreateQuiz () {
       router.push(`${subjectInfo.subjectPageUrl}/start-quiz?noteId=${encodeURIComponent(note.noteid)}`)
@@ -47,32 +58,6 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
          />
       })
    }
-
-   async function updateReviewNoteSessions (activity: StudyActivity) {
-      if (!activity) return;
-
-      const planTask = (
-         activity?.type === "notes" &&
-         activity.noteid == note.noteid &&
-         activity.subjectInformation.toLowerCase() === note.folderCodeName
-            ? activity.planTask
-            : undefined
-      )
-
-      await trackPlanActivity({
-         subjectInformation: activity.subjectInformation,
-         sourceId: note?.noteid!,
-         type: "notes",
-         resourceId: note.noteid,
-         day: planTask?.studyDay! ?? getToday(),
-         planId: planTask?.planId,
-         event: { kind: "finish", score: null },
-      })
-   }
-
-   useEffect(() => {
-      if (activity) updateReviewNoteSessions(activity);
-   }, [activity])
 
    return (
       <AppWrapper>
@@ -118,6 +103,13 @@ export default function SubjectNotePage ({ note, subject, subjectLevel }: { note
                note={JSON.parse(note.noteJson)} noteName={noteName} noButtons noSubject
                practiceQuiz={handleCreateQuiz}
             />
+         )}
+         {isPlanNote && (
+            <div className="box full pd-2 dfb column align-center">
+               <AwaitButton className="xs pd-15 full mw-500 accent-hover radius-20" onClick={handleFinishedReading}>
+                  <Check size={18} /> I&apos;ve Read This
+               </AwaitButton>
+            </div>
          )}
          <Spacing size={4} />
       </AppWrapper>

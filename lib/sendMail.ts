@@ -2,6 +2,8 @@
 import { render } from "@react-email/components";
 import { ReactNode } from "react";
 import nodemailer from "nodemailer";
+import { formatDay } from "@/lib/proOffer";
+import { trackServerError } from "@/lib/tracking";
 import CancelledSubscriptionEmail from "@/emails/CancelledSubscriptionEmail";
 import WelcomeToGrxndEmail from "@/emails/WelcomeEmail";
 
@@ -25,15 +27,17 @@ export default async function sendMail (to: string, subject: string, content: Re
       });
       return true;
    } catch (e) {
+      // Without the address, so nothing personal is saved. Gmail also has a daily sending limit, which shows up here.
+      await trackServerError(e, `Email: ${subject}`);
       return false;
    }
 }
 
-export async function sendSubscriptionCancellationEmail (user: Partial<User>) {
+export async function sendSubscriptionCancellationEmail (user: Partial<User>, proEnds?: Date) {
    try {
       await sendMail(
          user.email!, `Your Grxnd Subscription Has Been Cancelled`,
-         CancelledSubscriptionEmail({ username: user.name! })
+         CancelledSubscriptionEmail({ username: user.name!, proEnds: proEnds && formatDay(proEnds) })
       );
    } catch (err) {
       console.error(err);

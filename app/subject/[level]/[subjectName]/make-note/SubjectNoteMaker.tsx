@@ -7,6 +7,8 @@ import { subjectNoteMakerPrompt } from "@/prompts/subjectNoteMaker";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { NoteIntensity } from "@/prompts/promptExtras";
+import { isPastSchool } from "@/lib/studentType";
+import { useUser } from "@/hooks/useUser";
 import { noteExplanationTypeIntensityOptions } from "@/utils/intensityOptions";
 import { subjectCombinator } from "../clientHelper";
 import { addNoteToBackpack, addNoteToFolder } from "@/app/actions/note";
@@ -17,7 +19,7 @@ import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContex
 import { fullSubjectNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
 import { HomePageCardStyles } from "@/styles-extra/styles";
 import { NotesIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
-import { trackPlanActivity } from "@/app/actions/record-study-plan";
+import { topicSourceId, usePlanTask } from "@/components/StudyActivity/usePlanTask";
 import Spacing from "@/components/Spacing/Spacing"
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
@@ -34,6 +36,7 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 	const topicChoices = retrieveSubjectTopic(fullSubjectInfo.subjectLevel, fullSubjectInfo.subject);
 
    const { activity } = useStudyActivity();
+	const { settings, track } = usePlanTask("notes", subjectInfo.subjectFullName);
    const presetTopic = (
       activity?.type === "notes" && 
       activity.subjectInformation == subjectInfo.subjectFullName &&
@@ -42,7 +45,10 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 	
 	const [stepSections, setStepSections] = useState<StepSection>("topic");
 	const [topicSelected, setTopicSelected] = useState<string>(presetTopic ? activity.topic : '');
-	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
+	const { userPersonality } = useUser();
+	// Anyone past high school starts on the uni style, until they pick another.
+	const [pickedIntensity, setIntensity] = useState<NoteIntensity | null>(null);
+	const intensity = pickedIntensity ?? (settings?.simple ? "toddler" : isPastSchool(userPersonality?.studentType) ? "uni-student" : "high-school");
    const [noteFromAI, setNoteFromAI] = useState<any | null>(null);
 	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
 	const [showMoreSettings, setShowMoreSettings] = useState(false);
@@ -72,17 +78,11 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 		})
 	}
 		
+	// Making the note starts the task. It's done once they say they've read it, on the note's page.
 	async function updateStudySessionNotes (noteid: string) {
 		if (!activity) return;
-		const { subjectLevel, subject } = subjectInfo;
-		await trackPlanActivity({
-			planId: activity?.planTask?.planId,
-			subjectInformation: activity.subjectInformation,
-			sourceId: `${subjectLevel} ${subject}/${topicSelected}`.toLowerCase(),
-			type: "notes",
-			resourceId: noteid,
-			day: activity.planTask?.studyDay!,
-			event: { kind: "finish", score: null },
+		await track({
+			sourceId: topicSourceId(subjectInfo.subjectFullName, topicSelected), resourceId: noteid, event: { kind: "start" },
 		});
 	}
 	
@@ -266,7 +266,8 @@ export default function SubjectNoteMaker ({ subjectFullName }: { subjectFullName
 								title="Choose Explanation Style"
 								options={noteExplanationTypeIntensityOptions.map(qs => ({ option: qs.nameLabel, optionName: qs.name }) )}
 								onSelect={option => setIntensity(option.optionName as any)}
-								defaultOption={2}
+								key={userPersonality?.studentType}
+								defaultOption={noteExplanationTypeIntensityOptions.findIndex(style => style.name === intensity)}
 							/>
 						</div>
 						<div className="box full pd-15">

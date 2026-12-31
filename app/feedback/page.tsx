@@ -1,136 +1,105 @@
 'use client'
-import "@/styles/landing.css"
-import { useState } from "react";
-import { useSession } from 'next-auth/react';
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { CustomIcon } from "@/components/Icons/Icon";
+import "@/components/LandingPage/landing.css"
+import { useEffect, useState } from "react";
 import { Mail, SendHorizontal } from "lucide-react";
-import { userCreateFeedback } from "../actions/feedback";
-import Header from "@/components/LandingPage/Header/Header";
-import Footer from "@/components/LandingPage/Footer/Footer";
-import Spacing from "@/components/Spacing/Spacing";
+import { useUser } from "@/hooks/useUser";
+import { canSendFeedback, userCreateFeedback } from "../actions/feedback";
+import { Arrow, links } from "@/components/LandingPage/Brand";
+import { FeedbackLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
+import Header from "@/components/LandingPage/Header";
+import Footer from "@/components/LandingPage/Footer";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
-import UserDefaultImage from "@/public/user-def.png"
-import Link from "next/link";
-import { Metadata } from "next";
+
+const maxLength = 500;
+const email = "grxndapp@gmail.com";
 
 export default function FeedbackPage () {
-   const { data: session, status } = useSession();
-   const router = useRouter();
-   const [feedback, setFeedback] = useState('');
-   const [feedbackSentToGrxnd, setFeedbackSentToGrxnd] = useState(false);
-   const [feedbackError, setFeedbackError] = useState("");
-   
-   const sendFeedbackDCBtn = async (callback: Function) => {
-      setFeedbackError('')
-      if (feedback.trim() == "") {
-         setFeedbackError("Please enter your feedback")
-         callback();
-         return;
-      }
-      if (feedback.length > 500) {
-         setFeedbackError("Too many characters. Max 500 Characters.")
-         callback();
-         return;
-      }
+   return (
+      <main className="lp lp-feedback">
+         <Header />
+         <section className="lp-feedback-hero">
+            <div className="lp-wrap lp-feedback-grid">
+               <div>
+                  <h1>Help us make <em>Grxnd better.</em></h1>
+                  <p className="lp-lead">Tell us what you like, what’s annoying you, or what you want next. We read every message.</p>
+                  <a className="lp-feedback-email" href={`mailto:${email}`}><Mail size={20} /> {email}</a>
+               </div>
+               <div className="lp-feedback-card"><FeedbackCard /></div>
+            </div>
+         </section>
+         <Footer />
+      </main>
+   )
+}
 
-      const feedbackSent = await userCreateFeedback(feedback);
-      if (feedbackSent.sent) {
-         toast.success("Thanks for your feedback!");
-         setFeedbackSentToGrxnd(feedbackSent.sent);
-      } else {
-         setFeedbackError(feedbackSent.error!);
+function FeedbackCard () {
+   const { user, authentication } = useUser();
+   const [feedback, setFeedback] = useState("");
+   const [sent, setSent] = useState(false);
+   const [error, setError] = useState("");
+   const [blocked, setBlocked] = useState("");
+   const isPro = !!user?.is_subscribed;
+
+   // Find out before they write anything, not after they press send
+   useEffect(() => {
+      if (!isPro) return;
+      let current = true;
+      canSendFeedback()
+         .then(res => { if (current && !res.canSend) setBlocked(res.reason) })
+         .catch(() => { /* sending checks again */ });
+      return () => { current = false };
+   }, [isPro]);
+
+   const send = async (callback: Function) => {
+      setError("");
+      if (feedback.trim() === "") {
+         setError("Write something first, then press send.");
+         callback();
+         return;
+      }
+      try {
+         const res = await userCreateFeedback(feedback.trim());
+         if (res.sent) setSent(true);
+         else setError(res.error ?? "That didn’t send. Please try again.");
+      } catch {
+         setError("That didn’t send. Check your connection and try again.");
       }
       callback();
    }
 
-   return (
-      <div className='landing-page'>
-         <Header />
-         <div className="box full pd-2 dfb column align-center" style={{ background: "linear-gradient(to bottom, #dbd9ff, #ffffff)" }}>
-            {(session?.user) ? (<>
-               {feedbackSentToGrxnd ? (<>
-                  <div className="text-xb full bold-700 text-center mb-3 accent-color-gradient-dark-text">THANKS FOR THE FEEDBACK</div>
-                  <div className="box full dfb align-center justify-center">
-                     <div className="text-xs full text-center mb-2" style={{ width:"100%", maxWidth:"700px" }}>
-                        We are doing our best to make sure that Grxnd is the best place for anyone to study effectively using AI.   
-                     </div>
-                  </div>
-                  <Spacing />
-                  <div className="box full dfb justify-center">
-                     <button className="xxs pd-13 full mw-500 accent-hover" onClick={() => router.push("/home")}>
-                        <CustomIcon url={session.user.image!} size={20} round /> Back to Grxnd
-                     </button>
-                  </div>
-                  <Spacing size={10} />
-               </>) : (<>
-                  <div className="text-xb full bold-700 text-center mb-3 accent-color-gradient-dark-text">GIVE US FEEDBACK</div>
-                  <div className="hero-section-headline text-xxl full bold-700 text-center">We'd love to hear from you!</div>
-                  <div className="box full dfb column align-center justify-center">
-                     <div className="text-xs full text-center mb-2" style={{ width:"100%", maxWidth:"700px" }}>
-                        Your thoughts, suggestions, and feedback help us improve. Share your experience below — whether it's something you liked, something we can do better, or an idea you want to see. Every message goes directly to us.   
-                     </div>
-                     {feedbackError && <div className="text-xs full text-center mb-2 error-text" style={{ width:"100%", maxWidth:"700px" }}>{feedbackError}</div>}
-                  </div>
-                  <div className="box full dfb align-center justify-center">
-                     <div style={{ width:"100%", maxWidth:"600px" }}>
-                        <textarea    
-                           className="xxs pd-2 pdx-2 feedback-input" 
-                           placeholder="Your Feedback" 
-                           value={feedback}
-                           onChange={(e) => setFeedback(e.target.value)}   
-                        />
-                        <Spacing />
-                        <div className="text-xxxs full text-center mb-2" style={{ width:"100%", maxWidth:"700px" }}>
-                           You can only send us feedback once a week. So please put some thought into it!   
-                        </div>
-                        <Spacing />
-                        <div className="box full dfb justify-center">
-                           <AwaitButton className="xxs pd-13 full mw-500" onClick={sendFeedbackDCBtn}>
-                              Send Feedback <SendHorizontal size={15} />
-                           </AwaitButton>
-                        </div>
-                     </div>
-                  </div>
-               </>)}
-            </>) : (<>
-               {(status == "loading") ? (<></>) : (<>
-                  <div className="hero-section-headline text-xxl full bold-700 text-center">Sign Up to leave us a feedback</div>
-                  <div className="box full dfb align-center justify-center">
-                     <div className="text-xs full text-center mb-2" style={{ width:"100%", maxWidth:"700px" }}>
-                        Create an account so we know who you are
-                     </div>
-                  </div>
-                  <div className="box full dfb align-center justify-center">
-                     <div className="box dfb align-center justify-center" style={{ width:"100%", maxWidth:"600px" }}>
-                        <button className="xxs pd-12 pdx-3" onClick={() => router.push("/sign-in")}>
-                           <CustomIcon url={UserDefaultImage.src} size={20} round />
-                           Sign Up Today !
-                        </button>
-                     </div>
-                  </div>
-               
-               </>)}
-            </>)}
-            <Spacing size={3} />
-         </div>
-         <div className="box full pd-4">
-            <div className="hero-section-headline text-xxl full bold-700 text-center">Contact Us</div>
-            
-            <div className="box full dfb align-center justify-center">
-               <div className="text-xs full text-center mb-2" style={{ width:"100%", maxWidth:"700px" }}>
-                  Reach us directly via email   
-               </div>
-            </div>
+   if (sent) return <>
+      <FeedbackLoader size={150} className="lp-feedback-art" />
+      <h2>Thanks, we’ve got it!</h2>
+      <p>Your feedback helps us decide what to work on next.</p>
+      <a className="lp-button" href="/home">Back to Grxnd <Arrow /></a>
+   </>
 
-            <div className="box full dfb align-center justify-center">
-               <Link className="box fit mb-2" href={`mailto:grxndapp@gmail.com`} target='_blank'>
-                  <button className="xxs pd-12 pdx-3"><Mail size={20} /> Mail Us !</button>
-               </Link>
-            </div>
-         </div>
-         <Footer />
-      </div>
-   )
+   if (authentication === "unloaded" || authentication === "loading") return <p role="status">Loading…</p>
+
+   if (!user) return <>
+      <FeedbackLoader size={150} className="lp-feedback-art" />
+      <h2>Log in to send feedback</h2>
+      <p>The form is part of Grxnd Pro. Not a member? You can still email us.</p>
+      <a className="lp-button" href={`${links.login}?redirect=feedback`}>Log in <Arrow /></a>
+   </>
+
+   if (!isPro || blocked) return <>
+      <FeedbackLoader size={150} className="lp-feedback-art" />
+      <h2>{blocked ? "Not just yet" : "Email us your feedback"}</h2>
+      <p>{blocked ? `${blocked} If it can’t wait, email us.` : "The feedback form is part of Grxnd Pro, but anyone can email us."}</p>
+      <a className="lp-button" href={`mailto:${email}?subject=Grxnd%20feedback`}><Mail size={19} /> Email us</a>
+   </>
+
+   return <>
+      <label htmlFor="feedback">What’s on your mind{user.name ? `, ${user.name.split(" ")[0]}` : ""}?</label>
+      <textarea
+         id="feedback" value={feedback} maxLength={maxLength}
+         placeholder="I’d love it if Grxnd could…"
+         aria-describedby="feedback-help" aria-invalid={!!error}
+         onChange={e => setFeedback(e.target.value)}
+      />
+      <div className="lp-feedback-meta" id="feedback-help"><span>You can send one message a week.</span><span>{feedback.length}/{maxLength}</span></div>
+      {error && <p className="lp-feedback-error" role="alert">{error}</p>}
+      <AwaitButton className="lp-button" onClick={send}>Send feedback <SendHorizontal size={18} /></AwaitButton>
+   </>
 }

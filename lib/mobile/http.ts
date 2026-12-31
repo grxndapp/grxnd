@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/app/actions/user";
+import { trackServerError } from "@/lib/tracking";
 
 // Shared plumbing for the /api/mobile routes.
 // Success: plain JSON body. Failure: { error, code } with a 4xx/5xx status.
@@ -54,18 +55,20 @@ export async function publicRoute (handler: () => Promise<Response>) {
  * so calling those actions inside the handler works unchanged.
  */
 export async function authed (handler: (user: MobileUser) => Promise<Response>, options: Options = {}) {
+   let userid: string | undefined;
    try {
       const user = await getCurrentUser();
+      userid = user?.userid;
       if (!user) return fail("unauthorized", "Please sign in again.");
       if (options.admin && user.user_role === "user") return fail("forbidden", "You do not have permission to do this.");
       if (options.subscriber && !user.is_subscribed) return fail("subscription_required", "This needs Grxnd Pro.");
       return await handler(user);
    } catch (err) {
-      return handleError(err);
+      return handleError(err, userid);
    }
 }
 
-function handleError (err: unknown) {
+async function handleError (err: unknown, userid?: string) {
    if (err instanceof ApiError) return fail(err.code, err.message);
    if (err instanceof z.ZodError) {
       return fail("bad_request", err.issues.map(i => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
@@ -73,6 +76,7 @@ function handleError (err: unknown) {
    // Some DAL helpers call redirect() (for example to /home for non-subscribers).
    if (isNextRedirect(err)) return fail("subscription_required", "This needs Grxnd Pro.");
    console.error("[mobile-api]", err);
+   await trackServerError(err, "App API", userid);
    return fail("server_error", "Something went wrong. Please try again.");
 }
 

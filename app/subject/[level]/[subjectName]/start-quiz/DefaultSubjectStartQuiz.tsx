@@ -11,9 +11,8 @@ import { toast } from "sonner";
 import { QuizStyle } from "@/prompts/promptExtras";
 import { quizStyleIntensityOptions } from "@/utils/intensityOptions";
 import { subjectCombinator } from "../clientHelper";
-import { StudyActivity, useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
-import { trackPlanActivity } from "@/app/actions/record-study-plan";
-import { getToday } from "@/utils/date";
+import type { StudyActivity } from "@/components/StudyActivity/StudyActivityContext";
+import { topicSourceId, usePlanTask } from "@/components/StudyActivity/usePlanTask";
 import { HomePageCardStyles } from "@/styles-extra/styles";
 import { QuizIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
 import ModalSelect, { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
@@ -38,60 +37,20 @@ export function matchedStudyActivity (
    return pathname === `${subjectPageUrl}/start-quiz` ? activity : null;
 }
 
-type QuizTracking = {
-   subjectInformation: string;
-   sourceId: string;
-   day: string;
-   planId?: string;
-   sessionId?: string;
-   taskId?: string;
-};
-
-type QuizUpdate =
-   | { kind: "start" }
-   | { kind: "finish"; quizId: string; score: number };
-
 export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjectLevel }: { subjectTopics: string[], noteSelected: Note, subject: string, subjectLevel: string }) {
    const { openSplash, closeSplash } = useSplashScreen();
    const subjectInfo = subjectCombinator(subject, subjectLevel);
 
-   const { activity } = useStudyActivity();
-   const quizTrackingRef = useRef<QuizTracking | null>(null);
+   const { current: planActivity, settings, track } = usePlanTask("quiz", subjectInfo.subjectFullName);
+   const quizSourceRef = useRef<string | null>(null);
 
-   const [numQuestions, setNumQuestions] = useState<string>('5');
-   const [topicSelected, setTopicSelected] = useState<string | null>(activity?.topic ?? null);
-   const [quizStyle, setQuizStyle] = useState<QuizStyle>("mixture");
+   const [numQuestions, setNumQuestions] = useState<string>(`${settings?.questions ?? 5}`);
+   const [topicSelected, setTopicSelected] = useState<string | null>(planActivity?.topic || null);
+   const [quizStyle, setQuizStyle] = useState<QuizStyle>(settings?.difficult ? "difficult" : "mixture");
    const [aiQuiz, setAiQuiz] = useState<Quiz | null>(null);
+   // A fresh quiz starts the viewer again.
+   const [quizNumber, setQuizNumber] = useState(0);
    const [showMoreSettings, setShowMoreSettings] = useState(false);
-
-   function getQuizTracking (sourceId: string): QuizTracking {
-      const subjectInformation = subjectInfo.subjectFullName;
-
-      const planTask =
-         activity?.type === "quiz" &&
-         activity.noteid == sourceId &&
-         activity.subjectInformation === subjectInformation
-            ? activity.planTask
-            : undefined;
-
-      console.log("tracking value", {
-         subjectInformation,
-         sourceId,
-         day: planTask?.studyDay ?? getToday(),
-         planId: planTask?.planId,
-         sessionId: planTask?.sessionId,
-         taskId: planTask?.taskId,
-      })
-
-      return {
-         subjectInformation,
-         sourceId,
-         day: planTask?.studyDay ?? getToday(),
-         planId: planTask?.planId,
-         sessionId: planTask?.sessionId,
-         taskId: planTask?.taskId,
-      };
-   }
 
    function handleLoadingCreateQuiz () {
       openSplash({
@@ -102,29 +61,6 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
       })
    }
    
-   async function updateStudyPlanSession (tracking: QuizTracking | null, update: QuizUpdate) {
-      console.log(tracking, update)
-      if (!tracking) return null;
-
-      if (update.kind === "finish" && (
-         !update.quizId ||
-         !Number.isFinite(update.score) ||
-         update.score < 0 ||
-         update.score > 100
-      )) {
-         return null;
-      }
-
-      return trackPlanActivity({
-         ...tracking,
-         type: "quiz",
-         resourceId: update.kind === "finish" ? update.quizId : null,
-         event: update.kind === "finish"
-            ? { kind: "finish", score: update.score }
-            : { kind: "start" },
-      });
-   }
-
    const createQuizAI = async (callback: Function) => {
       if (noteSelected) {
          // USE ALREADY SELECTED NOTE
@@ -134,8 +70,7 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
             return;
          }
          handleLoadingCreateQuiz();
-         const sourceId = `${subjectInfo.subjectLevel} ${subjectInfo.subject}/${topicSelected}`.toLowerCase();
-         const tracking = sourceId ? getQuizTracking(sourceId) : null;
+         const sourceId = topicSourceId(subjectInfo.subjectFullName, topicSelected ?? JSON.parse(noteSelected.noteJson).title);
 
          try {
             const data = await generateUsingAi({
@@ -162,11 +97,11 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
                return;
             }
 
-            console.log(data.data.quiz);
             setAiQuiz(data.data.quiz || null);
+            setQuizNumber(number => number + 1);
             closeSplash();
-            quizTrackingRef.current = tracking;
-            await updateStudyPlanSession(tracking, { kind: "start" });
+            quizSourceRef.current = sourceId;
+            await track({ sourceId, resourceId: null, event: { kind: "start" } });
          } catch (err) {
             openSplash({
                title: "Error",
@@ -189,8 +124,7 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
             return;
          }
          handleLoadingCreateQuiz();
-         const sourceId = `${subjectInfo.subjectLevel} ${subjectInfo.subject}/${topicSelected}`.toLowerCase();
-         const tracking = sourceId ? getQuizTracking(sourceId) : null;
+         const sourceId = topicSourceId(subjectInfo.subjectFullName, topicSelected);
 
          try {
             const data = await generateUsingAi({
@@ -217,11 +151,11 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
                callback();
                return;
             }
-            console.log(data.data.quiz);
             setAiQuiz(data.data.quiz || null);
+            setQuizNumber(number => number + 1);
             closeSplash();
-            quizTrackingRef.current = tracking;
-            await updateStudyPlanSession(tracking, { kind: "start" });
+            quizSourceRef.current = sourceId;
+            await track({ sourceId, resourceId: null, event: { kind: "start" } });
             
          } catch (err) {
             openSplash({
@@ -264,7 +198,7 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
                         </span>
                      }
                   />
-                  <div className="text-s full text-center">For each correct answer, you get <b className="accent-color">5</b> points</div>
+                  <div className="text-s full text-center">For each correct answer, you get <b className="accent-color">50</b> points</div>
                   
                   <div className="box full mw-600">
                      {(!noteSelected && !topicSelected) && (<>
@@ -334,7 +268,7 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
                               title="Choose Number of Questions"
                               options={["5","10"]}
                               onSelect={option => setNumQuestions(option)}
-                              defaultOption={0}
+                              defaultOption={numQuestions === "10" ? 1 : 0}
                               styles={{ maxWidth: "600px" }}
                            />
                         </div>
@@ -346,7 +280,7 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
                               title="Choose Question Style"
                               options={quizStyleIntensityOptions.map(qs => ({ option: qs.nameLabel, optionName: qs.name }) )}
                               onSelect={option => setQuizStyle(option.optionName as any)}
-                              defaultOption={0}
+                              defaultOption={quizStyleIntensityOptions.findIndex(style => style.name === quizStyle)}
                               styles={{ maxWidth: "600px" }}
                            />
                         </div>
@@ -377,17 +311,20 @@ export default function DefaultSubjectStartQuiz ({ noteSelected, subject, subjec
 
             {(aiQuiz !== null && aiQuiz !== undefined) && (<>
                <QuizViewer 
+                  key={quizNumber}
                   subject={subject}
                   subjectLevel={subjectLevel}
                   subjectTopic={noteSelected ? JSON.parse(noteSelected.noteJson).title : topicSelected! ?? ''}
                   quiz={aiQuiz}
-                  currentStudyActivity={activity}
+                  currentStudyActivity={planActivity}
+                  makeNewQuiz={() => createQuizAI(() => {})}
                   onCompleteQuiz={async info => {
-                     await updateStudyPlanSession(quizTrackingRef.current, {
-                        kind: "finish",
-                        quizId: info.quizId,
-                        score: info.scorePercentage,
+                     if (!quizSourceRef.current) return null;
+                     const tracked = await track({
+                        sourceId: quizSourceRef.current, resourceId: info.quizId,
+                        event: { kind: "finish", score: info.scorePercentage },
                      });
+                     return tracked?.outcome ?? null;
                   }}
                />
                <Spacing size={3} />

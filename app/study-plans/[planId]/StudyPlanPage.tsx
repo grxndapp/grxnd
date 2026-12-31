@@ -1,16 +1,18 @@
 'use client'
 import "@/styles/study-plan.css"
 import "@/components/StudyPlanCard/StudyPlanCard.css"
-import { StudyPlan, StudySession } from '@/types/global2'
-import { Task } from '@/utils/buildStudySession';
+import { useState } from "react";
+import { StudyPlan } from '@/types/global2'
 import { GreenCheckIconBubble, HomePageCardStyles, SessionCompletedCardStyles, SubjectIconBubble, TopicTaskCardStyles } from '@/styles-extra/styles';
 import { subjectCombinator } from "@/app/subject/[level]/[subjectName]/clientHelper";
 import { fullSubjectBreakDown } from "@/utils/subjects";
-import { ArrowRight, Dot, GraduationCap, Pencil, Trash2, Upload } from "lucide-react";
-import { pluralSuffixer } from "@/lib/str";
-import { useStudyActivity } from "@/components/StudyActivity/StudyActivityContext";
+import { ArrowRight, ChevronRight, Dot, GraduationCap, Pencil, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { trackPlanActivity } from "@/app/actions/record-study-plan";
+import { useOpenPlanTask } from "@/components/StudyActivity/usePlanTask";
+import { formatTaskTime, taskCta, taskHint, taskIcons, taskLabel } from "@/components/StudyPlanTask/StudyPlanTask";
+import TopicList from "@/components/TopicList/TopicList";
 import { useRouter } from "next/navigation";
-import { FlashcardMakingLoader, NoteMakingLoader, QuizLoader } from "@/components/SubjectLoaders/SubjectLoaders";
 import { FlashcardsIllustration, NotesIllustration, StudyPlanIllustration } from "@/components/StudyMethodIcons/StudyMethodIcons";
 import AppWrapper from '@/components/AppWrapper/AppWrapper';
 import LoadingPage from './loading';
@@ -22,6 +24,8 @@ import BackpackBreadcrumb from "@/components/BackpackBreadcrumb/BackpackBreadcru
 import { FaCheck } from "react-icons/fa6";
 import { compareDates, formatDuration } from "@/utils/date";
 import { formatStudyDays } from "@/utils/studyPlan";
+import { gradeOf, sessionProgress } from "@/utils/studyEngine";
+import type { PlanOverview } from "@/lib/planPage";
 import { useModal } from "@/components/Modal/ModalContext";
 import DeleteStudyPlan from "@/modal-forms/DeleteStudyPlan";
 import ExamProgressCard from "@/components/ExamProgress/ExamProgress";
@@ -29,34 +33,9 @@ import type { ExamProgress } from "@/lib/examProgress";
 
 type StudyPlansPageProps = {
    studyPlan: StudyPlan | null;
-   studyPlanOverview: StudyPlanOverview | null;
+   studyPlanOverview: PlanOverview | null;
    /** Null without an exam to come. */
    examProgress: ExamProgress | null;
-}
-
-type StudyPlanOverview = {
-   studyPlan: StudyPlan | null;
-   session: StudySession | null;
-   daysToExam: number | null;
-   completed: number;
-   total: number;
-   isScheduledToday: boolean;
-   progressScore: number | null;
-   nextTask: Task | null;
-   remainingMinutes: number;
-}
-
-const taskTypeIconsSize = 80;
-const taskTypeIcons: Record<Task['type'], React.JSX.Element> = {
-   quiz: <QuizLoader size={taskTypeIconsSize} />,
-   notes: <NoteMakingLoader size={taskTypeIconsSize} />,
-   flashcards: <FlashcardMakingLoader size={taskTypeIconsSize} />,
-}
-const quizAverageNeeded: Record<"a"|"b"|"c", number> = { a: 80, b: 70, c: 60 };
-
-function urlTaskType (type: "quiz" | "notes" | "flashcards") {
-   const urls = { notes: "/note", quiz: "/start-quiz", flashcards: "/flashcards" }
-   return urls[type];
 }
 
 // today is YYYY-MM-DD. The server and the browser can write dates differently, so don't use toLocaleDateString here.
@@ -76,19 +55,21 @@ function completionMessage (subject: string, today: string) {
 
 export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgress }: StudyPlansPageProps) {
    const router = useRouter();
-   const { startActivity } = useStudyActivity();
    const { showModal } = useModal();
+   const openTask = useOpenPlanTask(
+      { planId: studyPlan?.planId ?? "", subjectInformation: studyPlan?.subjectInformation ?? "" }, studyPlanOverview?.session ?? null,
+   );
+   const [skipping, setSkipping] = useState(false);
 
    const format = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
    const today = format.format(new Date());
 
    if (studyPlanOverview == null) return <LoadingPage />;
 
-   const tasks = studyPlanOverview.session?.tasks ?? [];
-   const { completed, total } = studyPlanOverview;
-
-   const labels = { notes: "Review notes", quiz: "Take a quiz", flashcards: "Practise flashcards" };
-   const ctaLabels = { notes: "Review Notes", quiz: "Start quiz", flashcards: "Start flashcards" };
+   const { session, completed, total, passMark, encouragement, changes, topics } = studyPlanOverview;
+   const tasks = session?.tasks ?? [];
+   const taskNow = sessionProgress(tasks).open[0] ?? null;
+   const target = gradeOf(studyPlan?.targetGrade);
    const fullSubInfo = fullSubjectBreakDown(studyPlan?.subjectInformation!);
    const subjectInfo = subjectCombinator(fullSubInfo.subject, fullSubInfo.subjectLevel);
 
@@ -118,48 +99,17 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
       }))
    }
    
-   function formatTaskTime (timeMinutes: number) {
-      return timeMinutes > 59
-         ? `${parseInt(`${Math.floor(timeMinutes/60)}`)} hour(s)`
-         : `${timeMinutes} ${pluralSuffixer('min', timeMinutes, 's')}`
-   }
-
-   function currentPlan () {
-		const unDoneTasks = studyPlanOverview?.session?.tasks.filter(t => !t.done) ?? [];
-		if (unDoneTasks.length > 1) {
-			return { taskNow: unDoneTasks[0], nextTask: unDoneTasks[1] }
-		} else if (unDoneTasks.length == 1) {
-			return { taskNow: unDoneTasks[0], nextTask: null }
-		} else {
-			return { taskNow: null, nextTask: null }
-		}
-	}
-
-   function openStudyPlanAction (taskType: "quiz" | "notes" | "flashcards", topicTask: Task) {
-      const subjectFullBd = fullSubjectBreakDown(studyPlan?.subjectInformation!);
-      const subjectInfo = subjectCombinator(subjectFullBd.subject, subjectFullBd.subjectLevel);
-      const noteId = subjectInfo.isDefaultSubject ? undefined : topicTask.source.id;
-      
-      startActivity({
-         planTask: {
-            planId: studyPlan?.planId,
-            sessionId: studyPlanOverview?.session?.id!,
-            taskId: topicTask.id!,
-            studyDay: studyPlanOverview?.session?.day!
-         },
-         noteid: noteId ?? '',
-         subjectInformation: subjectInfo.subjectFullName,
-         topic: subjectInfo.isDefaultSubject ? topicTask.source.name : '',
-         type: taskType
-      })
-      
-      const noteIdUrl = noteId ? `?noteId=${currentPlan().taskNow?.source.id}` : '';
-      const taskTypeUrl = urlTaskType(currentPlan().taskNow?.type!);
-      const url = (taskType == "notes")
-         ? noteId ? `${subjectInfo.subjectPageUrl}${taskTypeUrl}/${noteId}` : `${subjectInfo.subjectPageUrl}/make-note`
-         : `${subjectInfo.subjectPageUrl}${taskTypeUrl}${noteIdUrl}`
-      
-      router.push(url);
+   async function handleSkip (task: StudyTask) {
+      if (skipping || !session || !studyPlan) return;
+      setSkipping(true);
+      const skipped = await trackPlanActivity({
+         subjectInformation: studyPlan.subjectInformation!, planId: studyPlan.planId, day: session.day,
+         sessionId: session.id, taskId: task.id, sourceId: task.source.id, type: task.type,
+         resourceId: null, event: { kind: "skip" },
+      }).catch(() => null);
+      if (!skipped) toast.error("Couldn't skip that. Please try again");
+      router.refresh();
+      setSkipping(false);
    }
 
    function handleDeleteStudyPlan () {
@@ -195,7 +145,9 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                <div className="text-s full">{examLabel}</div>
                {studyPlan && (
                   <div className="box full dfb wrap align-center gap-10 mt-05">
-                     <div className="text-xs fit grey-5">{formatStudyDays(studyPlan.days)} · {formatDuration(studyPlan.minutes)}</div>
+                     <div className="text-xs fit grey-5">
+                        {target ? `Aiming for ${target === "A" ? "an" : "a"} ${target} · ` : ""}{formatStudyDays(studyPlan.days)} · {formatDuration(studyPlan.minutes)}
+                     </div>
                      <Link className="box fit" href={`/study-plans/${encodeURIComponent(studyPlan.planId)}/edit`}>
                         <button className="xxxs pd-1 pdx-15 outline-black no-shadow radius-20">
                            <Pencil size={15} /> Edit
@@ -216,47 +168,62 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                </div>
             )}
 
-            {studyPlanOverview.session && (
+            {encouragement && (
+               <div className="box full pd-05 mw-600">
+                  <div className="study-plan-encouragement">
+                     <div className="text-xs full bold-600">{encouragement.title}</div>
+                     <div className="text-xxs full">{encouragement.text}</div>
+                  </div>
+               </div>
+            )}
+
+            {session && (
                <div className="box full pd-1 mw-600">
-                  {(studyPlanOverview?.session?.status !== "completed" && studyPlanOverview.session) ? (
-                     <div className="study-plan-page-up-next-card-container">
-                        <div className="study-plan-page-up-next-card">
-                           <div className="study-plan-page-up-next-card-icon">
-                              {taskTypeIcons[currentPlan().taskNow?.type!]}
-                           </div>
-                           <div className="study-plan-page-up-next-card-info">
-                              <div className="text-xxxs full grey-5">Up Next for {formatTaskTime(currentPlan().taskNow?.minutes!)}</div>
-                              <div className="text-s full bold-600">{labels[currentPlan().taskNow?.type!]}</div>
-                              <div className="text-xxs full">{currentPlan().taskNow?.source.name}</div>
-                           </div>
-                        </div>
-                        <div className="box full">
-                           <button 
-                              className="xs pd-13 full accent-hover radius-20"
-                              onClick={() => openStudyPlanAction(currentPlan().taskNow?.type!, currentPlan().taskNow!)}
-                           >
-                              {ctaLabels[currentPlan().taskNow?.type!]} <ArrowRight size={16} />
-                           </button>
-                        </div>
-                     </div>
-                  ) : (
+                  {session.status === "completed" ? (
                      <Card styles={SessionCompletedCardStyles}>
                         <div className="box full dfb column gap-10">
                            <div style={GreenCheckIconBubble}>
                               <FaCheck size={20} strokeWidth={30} />
                            </div>
                            <div className="box full"> 
-                              <div className="text-ml full bold-600">All Tasks Completed</div>
+                              <div className="text-ml full bold-600">Session Complete</div>
                               <div className="text-xs full">
                                  {completionMessage(subjectInfo.subject, today)}
                               </div>
-                              {(studyPlanOverview.session?.startedAt && studyPlanOverview.session.completedAt) && (<>
-                                 {compareDates(studyPlanOverview.session.startedAt, studyPlanOverview.session.completedAt, "date-eq") && (
+                              {(session.startedAt && session.completedAt) && (<>
+                                 {compareDates(session.startedAt, session.completedAt, "date-eq") && (
                                     <div className="text-s"><b className="accent-color">+50 points</b>, for finishing on the day!</div>
                                  )}
                               </>)}
                            </div>
                         </div>
+                     </Card>
+                  ) : taskNow ? (
+                     <div className="study-plan-page-up-next-card-container">
+                        <div className="study-plan-page-up-next-card">
+                           <div className="study-plan-page-up-next-card-icon">
+                              {taskIcons[taskNow.type]}
+                           </div>
+                           <div className="study-plan-page-up-next-card-info">
+                              <div className="text-xxxs full grey-5">Up Next for {formatTaskTime(taskNow.minutes)}</div>
+                              <div className="text-s full bold-600">{taskLabel(taskNow)}</div>
+                              <div className="text-xxs full">{taskNow.source.name}</div>
+                              {taskHint(taskNow, passMark) && <div className="text-xxxs full grey-5 mt-05">{taskHint(taskNow, passMark)}</div>}
+                           </div>
+                        </div>
+                        <div className="box full">
+                           <button className="xs pd-13 full accent-hover radius-20" onClick={() => openTask(taskNow)}>
+                              {taskCta(taskNow)} <ArrowRight size={16} />
+                           </button>
+                        </div>
+                        <button className="study-plan-skip text-xxxs" disabled={skipping} onClick={() => handleSkip(taskNow)}>
+                           {taskNow.attempts ? "Move on for now" : "Skip this"}
+                        </button>
+                     </div>
+                  ) : (
+                     <Card styles={SessionCompletedCardStyles}>
+                        <div className="text-ml full bold-600">That&apos;s today covered</div>
+                        <div className="text-xs full">What you didn&apos;t finish will come back in another session. You can still go back to it below.</div>
                      </Card>
                   )}
                </div>
@@ -277,6 +244,14 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                         {completed} of {total} done
                      </div>
                   </div>
+                  {changes.map(change => (
+                     <div key={change.kind} className="text-xxs full grey-5 line-height-14 mt-05 mw-600">
+                        {change.message}{" "}
+                        {change.kind === "more_time" && (
+                           <Link className="accent-color visible-link" href={`/study-plans/${encodeURIComponent(studyPlan!.planId)}/edit`}>Change schedule</Link>
+                        )}
+                     </div>
+                  ))}
                </div>
 
                <div className="box full dfb column gap-15">
@@ -285,19 +260,8 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                         <div className="box full">
                            <div className="text-s bold-600 full">{topicTasks.topic}</div>
                            <div className="box full pd-1 dfb column gap-10">
-                              {topicTasks.tasks.map((task: Task, index: number) => (
-
-                                 <div key={index} className="box full dfb align-center gap-5 study-plan-page-task-box break-word">
-                                    {task.done ? (<>
-                                       <TaskCompletionMessage task={task} targetGrade={studyPlan?.targetGrade! as any} subjectInfo={subjectInfo} />
-                                    </>) : (<>
-                                       <div className="task-checkbox" />
-                                       <div className="text-xs full dfb align-center" style={{ wordBreak: "break-word" }}>
-                                          {labels[task.type]} <Dot size={17} /> {formatTaskTime(task.minutes!)}
-                                       </div>
-                                    </>)}
-                                 </div>
-
+                              {topicTasks.tasks.map((task: StudyTask) => (
+                                 <TaskRow key={task.id} task={task} passMark={passMark} subjectPageUrl={subjectInfo.subjectPageUrl} onOpen={() => openTask(task)} />
                               ))}
                            </div>
                         </div>
@@ -306,7 +270,9 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                </div>
             </>) : (
                <div className="box full dfb column pd-1">
-                  {!studyPlanOverview.isScheduledToday ? (<>
+                  {daysToExam === 0 ? (
+                     <div className="text-sm full bold-500">It&apos;s exam day. Good luck, you&apos;ve got this 🍀</div>
+                  ) : !studyPlanOverview.isScheduledToday ? (<>
                      <div className="text-sm full bold-500">
                         No {subjectInfo.subjectFullName} session scheduled for today
                      </div>
@@ -324,13 +290,59 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                   </>)}
                </div>
             )}
+            {topics.length > 0 && (
+               <div className="box full pd-2">
+                  <button
+                     className="study-plan-topics-row"
+                     onClick={() => showModal({ content: <TopicList topics={topics} passMark={passMark} /> })}
+                  >
+                     <span className="box full dfb column">
+                        <span className="text-s full bold-600 text-left">Your Topics</span>
+                        <span className="text-xxs full grey-5 text-left">{topics.filter(topic => topic.onTarget).length} of {topics.length} on target</span>
+                     </span>
+                     <ChevronRight size={20} />
+                  </button>
+               </div>
+            )}
             <Spacing size={4} />
          </div>
       </AppWrapper>
    )
 }
 
-function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task, targetGrade: "a"|"b"|"c", subjectInfo: any }) {
+function TaskRow ({ task, passMark, subjectPageUrl, onOpen }: { task: StudyTask, passMark: number, subjectPageUrl: string, onOpen: () => void }) {
+   if (task.done) {
+      return (
+         <div className="box full dfb align-center gap-5 study-plan-page-task-box break-word">
+            <TaskCompletionMessage task={task} passMark={passMark} subjectPageUrl={subjectPageUrl} />
+         </div>
+      )
+   }
+
+   const isTest = task.type === "quiz" || task.type === "fitb";
+   const note = task.attempts ? `${task.score}% so far, needs ${passMark}%`
+      : !task.skipped ? null
+      : isTest ? "Moved on, tap to go back to it" : "Skipped";
+   return (
+      <button className="study-plan-page-task-box study-plan-page-task-btn break-word" onClick={onOpen}>
+         <span className="task-checkbox" style={task.skipped ? { opacity: 0.35 } : undefined} />
+         <span className="box full dfb column">
+            <span className="text-xs full dfb align-center wrap" style={task.skipped ? { opacity: 0.6 } : undefined}>
+               {taskLabel(task)} <Dot size={17} /> {formatTaskTime(task.minutes)}
+            </span>
+            {note && <span className="text-xxxs full text-left grey-5">{note}</span>}
+         </span>
+         <ChevronRight size={18} style={{ flexShrink: 0, opacity: 0.5 }} />
+      </button>
+   )
+}
+
+function doneTest (task: StudyTask, passMark: number) {
+   if (task.purpose === "check") return "We'll plan around this";
+   return (task.score ?? 0) >= passMark ? "Target met" : "Review missed answers";
+}
+
+function TaskCompletionMessage ({ task, passMark, subjectPageUrl }: { task: StudyTask, passMark: number, subjectPageUrl: string }) {
    const illustrationSize = 40;
 
    return (<>
@@ -339,7 +351,7 @@ function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task
             <NotesIllustration size={illustrationSize} />
             <div className="box full">
                <div className="text-s fit bold-600">Note Complete</div>
-               <Link href={`${subjectInfo.subjectPageUrl}/note/${task.resourceId}`} className="box fit">
+               <Link href={`${subjectPageUrl}/note/${task.resourceId}`} className="box fit">
                   <div className="text-xxs fit bold-500 accent-color visible-link">
                      View Note
                   </div>
@@ -351,7 +363,7 @@ function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task
             <FlashcardsIllustration size={illustrationSize} />
             <div className="box full">
                <div className="text-s fit bold-600">Practice Done</div>
-               <Link href={`${subjectInfo.subjectPageUrl}`} className="box fit">
+               <Link href={`${subjectPageUrl}`} className="box fit">
                   <div className="text-xxs fit bold-500 accent-color visible-link">View Flashcards</div>
                </Link>
             </div>
@@ -360,13 +372,13 @@ function TaskCompletionMessage ({ task, targetGrade, subjectInfo }: { task: Task
          <div className="box full dfb column gap-2">
             <div className="text-l fit bold-700 accent-color">{task.score}%</div>
             <div className="box full">
-               <div className="text-xxs fit grey-5">on Quiz</div>
-               <div className="text-s fit bold-600">
-                  {(task.score ?? 0) >= quizAverageNeeded[targetGrade] ? "Target met" : "Review missed answers"}
-               </div>
-               <Link href={`${subjectInfo.subjectPageUrl}/saved-quiz/${task.resourceId}`} className="box fit">
-                  <div className="text-xxs fit bold-500 accent-color visible-link">View Answers</div>
-               </Link>
+               <div className="text-xxs fit grey-5">on {task.type === "fitb" ? "Fill in the Blanks" : taskLabel(task).replace("Take a quiz", "Quiz")}</div>
+               <div className="text-s fit bold-600">{doneTest(task, passMark)}</div>
+               {task.resourceId && (
+                  <Link href={`${subjectPageUrl}/saved-quiz/${task.resourceId}`} className="box fit">
+                     <div className="text-xxs fit bold-500 accent-color visible-link">View Answers</div>
+                  </Link>
+               )}
             </div>
          </div>
       )}

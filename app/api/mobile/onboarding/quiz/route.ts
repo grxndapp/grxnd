@@ -28,7 +28,7 @@ export async function POST (request: Request) {
          }),
          responseFormat: ResponseFormats.QuizMaker,
       });
-      if (!data.success) return fail("server_error", data.error ?? "Couldn't make your quiz. Please try again.");
-      return ok({ quiz: data.data?.quiz ?? [] });
+      if (!data.success || !data.data?.quiz?.length) return fail("server_error", data.error ?? "Couldn't make your quiz. Please try again.");
+      return ok({ quiz: data.data.quiz });
    });
 }

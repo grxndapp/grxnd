@@ -5,13 +5,16 @@ import { usePathname } from "next/navigation";
 export type StudyActivity = {
    launchId: string;
    noteid?: string;
-   type: "notes" | "flashcards" | "quiz";
+   type: StudyTask["type"];
    subjectInformation: string;
    topic: string;
+   /** What the plan wants from this task. */
+   settings?: Pick<StudyTask, "openId" | "simple" | "questions" | "difficult" | "purpose">;
    planTask?: {
       planId?: string;
       sessionId?: string;
       taskId?: string;
+      sourceId?: string;
       studyDay: string;
    }
 };
@@ -27,7 +30,7 @@ const Context = createContext<State | null>(null);
 export function StudyActivityProvider({ children }: { children: ReactNode; }) {
    const pathname = usePathname();
    const [activity, setActivity] = useState<StudyActivity | null>(null);
-   const urlMatch = { notes: "note", flashcards: "flashcards", quiz: "quiz" }
+   const urlMatch = { notes: "note", flashcards: "flashcards", quiz: "quiz", fitb: "fill-in-the-blank" }
 
    const startActivity = useCallback((input: Launch) => {
       setActivity({ ...input, launchId: crypto.randomUUID() });

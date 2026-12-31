@@ -5,6 +5,8 @@ import {
 
 interface CancelledSubscriptionEmailProps {
   username: string;
+  /** The day Pro stops, e.g. "9 January 2027". Left out when it has already stopped. */
+  proEnds?: string;
 }
 
 const grxnd = {
@@ -13,7 +15,7 @@ const grxnd = {
   feedback: "https://grxnd.app/feedback",
 }
 
-export const CancelledSubscriptionEmail = ({ username }: CancelledSubscriptionEmailProps) => (
+export const CancelledSubscriptionEmail = ({ username, proEnds }: CancelledSubscriptionEmailProps) => (
    <Html>
       <Head />
       <Body style={main}>
@@ -35,7 +37,7 @@ export const CancelledSubscriptionEmail = ({ username }: CancelledSubscriptionEm
                </Text>
                <br />
                <Text style={text}>
-                  We've confirmed that your Grxnd subscription has been cancelled. You'll still have access until the end of your current billing period, after which your premium features - including AI tools like the Quiz Maker, Essay Grader, and Humanizer. These features will be locked.
+                  We've confirmed that your Grxnd subscription has been cancelled. {proEnds ? <>You won't be charged again, and you'll keep Grxnd Pro until <strong>{proEnds}</strong>. After that, Pro features like the Quiz Maker will be locked.</> : <>Your subscription has ended, so Pro features like the Quiz Maker are now locked.</>}
                </Text>
                <br />
                <Text style={text}>

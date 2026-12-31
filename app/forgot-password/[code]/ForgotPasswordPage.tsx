@@ -11,8 +11,6 @@ import Link from "next/link";
 
 type ForgotPasswordPageProps = {
    forgotPassword: {
-      id: number;
-      userid: string;
       forgottenPasswordCode: string;
       createdAt: Date;
    } | null
@@ -48,12 +46,12 @@ export default function ForgotPasswordPage ({ forgotPassword }: ForgotPasswordPa
          callback();
          return;
       }
-      const changePwd = await resetUserPassword(forgotPassword.forgottenPasswordCode, forgotPassword?.userid, password);
+      const changePwd = await resetUserPassword(forgotPassword.forgottenPasswordCode, password);
       if (changePwd) {
          toast.success("Your Password has been reset");
          router.push("/sign-in");
       } else {
-         setError("Failed to reset your password");
+         setError("This link has expired or has already been used. Please ask for a new one.");
       }
       callback();
    }

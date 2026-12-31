@@ -9,6 +9,8 @@ import { generateUsingAi } from "@/app/actions/ai";
 import { fitbDefaultSubjectMakerPrompt } from "@/prompts/aiFillInTheBlankMaker";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { subjectIcon } from "@/utils/subjects";
+import { topicSourceId, usePlanTask } from "@/components/StudyActivity/usePlanTask";
+import type { StudyTaskOutcome } from "@/lib/recordStudyTask";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Spacing from "@/components/Spacing/Spacing";
 import ModalSelect from "@/components/ModalSelect/ModalSelect";
@@ -24,8 +26,10 @@ type DefaultFitbPageProps = {
 
 export default function DefaultFitbPage ({ noteSelected, subject, subjectLevel }: DefaultFitbPageProps) {
    const subInfo = subjectCombinator(subject, subjectLevel);
+   const { current: planActivity, track } = usePlanTask("fitb", subInfo.subjectFullName);
+   const [outcome, setOutcome] = useState<StudyTaskOutcome | null>(null);
    const [numQuestions, setNumQuestions] = useState<string>('5');
-   const [topicSelected, setTopicSelected] = useState<string | null>(null);
+   const [topicSelected, setTopicSelected] = useState<string | null>(planActivity?.topic || null);
    const [aiFitb, setAiFitb] = useState<FillInTheBlank | null>(null);
    
    const { openSplash, closeSplash } = useSplashScreen();
@@ -92,7 +96,12 @@ export default function DefaultFitbPage ({ noteSelected, subject, subjectLevel }
                <Spacing size={2} />
                <FillInTheBlankCard 
                   title={`${subInfo.subjectLevel} ${subInfo.subject} ${topicSelected!}`} questions={aiFitb} subjectInfo={subInfo}
-                  onMakeNew={() => setAiFitb(null)} topic={topicSelected!}
+                  outcome={outcome}
+                  onComplete={async score => {
+                     const tracked = await track({ sourceId: topicSourceId(subInfo.subjectFullName, topicSelected!), resourceId: null, event: { kind: "finish", score } });
+                     if (tracked?.outcome) setOutcome(tracked.outcome);
+                  }}
+                  onMakeNew={() => { setAiFitb(null); setOutcome(null); }} topic={topicSelected!}
                />
             </>) : (<>
                <div className="box full pd-15">
@@ -117,6 +126,7 @@ export default function DefaultFitbPage ({ noteSelected, subject, subjectLevel }
                         title="Choose Topic"
                         options={subInfo.subjectTopics}
                         onSelect={option => setTopicSelected(option)}
+                        defaultOption={topicSelected ? subInfo.subjectTopics.indexOf(topicSelected) : undefined}
                      />
                   </div>
                </div>

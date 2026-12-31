@@ -1,4 +1,5 @@
-import { boolean, date, index, integer, jsonb, pgTable, serial, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import type { UsageEvent } from "@/lib/tracking";
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, serial, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("users", {
    id: serial("id").primaryKey(),
@@ -166,6 +167,40 @@ export const studySessionsTable = pgTable("study_sessions", {
    unique("study_sessions_plan_day_unique").on(table.planId, table.day),
 ]);
 
+/** Every quiz and fill in the blanks handed in for a study plan task, pass or fail. Deleted with its plan. Written by lib/recordStudyTask.ts. */
+export const studyTaskAttemptsTable = pgTable("study_task_attempts", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   planId: uuid("plan_id").notNull().references(() => studyPlansTable.planId, { onDelete: "cascade" }),
+   sessionId: uuid("session_id").notNull().references(() => studySessionsTable.id, { onDelete: "cascade" }),
+   /** The task's id in the session's tasks. */
+   taskId: text("task_id").notNull(),
+   topicId: text("topic_id").notNull(),
+   type: text("type", { enum: ["quiz", "fitb"] }).notNull(),
+   /** 1 for the first try, 2 for the second... */
+   attempt: integer("attempt").notNull(),
+   score: integer("score").notNull(),
+   /** The score the task asked for at the time. */
+   needed: integer("needed").notNull(),
+   passed: boolean("passed").notNull(),
+   resourceId: text("resource_id"),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+   unique("study_task_attempts_unique").on(table.sessionId, table.taskId, table.attempt),
+   index("study_task_attempts_plan_idx").on(table.planId, table.topicId),
+]);
+
+/** What a study plan changed by itself, and why, for the plan page. Deleted with its plan. Written by lib/todayStudyCards.ts. */
+export const studyPlanAdjustmentsTable = pgTable("study_plan_adjustments", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   planId: uuid("plan_id").notNull().references(() => studyPlansTable.planId, { onDelete: "cascade" }),
+   day: date("day").notNull(),
+   kind: text("kind", { enum: ["missed", "recovery", "more_time"] }).notNull(),
+   message: text("message").notNull(),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+   unique("study_plan_adjustments_unique").on(table.planId, table.day, table.kind),
+]);
+
 export const studyStreaksTable = pgTable("study_streaks", {
    userid: text("userid").primaryKey(),
    currentStreak: integer("current_streak").notNull().default(0),
@@ -182,4 +217,32 @@ export const grxndHuntGiveawayTable = pgTable("grxnd_hunt_giveaway", {
    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
    correctAnswerAt: timestamp("correct_at", { withTimezone: true })
-});
+});
+
+/** What each user did on each UK day, once per day: opened Grxnd, saw the paywall, reached an onboarding step, and so on. Written by lib/tracking.ts. */
+export const usageEventsTable = pgTable("usage_events", {
+   userid: text("userid").notNull(),
+   platform: text("platform", { enum: ["app", "website"] }).notNull(),
+   event: text("event").$type<UsageEvent>().notNull(),
+   day: date("day").notNull(),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+   primaryKey({ columns: [table.userid, table.platform, table.event, table.day] }),
+   index("usage_events_event_day_idx").on(table.event, table.day),
+]);
+
+/** Crashes and errors people ran into. Kept for 90 days. Written by lib/tracking.ts. */
+export const errorReportsTable = pgTable("error_reports", {
+   id: serial("id").primaryKey(),
+   userid: text("userid"),
+   platform: text("platform", { enum: ["app", "website"] }).notNull(),
+   /** crash: the page or app stopped working. error: something failed, but they could carry on. */
+   kind: text("kind", { enum: ["crash", "error"] }).notNull(),
+   message: text("message").notNull(),
+   page: text("page").notNull().default(""),
+   details: text("details").notNull().default(""),
+   appVersion: text("app_version").notNull().default(""),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+   index("error_reports_created_idx").on(table.createdAt),
+]);

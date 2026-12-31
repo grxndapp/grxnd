@@ -9,6 +9,7 @@ import { ResponseFormats } from "@/prompts/responseFormats";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { titleCase } from "@/lib/str";
 import { NoteIntensity } from "@/prompts/promptExtras";
+import { isPastSchool } from "@/lib/studentType";
 import { noteExplanationTypeIntensityOptions } from "@/utils/intensityOptions";
 import { uploadPresigned } from "@vercel/blob/client";
 import { useUser } from "@/hooks/useUser";
@@ -23,12 +24,14 @@ type FileInfo = {
 }
 
 export default function DocumentNoteMaker ({ saveNoteFolderName }: { saveNoteFolderName: string }) {
-	const { user } = useUser();
+	const { user, userPersonality } = useUser();
    const { openSplash, closeSplash } = useSplashScreen();
    const [inputFileValue, setInputFileValue] = useState<any | null>('');
    const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
    const [documentFile, setDocumentFile] = useState<File | null>(null);
-	const [intensity, setIntensity] = useState<NoteIntensity>("high-school");
+	// Anyone past high school starts on the uni style, until they pick another.
+	const [pickedIntensity, setIntensity] = useState<NoteIntensity | null>(null);
+	const intensity = pickedIntensity ?? (isPastSchool(userPersonality?.studentType) ? "uni-student" : "high-school");
    const [noteFromAI, setNoteFromAI] = useState<NoteMaker | null>(null);
 
    const onFileUpload = async (e: any) => {
@@ -177,11 +180,13 @@ export default function DocumentNoteMaker ({ saveNoteFolderName }: { saveNoteFol
             </div>
          </div>
 			<div className="box full pd-2">
+				{/* Starts again when their student type arrives, so it opens on the right style. */}
 				<IntensityChooser
+					key={userPersonality?.studentType}
 					title="Explanation Type"
 					options={noteExplanationTypeIntensityOptions}
 					onChange={name => setIntensity(name)}
-					defaultOption={2}
+					defaultOption={noteExplanationTypeIntensityOptions.findIndex(style => style.name === intensity)}
 				/>
 			</div>
          <AwaitButton className="xs full pd-15 tiny-shadow mw-500 radius-20 accent-hover" onClick={createNoteAI}>

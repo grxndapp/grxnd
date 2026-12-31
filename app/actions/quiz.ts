@@ -27,27 +27,25 @@ export async function saveUserQuiz (params: SaveUserQuizParams) {
    const newQuizId = uuid();
    const result = await dalRequireAuth((user) => 
       dalDbOperation(async () => {
-         const [newQuiz] = await db.insert(quizzesTable).values({
+         // The quiz and its points are saved together, so trying again can't save the quiz twice.
+         const [[newQuiz], updatedScore] = await db.batch([db.insert(quizzesTable).values({
             quizId: newQuizId,
             userid: user.userid!,
             subjectLevel, subject, topic: subjectTopic,
-            score, scorePercentage, scorePoints: pointsGained,
+            score, scorePercentage: Math.round(scorePercentage), scorePoints: pointsGained,
             quizJson,
             noteid: noteid ?? null
          })
-         .returning({ quizId: quizzesTable.quizId });
-
-         const updatedScore = await db
+         .returning({ quizId: quizzesTable.quizId }), db
             .update(scoresTable)
             .set({
                score: sql`${scoresTable.score} + ${pointsGained}`
             })
-            .where(eq(scoresTable.userid, user.userid!))
-         
-         console.log(newQuiz);
-         return (newQuiz && updatedScore.rowCount == 1)
-            ? newQuiz.quizId
-            : null;
+            .where(eq(scoresTable.userid, user.userid!))]);
+
+         // An old account might not have a score yet.
+         if (updatedScore.rowCount === 0) await db.insert(scoresTable).values({ userid: user.userid!, score: pointsGained }).catch(console.error);
+         return newQuiz.quizId;
       })
    );
 

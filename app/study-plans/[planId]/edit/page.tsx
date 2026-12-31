@@ -23,7 +23,7 @@ export default async function EditStudyPlan ({ params }: EditStudyPlanProps) {
    const plan = await dalRequireAuth(user =>
       dalDbOperation(async () => {
          const [row] = await db
-            .select({ subject: studyPlansTable.subjectInformation, days: studyPlansTable.days, minutes: studyPlansTable.minutes })
+            .select({ subject: studyPlansTable.subjectInformation, days: studyPlansTable.days, minutes: studyPlansTable.minutes, targetGrade: studyPlansTable.targetGrade })
             .from(studyPlansTable)
             .where(and(eq(studyPlansTable.userid, user.userid!), eq(studyPlansTable.planId, planId)))
             .limit(1);
@@ -32,5 +32,5 @@ export default async function EditStudyPlan ({ params }: EditStudyPlanProps) {
    );
 
    if (!plan.success || !plan.data) return <NotFoundPage item="study-plan" />;
-   return <EditStudyPlanPage planId={planId} subject={plan.data.subject ?? ""} days={plan.data.days} minutes={plan.data.minutes} />;
+   return <EditStudyPlanPage planId={planId} subject={plan.data.subject ?? ""} days={plan.data.days} minutes={plan.data.minutes} targetGrade={plan.data.targetGrade} />;
 }

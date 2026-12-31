@@ -38,7 +38,7 @@ export async function POST (request: Request) {
       const note = body.note as unknown as NoteMaker;
 
       const noteid = body.newFolder
-         ? await addNoteToNewFolder(note, body.newFolder)
+         ? await addNoteToNewFolder(note, body.newFolder, body.noteType)
          : body.folderCodeName
             ? await addNoteToFolder(note, body.folderCodeName, body.noteType)
             : body.subject

@@ -1,30 +1,29 @@
-'use client'
 import { Brand, links } from "./Brand";
 import "./Footer.css";
 
 const groups = [
   { title: "Explore", items: [
-    ["Home", "#grxnd-landing-top"],
-    ["Study demo", "#grxnd-landing-demo"],
-    ["Pricing", "#grxnd-landing-pricing"],
-  ] },
-  { title: "Study tools", items: [
-    ["Study plan", "#grxnd-landing-demo"],
-    ["Grxnd Tutor", "#grxnd-landing-tools"],
-    ["Exam Ready Score", "#grxnd-landing-score"],
+    ["How it works", "/#how-it-works"],
+    ["Subjects", "/#subjects"],
+    ["Pricing", "/#pricing"],
+    ["FAQ", "/#faq"],
   ] },
   { title: "Support", items: [
-    ["FAQs", "#grxnd-landing-faq"],
-    ["Give feedback", "https://www.grxnd.app/feedback"],
-    ["Log in", links.login],
+    ["Give feedback", "/feedback"],
+    ["Email us", "mailto:grxndapp@gmail.com"],
     ["Privacy", "/privacy"],
     ["Terms", "/terms"],
+  ] },
+  { title: "Find us", items: [
+    ["iPhone app", links.appStore],
+    ["Instagram", "https://www.instagram.com/grxndapp/"],
+    ["YouTube", "https://www.youtube.com/@phillyltd"],
   ] },
 ];
 
 function LochScene() {
   return (
-    <svg className="GrxndLandingFooterLoch" aria-hidden="true"
+    <svg className="lp-loch" aria-hidden="true"
       viewBox="0 0 1440 280" preserveAspectRatio="none">
       <defs>
         <linearGradient id="grxnd-footer-water" x2="0" y2="1">
@@ -73,42 +72,18 @@ function LochScene() {
   );
 }
 
-export default function Footer() {
-  return (
-    <footer className="GrxndLandingScenicFooter">
-      <div className="GrxndLandingFooterGrid">
-        <div className="GrxndLandingFooterIntro">
-          <Brand />
-          <p>Know what to study.<br />Feel exam ready.</p>
-        </div>
-        {groups.map(({ title, items }) => (
-          <nav className="GrxndLandingFooterColumn" key={title} aria-label={title}>
-            <h3>{title}</h3>
-            {items.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
-          </nav>
-        ))}
-        <nav className="GrxndLandingFooterColumn" aria-label="Social media">
-          <h3>Follow us</h3>
-          <a className="GrxndLandingFooterInstagram" href="https://www.instagram.com/grxndapp/"
-            target="_blank" rel="noopener noreferrer" aria-label="Instagram @grxndapp (opens in a new tab)">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/>
-            </svg>
-            Instagram
-          </a>
-          <a className="GrxndLandingFooterYouTube" href="https://www.youtube.com/@phillyltd"
-            target="_blank" rel="noopener noreferrer" aria-label="YouTube @phillyltd (opens in a new tab)">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-              <rect x="1" y="4.5" width="22" height="15" rx="4.5" />
-              <path d="M10 8.5 16 12l-6 3.5Z" fill="white"/>
-            </svg>
-            YouTube
-          </a>
-        </nav>
+export default function Footer () {
+  return <footer className="lp-footer">
+    <div className="lp-wrap lp-footer-grid">
+      <div className="lp-footer-intro">
+        <Brand />
+        <p>Know what to study.<br />Feel exam ready.</p>
       </div>
-      <LochScene />
-    </footer>
-  );
+      {groups.map(({ title, items }) => <nav key={title} aria-label={title}>
+        <h3>{title}</h3>
+        {items.map(([label, href]) => <a key={label} href={href} {...(href.startsWith("https") && { target: "_blank", rel: "noopener noreferrer" })}>{label}</a>)}
+      </nav>)}
+    </div>
+    <LochScene />
+  </footer>
 }

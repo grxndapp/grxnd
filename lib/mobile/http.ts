@@ -8,11 +8,11 @@ import { trackServerError } from "@/lib/tracking";
 
 export type ErrorCode =
    | "bad_request" | "unauthorized" | "subscription_required" | "forbidden"
-   | "not_found" | "conflict" | "google_account" | "server_error";
+   | "not_found" | "conflict" | "google_account" | "too_many_attempts" | "server_error";
 
 const statusFor: Record<ErrorCode, number> = {
    bad_request: 400, unauthorized: 401, subscription_required: 403, forbidden: 403,
-   not_found: 404, conflict: 409, google_account: 409, server_error: 500,
+   not_found: 404, conflict: 409, google_account: 409, too_many_attempts: 429, server_error: 500,
 };
 
 export function ok<T> (data: T, init?: ResponseInit) {

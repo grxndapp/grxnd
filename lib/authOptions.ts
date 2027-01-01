@@ -1,10 +1,7 @@
-import { db } from "@/db";
-import { usersTable } from "@/db/schemas";
-import { hashPwd } from "@/utils/uuid";
-import { and, eq } from "drizzle-orm";
 import { NextAuthOptions } from "next-auth";
 import { createUserAccountFromGoogleAuth } from "@/app/actions/user";
 import { referralChannels, studentTypes } from "@/app/sign-in/onboardingUtil";
+import { signInWithPassword, TOO_MANY_ATTEMPTS } from "@/lib/passwordSignIn";
 import { cookies } from "next/headers";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -46,26 +43,16 @@ export const authOptions: NextAuthOptions = {
 				email: {},
 				password: {}
 			},
-         async authorize (credentials, req) {
-            if (credentials?.email == "" || credentials?.password == "") {
-               return null;
-            } else {
-               const results = await db.select().from(usersTable)
-               .where(and(
-                  eq(usersTable.email, credentials?.email!),
-                  eq(usersTable.password, hashPwd(credentials?.password!))
-               )).limit(1);
+         async authorize (credentials) {
+            const user = await signInWithPassword(credentials?.email ?? "", credentials?.password ?? "");
+            if (user === TOO_MANY_ATTEMPTS) throw new Error(TOO_MANY_ATTEMPTS);
+            if (!user) return null;
 
-               if (results.length > 0) {
-                  return {
-                     id: results[0].userid!,
-                     email: results[0].email,
-                     name: results[0].name,
-                     image: `/user-def.png`,
-                  }
-               } else {
-                  return null;
-               }
+            return {
+               id: user.userid!,
+               email: user.email,
+               name: user.name,
+               image: `/user-def.png`,
             }
          }
       })

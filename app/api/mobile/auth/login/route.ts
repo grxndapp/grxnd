@@ -1,8 +1,5 @@
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { usersTable } from "@/db/schemas";
-import { hashPwd } from "@/utils/uuid";
+import { signInWithPassword, TOO_MANY_ATTEMPTS, TOO_MANY_ATTEMPTS_MESSAGE } from "@/lib/passwordSignIn";
 import { authPayload } from "@/lib/mobile/users";
 import { fail, ok, publicRoute, readJson } from "@/lib/mobile/http";
 
@@ -14,11 +11,8 @@ export async function POST (request: Request) {
          password: z.string().min(1),
       }));
 
-      const [user] = await db.select().from(usersTable).where(and(
-         eq(usersTable.email, email.toLowerCase()),
-         eq(usersTable.password, hashPwd(password)),
-      )).limit(1);
-
+      const user = await signInWithPassword(email, password);
+      if (user === TOO_MANY_ATTEMPTS) return fail("too_many_attempts", TOO_MANY_ATTEMPTS_MESSAGE);
       if (!user) return fail("unauthorized", "Incorrect email or password.");
       return ok(await authPayload(user));
    });

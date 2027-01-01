@@ -210,6 +210,12 @@ export const studyStreaksTable = pgTable("study_streaks", {
    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** The colour each person picked for their character. A separate table, so everything else still works if it's missing. */
+export const profileCharactersTable = pgTable("profile_characters", {
+   userid: text("userid").primaryKey(),
+   colour: text("colour").notNull(),
+});
+
 export const grxndHuntGiveawayTable = pgTable("grxnd_hunt_giveaway", {
    userid: text("userid").primaryKey(),
    triesLeft: integer("tries_left").notNull().default(3),
@@ -245,4 +251,80 @@ export const errorReportsTable = pgTable("error_reports", {
    createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [
    index("error_reports_created_idx").on(table.createdAt),
+]);
+
+/** Recent sign-in tries, so passwords can't be guessed. The keys are scrambled. Used by lib/passwordSignIn.ts. */
+export const signInAttemptsTable = pgTable("sign_in_attempts", {
+   key: text("key").primaryKey(),
+   attempts: integer("attempts").notNull(),
+   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+   index("sign_in_attempts_expires_idx").on(table.expiresAt),
+]);
+
+/** A student's link to their uni's learning platform. Written by lib/lms/service.ts. */
+export const lmsConnectionsTable = pgTable("lms_connections", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   userid: text("userid").notNull(),
+   platform: text("platform", { enum: ["moodle", "canvas", "blackboard", "google_classroom", "brightspace"] }).notNull(),
+   /** The uni's id in lib/lms/unis.ts. Empty if they typed the address themselves. */
+   uniId: text("uni_id"),
+   siteUrl: text("site_url").notNull(),
+   siteName: text("site_name").notNull(),
+   /** token: our server can ask the platform. page: only the student's own signed-in page can. */
+   method: text("method", { enum: ["token", "page"] }).notNull(),
+   /** waiting: they picked their uni but haven't signed in. signed_out: they need to sign in again. */
+   status: text("status", { enum: ["waiting", "connected", "signed_out"] }).default("waiting").notNull(),
+   /** Encrypted by lib/lms/secret.ts. Never a password. */
+   secret: text("secret"),
+   externalUserId: text("external_user_id"),
+   /** Proves that a sign-in link came from the sign-in we started. */
+   passport: text("passport"),
+   lastSyncedAt: timestamp("last_synced_at"),
+   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+   unique("lms_connections_unique").on(table.userid, table.platform, table.siteUrl),
+]);
+
+export const lmsCoursesTable = pgTable("lms_courses", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   connectionId: uuid("connection_id").notNull().references(() => lmsConnectionsTable.id, { onDelete: "cascade" }),
+   userid: text("userid").notNull(),
+   /** The course's id on the uni's platform. */
+   externalId: text("external_id").notNull(),
+   name: text("name").notNull(),
+   code: text("code").notNull().default(""),
+   url: text("url").notNull(),
+   /** Empty until the student chooses. Only chosen courses show, and only their files are brought in. */
+   chosen: boolean("chosen"),
+   /** Running now, as far as the platform's dates say. */
+   current: boolean("current").notNull().default(true),
+}, (table) => [
+   unique("lms_courses_unique").on(table.connectionId, table.externalId),
+   index("lms_courses_user_idx").on(table.userid),
+]);
+
+export const lmsMaterialsTable = pgTable("lms_materials", {
+   id: uuid("id").defaultRandom().primaryKey(),
+   courseId: uuid("course_id").notNull().references(() => lmsCoursesTable.id, { onDelete: "cascade" }),
+   userid: text("userid").notNull(),
+   externalId: text("external_id").notNull(),
+   name: text("name").notNull(),
+   section: text("section").notNull().default(""),
+   position: integer("position").notNull().default(0),
+   /** page: words written on the platform itself. link: something on another website. */
+   kind: text("kind", { enum: ["file", "page", "link"] }).notNull(),
+   /** Where to open it on the uni's site. */
+   url: text("url").notNull(),
+   /** Where our server downloads it from, for token connections. */
+   downloadUrl: text("download_url"),
+   /** Changes when the lecturer puts up a new version. */
+   version: text("version").notNull().default(""),
+   /** Our copy in Vercel Blob. Empty until it's been brought in. */
+   pathname: text("pathname"),
+   fileName: text("file_name"),
+   /** Why it can't be brought in, such as a video. It still opens on the uni's site. */
+   problem: text("problem"),
+}, (table) => [
+   unique("lms_materials_unique").on(table.courseId, table.externalId),
 ]);

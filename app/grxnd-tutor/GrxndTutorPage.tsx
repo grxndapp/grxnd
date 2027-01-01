@@ -8,6 +8,8 @@ import { cues } from '@/lib/studyCues';
 import { toolOf, tutorGreeting, type DiaryEntry, type ToolCard, type TutorTool } from '@/lib/tutorHome';
 import { HomePageCardStyles } from '@/styles-extra/styles';
 import { scrollAllToTop } from '@/utils/ui';
+import TutorResponse, { type TutorResult } from './TutorResponse';
+import { TodayCard, ToolGrid, TutorDiary, type NextTask } from './TutorHome';
 import AppWrapper from '@/components/AppWrapper/AppWrapper';
 import Card from '@/components/Card/Card';
 import Spacing from '@/components/Spacing/Spacing';
@@ -15,9 +17,7 @@ import EssayGrader from './EssayGrader';
 import LabGrader from './LabGrader';
 import LoadingPage from './loading';
 import Solver from './Solver';
-import TutorResponse, { type TutorResult } from './TutorResponse';
 import TutorScene from './TutorScene';
-import { TodayCard, ToolGrid, TutorDiary, type NextTask } from './TutorHome';
 
 type GrxndTutorPageProps = {
    usageCount: number;

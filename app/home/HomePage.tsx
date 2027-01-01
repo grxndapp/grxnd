@@ -13,17 +13,17 @@ import { useEffect, useState } from "react";
 import { formatStudyDays, isExamToday } from "@/utils/studyPlan";
 import { sessionProgress } from "@/utils/studyEngine";
 import { TryAgainLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
+import { HomeStreak, type StudyStreak } from "@/components/Streak/Streak";
+import { NEW_HOME } from "@/lib/newHome";
+import { useSession } from "next-auth/react";
 import AppWrapper from "@/components/AppWrapper/AppWrapper";
 import Card from "@/components/Card/Card";
 import Spacing from "@/components/Spacing/Spacing";
 import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
-import { HomeStreak, type StudyStreak } from "@/components/Streak/Streak";
 import LoadingPage from "./loading";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import NewUserNoActivityCta from "./NewUserNoActivityCta";
 import PlanList from "./PlanList";
-import { NEW_HOME } from "@/lib/newHome";
 
 type HomePageProps = {
    lastQuizDone: Pick<QuizT, "subject" | "subjectLevel" | "topic" | "scorePercentage" | "createdAt"> | null;

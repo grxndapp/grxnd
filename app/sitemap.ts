@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/seo";
 // Checked every hour, so a new Monday post is added by itself
 export const revalidate = 3600;
 
-const pages = ["", "/pricing", "/feedback", "/privacy", "/terms"];
+const pages = ["", "/download", "/pricing", "/feedback", "/privacy", "/terms"];
 
 export default function sitemap (): MetadataRoute.Sitemap {
    const posts = publishedPosts();

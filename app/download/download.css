@@ -1,0 +1,37 @@
+/* Used with landing.css, which has the colours, buttons and heading. */
+.download-hero { display: flex; flex-direction: column; min-height: 100%; padding-bottom: 170px; }
+.download .lp-hero-scene { height: 230px; }
+.download-top { width: min(1160px, 100% - 40px); margin-inline: auto; padding-top: 16px; }
+.download-body { width: min(440px, 100% - 40px); margin: auto; display: grid; justify-items: center; text-align: center; }
+.download-book { width: 128px; }
+.download .download-body h1 { margin: 10px 0 12px; font-size: clamp(36px, 11vw, 52px); }
+.download .download-body h1 em { margin-inline: auto; }
+.download-lead { font-size: 17px; line-height: 1.45; color: var(--lp-soft); text-wrap: balance; }
+.download-buttons { display: grid; justify-items: center; gap: 14px; margin-top: 24px; }
+.download-buttons a, .download-buttons img { display: block; border-radius: 12px; }
+/* The same size and shape as Apple's badge, which has to be used exactly as Apple made it */
+.download-soon { display: flex; align-items: center; justify-content: center; gap: 11px; width: 203px; height: 68px; border-radius: 12px; background: white; box-shadow: inset 0 0 0 1.5px #a6a6a6; text-align: left; }
+.download-soon span { font-size: 24px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
+.download-soon small { display: block; font-size: 13px; line-height: 1.25; font-weight: 500; letter-spacing: 0; }
+.download .download-help, .download-web a { font-size: 15px; font-weight: 650; color: var(--lp-blue); text-decoration: underline; text-underline-offset: 4px; }
+.download .download-help { min-height: 44px; margin-top: 6px; padding: 0 12px; background: none; border: 0; box-shadow: none; }
+.download-web { font-size: 15px; }
+.download-web a { display: inline-block; padding: 10px 0; }
+
+/* App Store not opening? */
+.download-sheet { width: min(440px, 100% - 24px); max-width: none; max-height: calc(100% - 24px); margin: auto auto 12px; border: 0; border-radius: 32px; background: white; color: var(--lp-ink); text-align: left; box-shadow: 0 24px 60px #0f1a5a52; }
+.download-sheet[open] { animation: lp-in .35s cubic-bezier(.2, .8, .2, 1); }
+.download-sheet::backdrop { background: #0f1a3a80; }
+.download-sheet-body { position: relative; display: grid; gap: 12px; padding: 28px 24px 20px; }
+.download .download-sheet .lp-button { width: 100%; }
+.download-sheet h2 { padding-right: 48px; font-size: 27px; line-height: 1.1; font-weight: 780; letter-spacing: -.035em; }
+.download-sheet p { color: var(--lp-soft); }
+.download-sheet ol { display: grid; gap: 10px; margin-bottom: 8px; counter-reset: step; font-weight: 500; }
+.download-sheet li { counter-increment: step; display: block; position: relative; min-height: 28px; padding-left: 40px; }
+.download-sheet li::before { content: counter(step); position: absolute; left: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e6e9ff; color: var(--lp-blue); font-size: 15px; font-weight: 700; }
+.download-sheet li svg { vertical-align: middle; }
+.download .download-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--lp-tint); color: var(--lp-ink); box-shadow: none; }
+.download-sheet .download-note { font-size: 15px; text-align: center; }
+.download-note span { display: block; user-select: all; overflow-wrap: anywhere; color: var(--lp-ink); }
+
+@media (min-width: 640px) { .download-sheet { margin: auto; } }

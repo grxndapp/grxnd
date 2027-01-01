@@ -16,12 +16,17 @@ type StepSection = "subject-level" | "custom-subject" | "document" | "subject";
 export default function NoteMakerPage ({ allUserFolders }: { allUserFolders: string[] }) {
    const searchParams = useSearchParams();
    const contentRef = useRef<HTMLDivElement | null>(null);
-   const [stepSections, setStepSections] = useState<StepSection>(searchParams.get("custom-subject") == "1" ? "custom-subject" : "subject-level");
+   // Home already knows the name of a new student's module, so they go straight to the upload.
+   const nameFromHome = (searchParams.get("name") ?? "").trim().slice(0, 50);
+   const isNewSubject = nameFromHome !== "" && !allUserFolders.includes(nameFromHome.replaceAll('-',' ').toLowerCase());
+   const [stepSections, setStepSections] = useState<StepSection>(
+      searchParams.get("custom-subject") == "1" ? (isNewSubject ? "document" : "custom-subject") : "subject-level"
+   );
 
    // note creation states
    const [presetSubjectLevel, setPresetSubjectLevel] = useState((searchParams.get("custom-subject") === "1"));
    const [subjectLevelSelected, setSubjectLevelSelected] = useState('');
-   const [nameOfCustomSubject, setNameOfCustomSubject] = useState("");
+   const [nameOfCustomSubject, setNameOfCustomSubject] = useState(nameFromHome);
 
    function handleCheckSubjectLevelChosen () {
       if (subjectLevelSelected.trim() == '') {

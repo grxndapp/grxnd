@@ -34,10 +34,14 @@ type ClientUser = {
    is_subscribed: boolean;
    /** They've had Pro, so they don't get the new subscriber offer again. */
    subscribedBefore: boolean;
+   /** The colour of their character. Empty until they pick one. */
+   characterColour?: string | null;
 }
 
 type UserPersonality = {
    studentType: "school" | "college" | "university" | "independent";
+   subject: string | null;
+   subjectLevel: string | null;
    goal: "pass" | "target_grade" | "confidence" | "consistency";
    targetGrade: string;
    motivation: "future" | "proud"| "family" | "potential" | "stress" | "improvement";

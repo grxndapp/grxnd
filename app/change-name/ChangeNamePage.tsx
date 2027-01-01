@@ -7,6 +7,7 @@ import { changeUserName } from "../actions/user"
 import { useUser } from "@/hooks/useUser"
 import { userNameProblem } from "@/lib/userName"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
+import BackToSettings from "@/components/BackToSettings/BackToSettings"
 import Spacing from "@/components/Spacing/Spacing"
 import { CustomSpinner } from "@/components/Spinner/Spinner"
 
@@ -38,6 +39,7 @@ export default function ChangeNamePage ({ currentName }: { currentName: string }
 
    return (
       <AppWrapper noNavbar>
+         <BackToSettings />
          <Spacing size={2} />
          <div className="text-l bold-700 full dfb align-center justify-center gap-7">
             Change Name

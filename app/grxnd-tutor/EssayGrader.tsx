@@ -7,6 +7,7 @@ import { formatNumber } from "@/utils/num";
 import { useSplashScreen } from "@/components/SplashScreen/SplashScreenContext";
 import { useUser } from "@/hooks/useUser";
 import { ResponseFormats } from "@/prompts/responseFormats";
+import { saveTutorWork } from "../actions/tutor";
 import essayGraderPrompt from "@/prompts/essayGrader";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
 
@@ -64,7 +65,8 @@ export default function EssayGrader ({ onEssayGraded }: EssayGraderProps) {
             callback()
             return;
          }
-         console.log(data.data)
+         // It can still be read now if it couldn't be kept.
+         await saveTutorWork({ kind: "essay", title: question, essay: actualUserEssay, result: data.data.grader_report }).catch(() => {});
          onEssayGraded(data.data.grader_report, actualUserEssay);
          callback()
          closeSplash();

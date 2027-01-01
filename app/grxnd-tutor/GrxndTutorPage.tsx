@@ -1,148 +1,116 @@
 'use client'
-import { HomePageCardStyles } from '@/styles-extra/styles';
-import { ArrowLeft, BookCheck, Calculator, FlaskConical } from 'lucide-react';
+import "./GrxndTutor.css"
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { useUser } from '@/hooks/useUser';
+import { cues } from '@/lib/studyCues';
+import { toolOf, tutorGreeting, type DiaryEntry, type ToolCard, type TutorTool } from '@/lib/tutorHome';
+import { HomePageCardStyles } from '@/styles-extra/styles';
 import { scrollAllToTop } from '@/utils/ui';
 import AppWrapper from '@/components/AppWrapper/AppWrapper';
-import GrxndTutorResult from './GrxndTutorResult';
 import Card from '@/components/Card/Card';
 import Spacing from '@/components/Spacing/Spacing';
-import GrxndTutorAnimation from '@/components/SubjectLoaders/GrxndTutorAnimation';
 import EssayGrader from './EssayGrader';
 import LabGrader from './LabGrader';
+import LoadingPage from './loading';
 import Solver from './Solver';
-import EssayGradingFeedback from '@/components/EssayGradingFeedback/EssayGradingFeedback';
-import LabReport from '../lab-grader/LabReport';
+import TutorResponse, { type TutorResult } from './TutorResponse';
+import TutorScene from './TutorScene';
+import { TodayCard, ToolGrid, TutorDiary, type NextTask } from './TutorHome';
 
-type GrxndTutorPage = {
-	usageCount: number;
+type GrxndTutorPageProps = {
+   usageCount: number;
+   /** Null if it couldn't be loaded. */
+   entries: DiaryEntry[] | null;
+   next: NextTask | null;
+   exam: { subject: string; days: number } | null;
+   offerPlan: boolean;
 }
 
-type TutorResponse = ({
-	type: "lab";
-	result: LabGradeReport;
-} | {
-	type: "essay";
-	result: EssayGradeReport;
-} | {
-	type: "solver";
-	result: SolverResponse;
-}) & {
-	userInput: any;
-}
+const formTexts: Record<TutorTool, string> = {
+   lab: "Upload it and I'll tell you what's good and what to improve.",
+   essay: "Paste it in and I'll give you a grade and tips.",
+   solve: "Take or upload a photo of it and I'll explain every step.",
+};
 
-export default function GrxndTutorPage ({ usageCount }: GrxndTutorPage) {
-	const [tutorMode, setTutorMode] = useState<"lab" | "essay" | "solve">("lab");
-	const [tutorResponse, setTutorResponse] = useState<TutorResponse | null>(null);
-   
-	useEffect(() => {
-		scrollAllToTop();
-	}, [tutorResponse])
+// The app has the same page: src/app/(tabs)/tutor.tsx.
+export default function GrxndTutorPage ({ usageCount, entries, next, exam, offerPlan }: GrxndTutorPageProps) {
+   const router = useRouter();
+   const { user } = useUser();
+   const { data: session } = useSession();
+   // The open tool is in the address, so the browser's back button closes it.
+   const opened = useSearchParams().get("tool");
+   const tool = opened === "solve" || opened === "essay" || opened === "lab" ? opened : null;
+   const [response, setResponse] = useState<TutorResult | null>(null);
+   const [hops, setHops] = useState(0);
+   const [soon, setSoon] = useState(false);
+   const [now, setNow] = useState<number | null>(null);
+
+   // Dates use the student's own clock, which the server doesn't have.
+   useEffect(() => setNow(Date.now()), []);
+   useEffect(() => { setResponse(null) }, [tool]);
+   useEffect(() => { scrollAllToTop() }, [tool, response]);
+
+   // "Coming soon!" goes back to the usual hello after a moment.
+   useEffect(() => {
+      if (!soon) return;
+      const timer = setTimeout(() => setSoon(false), 3500);
+      return () => clearTimeout(timer);
+   }, [soon, hops]);
+
+   if (now === null) return <LoadingPage />
+
+   function pickTool (card: ToolCard) {
+      setHops(n => n + 1);
+      setSoon(!!card.soon);
+      if (!card.soon) window.history.pushState(null, "", `/grxnd-tutor?tool=${card.id}`);
+      else scrollAllToTop();
+   }
+
+   function show (result: TutorResult) {
+      setResponse(result);
+      setHops(n => n + 1);
+      // The diary on the page behind now has one more line.
+      router.refresh();
+   }
+
+   const greeting = tutorGreeting({ exam, hasTask: !!next, entries: entries ?? [], now });
+   const scene = tool && response ? { says: "All done!", mood: "cheer" as const, cue: cues.tick } : soon ? toolOf("exam") : tool ? toolOf(tool) : greeting;
+   const name = (user?.name ?? session?.user?.name ?? "there").split(" ")[0];
 
    return (
       <AppWrapper>
-         <div className="box full dfb column align-center">
-				{(tutorResponse !== null) ? (<>
-					<div className="box full dfb column mw-1000 pd-05">
-						<button className="xxxs pd-12 pdx-2 radius-20 outline-black tiny-shadow" onClick={() => setTutorResponse(null)}>
-							<ArrowLeft size={17} /> Back to Grxnd Tutor
-						</button>
-					</div>
-					<div className="box full dfb column mw-1000 pd-1">
-						{/* <GrxndTutorAnimation mode={tutorMode} size={120} /> */}
-						<div className="text-xxl full bold-800 accent-color-gradient-dark-text line-height-10">
-							{(tutorMode == "lab") ? (<>
-								Lab Report Graded
-							</>) : (tutorMode == "essay") ? (<>
-								Essay Grader
-							</>) : (<>
-								Grxnd Tutor
-							</>)}
-						</div>
-					</div>
-					<div className="box full dfb column align-center mw-1000">
-						{tutorResponse.type == "lab" ? (
-							<LabReport labReportGrade={tutorResponse.result} />
-						) : (tutorResponse.type == "essay") ? (
-							<EssayGradingFeedback essayText={tutorResponse.userInput.actualUserEssay} essayFeedback={tutorResponse.result} />
-						) : (
-							<GrxndTutorResult imageUrl={tutorResponse.userInput.imageUrl} result={tutorResponse.result} />
-						)}
-					</div>
-				</>) : (<>				
-					<div className="box full dfb column align-center mw-1000">
-						{/* <GrxndTutorAnimation mode={tutorMode} size={120} /> */}
-						<div className="text-xxl full bold-800 accent-color-gradient-dark-text text-center line-height-10">Grxnd Tutor</div>
-						<div className="text-xs full text-center pd-05">
-							{(tutorMode == "lab") ? (<>
-								Get personalised feedback on your lab report.
-							</>) : (tutorMode == "essay") ? (<>
-								Get a grade and feedback on your writing.
-							</>) : (<>
-								Upload a question for a step-by-step solution.
-							</>)}
-						</div>
-						<div className="box full dfb align-center justify-center wrap gap-10 pd-05 no-select">
-							<div 
-								className={`grxnd-tutor-choice-btn ${tutorMode == "lab" ? 'selected' : ''}`}
-								onClick={() => setTutorMode("lab")}
-							>
-								<FlaskConical size={17} /> Lab Grader
-							</div>
-							<div 
-								className={`grxnd-tutor-choice-btn ${tutorMode == "essay" ? 'selected' : ''}`}
-								onClick={() => setTutorMode("essay")}
-							>
-								<BookCheck size={17} /> Essay Grader
-							</div>
-							<div 
-								className={`grxnd-tutor-choice-btn ${tutorMode == "solve" ? 'selected' : ''}`}
-								onClick={() => setTutorMode("solve")}
-							>
-								<Calculator size={17} /> Solve
-							</div>
-						</div>
-					</div>
-					<AnimatePresence mode='wait' initial={false}>
-						<motion.div 
-							key={tutorMode}
-							className="box full dfb column align-center pd-2 mw-1000"
-							initial={{ opacity: 0, y: 10 }}
-							animate={{ opacity: 1, y: 0 }}
-							exit={{ opacity: 0, y: -10 }}
-							transition={{ duration: 0.15, ease: "easeIn" }}
-						>
-							<Card styles={{ ...HomePageCardStyles, maxWidth: "700px" }}>
-								<div className="box full pd-05">
-									{tutorMode == "essay" ? (<>
-										<EssayGrader
-											onEssayGraded={(essayGraded, actualUserEssay) => {
-												setTutorResponse({ type: "essay", result: essayGraded, userInput: { actualUserEssay } })
-											}}
-										/>
-									</>) : (tutorMode == "lab") ? (<>
-										<LabGrader
-											onLabGraded={report => {
-												setTutorResponse({ type: "lab", result: report, userInput: null })
-											}}
-										/>
-									</>) : (<>
-										<Solver 
-											usageCount={usageCount}
-											onSolvedQuestion={(result, imageUrl) => {
-												setTutorResponse({ type: "solver", result, userInput: { imageUrl } })
-											}}
-										/>
-									</>)}
-								</div>
-							</Card>
-						</motion.div>
-					</AnimatePresence>
-				</>)}
-
-				<Spacing size={4} />
+         <div className={`tutor ${tool ? "working" : ""}`}>
+            <div className="tutor-main">
+               <TutorScene mood={scene.mood} cue={scene.cue} says={scene.says} hops={hops} onBack={tool ? () => window.history.pushState(null, "", "/grxnd-tutor") : undefined} />
+               {!tool ? (
+                  <TodayCard name={name} note={greeting.note} now={now} next={next} offerPlan={offerPlan} />
+               ) : response ? (
+                  <TutorResponse response={response} />
+               ) : (
+                  <div key={tool} className="tutor-rise">
+                     <Card styles={{ ...HomePageCardStyles, maxWidth: "none" }}>
+                        <div className="text-ml bold-700 full accent-color-gradient-dark-text">{toolOf(tool).name}</div>
+                        <div className="text-xs full mb-2">{formTexts[tool]}</div>
+                        {tool === "essay" ? <EssayGrader onEssayGraded={(result, essay) => show({ type: "essay", result, essay })} />
+                           : tool === "lab" ? <LabGrader onLabGraded={result => show({ type: "lab", result })} />
+                           : <Solver usageCount={usageCount} onSolvedQuestion={(result, imageUrl) => show({ type: "solve", result, imageUrl })} />}
+                     </Card>
+                  </div>
+               )}
+            </div>
+            {!tool && (
+               <div className="tutor-side">
+                  <div className="box full dfb column" style={{ gap: "12px" }}>
+                     <div className="text-m bold-700 full accent-color-gradient-dark-text">What do you need?</div>
+                     <ToolGrid onPick={pickTool} />
+                  </div>
+                  {entries && <TutorDiary entries={entries} now={now} />}
+               </div>
+            )}
          </div>
+         <Spacing size={4} />
       </AppWrapper>
    )
-}
+}

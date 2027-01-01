@@ -1,3 +1,4 @@
+import { moduleOf } from "@/lib/studentType"
 import { selectStudyPersonality } from "./studyPersonalityVariants"
 
 export const studyPersonalities = {
@@ -188,6 +189,13 @@ const levelNames: Record<string, string> = {
    national_5: "National 5"
 };
 
+/** How each kind of student says the grade they want. School students, and grades that aren't here, use the letter. */
+const gradeNames: Record<string, Record<string, string>> = {
+   university: { A: "a First", B: "a 2:1", C: "a 2:2" },
+   college: { A: "the top grade", B: "a good grade" },
+   independent: { A: "the top grade", B: "a good grade" }
+};
+
 export function getStudyPersonality(answers: Answers, name: string) {
    const personality = selectStudyPersonality(answers, studyPersonalities);
    const firstName = name.trim().split(/\s+/)[0] || "there";
@@ -195,11 +203,15 @@ export function getStudyPersonality(answers: Answers, name: string) {
    const subject = subjectNames[String(answers.subject)] ?? "";
    const level = levelNames[String(answers.subjectLevel)] ?? "";
 
-   const course = [level, subject]
+   const module = moduleOf(answers);
+   const course = module || [level, subject]
       .filter(Boolean)
       .join(" ") || "your studies";
 
    const grade = String(answers.targetGrade ?? answers.target_grade ?? "").trim().toUpperCase();
+
+   const gradeName = gradeNames[String(answers.studentType)]?.[grade]
+      ?? `${grade === "A" ? "an" : "a"} ${grade}`;
 
    const days = Array.isArray(answers.studyDays)
       ? answers.studyDays.length
@@ -218,7 +230,7 @@ export function getStudyPersonality(answers: Answers, name: string) {
       pass: `You want to pass ${course}.`,
 
       target_grade: grade
-         ? `You're aiming for ${grade === "A" ? "an" : "a"} ${grade} in ${course}.`
+         ? `You're aiming for ${gradeName} in ${course}.`
          : `You're working towards your target grade in ${course}.`,
 
       confidence: `You want to feel prepared and confident in ${course}.`,
@@ -236,7 +248,7 @@ export function getStudyPersonality(answers: Answers, name: string) {
       ?? `You're ready to make progress in ${course}.`;
 
    const encouragement = encouragements[String(answers.confidence)]
-      ?? "Let's make every study session count.";
+      ?? (module ? `Let's get you through ${module}, one session at a time.` : "Let's make every study session count.");
 
    const supportedSchool =
       answers.studentType === "school" &&

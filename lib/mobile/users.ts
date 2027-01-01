@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { scoresTable, userOnboardingTable } from "@/db/schemas";
 import { eq } from "drizzle-orm";
+import { getCharacterColour } from "@/lib/characterColour";
 import { issueMobileToken } from "./token";
 
 type UserRow = {
@@ -34,7 +35,7 @@ export async function authPayload (user: UserRow) {
 }
 
 export async function mePayload (user: UserRow) {
-   const [[score], [personality]] = await Promise.all([
+   const [[score], [personality], characterColour] = await Promise.all([
       db.select({ score: scoresTable.score }).from(scoresTable)
          .where(eq(scoresTable.userid, user.userid!)).limit(1),
       db.select({
@@ -50,10 +51,11 @@ export async function mePayload (user: UserRow) {
          studyDays: userOnboardingTable.studyDays,
          sessionMinutes: userOnboardingTable.sessionMinutes,
       }).from(userOnboardingTable).where(eq(userOnboardingTable.userid, user.userid!)).limit(1),
+      getCharacterColour(user.userid!),
    ]);
 
    return {
-      user: toMobileUser(user),
+      user: { ...toMobileUser(user), characterColour },
       score: score?.score ?? 0,
       personality: personality ?? null,
    };

@@ -1,5 +1,5 @@
 "use server"
-import { dalDbOperation, dalRequireSubscribedAuth } from "@/dal/helpers";
+import { dalDbOperation, dalRequireAuth, dalRequireSubscribedAuth } from "@/dal/helpers";
 import { getCurrentUser } from "./user";
 import { db } from "@/db";
 import { feedbackTable } from "@/db/schemas";
@@ -68,6 +68,7 @@ export async function canSendFeedback () {
 // The website form stops at 500. The app's API allows up to 5000.
 const maxFeedbackLength = 5000;
 
+/** Anyone with an account can send feedback, free or Pro. Reading and voting on the board is Pro only. */
 export async function userCreateFeedback (feedback: string) {
    try {
       const text = typeof feedback == "string" ? feedback.trim() : "";
@@ -89,7 +90,7 @@ export async function userCreateFeedback (feedback: string) {
          error: canUserSendFeedback.reason
       };
 
-      const addedFeedback = await dalRequireSubscribedAuth(user => 
+      const addedFeedback = await dalRequireAuth(user => 
          dalDbOperation(async () => {
             const res = await db
                .insert(feedbackTable)

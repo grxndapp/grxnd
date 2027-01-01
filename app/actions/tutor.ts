@@ -2,9 +2,17 @@
 import { dalRequireAuth, dalDbOperation } from "@/dal/helpers";
 import { db } from "@/db";
 import { grxndTutorUsageTable } from "@/db/schemas";
+import { tutorWorkShape, type TutorWork } from "@/lib/tutorWork";
 import { uuid } from "@/utils/uuid";
 
-export async function addTutorUsage (tutorResponse: SolverResponse, imageUrl: string) {
+/** Keeps a marked essay or lab report in the diary. It has no picture, which is how solved questions are told apart. */
+export async function saveTutorWork (work: TutorWork) {
+   const checked = tutorWorkShape.safeParse(work);
+   if (!checked.success) return false;
+   return addTutorUsage(checked.data, "");
+}
+
+export async function addTutorUsage (tutorResponse: SolverResponse | TutorWork, imageUrl: string) {
    try {
       const result = await dalRequireAuth((user) => 
          dalDbOperation(async () => {

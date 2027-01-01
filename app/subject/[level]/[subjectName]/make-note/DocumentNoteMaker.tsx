@@ -1,6 +1,6 @@
 'use client'
 import "@/styles/note-maker.css"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner";
 import { NotebookPen, RotateCcw, X } from "lucide-react";
 import { generateUsingAi } from "@/app/actions/ai";
@@ -16,7 +16,9 @@ import { uploadPresigned } from "@vercel/blob/client";
 import { ModalCustomSelect } from "@/components/ModalSelect/ModalSelect";
 import { addNoteToBackpack, addNoteToFolder } from "@/app/actions/note";
 import { subjectCombinator } from "../clientHelper";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { lms, messageOf } from "@/lib/lms/client";
+import { CustomSpinner } from "@/components/Spinner/Spinner";
 import { fullFileNoteGenerationPrompt } from "@/prompts/deepNoteMaker";
 import Spacing from "@/components/Spacing/Spacing";
 import AwaitButton from "@/components/AwaitButton/AwaitButton";
@@ -45,6 +47,23 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 	const [noteType, setNoteType] = useState<Note['noteType']>("summary");
    const [noteFromAI, setNoteFromAI] = useState<NoteMaker | null>(null);
 
+	// A file picked from one of their uni courses. Grxnd already has it, so there's nothing to upload.
+	const materialId = useSearchParams().get("material");
+	const [uniFile, setUniFile] = useState<{ pathname: string; name: string } | null>(null);
+	const [gettingUniFile, setGettingUniFile] = useState(!!materialId);
+
+	useEffect(() => {
+		if (!materialId) return;
+		let left = false;
+		lms("prepare", { materialId }).then(({ pathname, fileName, name }) => {
+			if (left) return;
+			setUniFile({ pathname, name: fileName });
+			setFileInfo({ filename: name, fileExtension: fileName.split(".").pop()!.toUpperCase() });
+		}).catch(error => { if (!left) toast.error(messageOf(error)); })
+		.finally(() => { if (!left) setGettingUniFile(false); });
+		return () => { left = true; };
+	}, [materialId]);
+
 	const fullSubjectInfo = fullSubjectBreakDown(subjectFullName);
 	const subjectInfo = subjectCombinator(fullSubjectInfo.subject, fullSubjectInfo.subjectLevel);
 
@@ -64,12 +83,14 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 
       setInputFileValue(e.target.value);
       setDocumentFile(file);
+      setUniFile(null);
       setFileInfo({ filename: file.name.split(`.${extension}`)[0], fileExtension: extension.toUpperCase() });
    }
 
    const attachNewDocument = () => {
       setInputFileValue('');
       setFileInfo(null);
+      setUniFile(null);
    }
 
    const handleDrop = (e: any) => {
@@ -154,7 +175,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
          callback()
          return;
       }
-      if (!documentFile) {
+      if (!documentFile && !uniFile) {
          toast.error("Please choose a file")
          callback()
          return;
@@ -162,8 +183,8 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 		handleLoadingCreateNote();
 
 		try {
-			let uploadedFile;
-			if (documentFile) {
+			let uploadedFile = uniFile;
+			if (!uploadedFile && documentFile) {
 				const extension = documentFile.name.match(/\.[^.]+$/)?.[0] ?? "";
 				const blobName = `uploaded_file_doc_${Date.now()}_${user.userid}${extension}`;
 				const blob = await uploadPresigned(`grxnd-uploads/${user.email}/${blobName}`, documentFile, {
@@ -238,7 +259,12 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
    return (<>
       {noteFromAI !== null ? (<>
 			<div className="text-s full pd-1">Redirecting you to your note...</div>
-      </>) : (fileInfo == null) ? (<>
+      </>) : gettingUniFile ? (
+			<div className="box full dfb align-center justify-center gap-10 pd-5" role="status">
+				<CustomSpinner size={20} color="var(--accent-color)" />
+				<div className="text-xs fit">Getting your file</div>
+			</div>
+      ) : (fileInfo == null) ? (<>
          <div className="box full pd-05">
 				<Spacing />
             <div className="text-m bold-600 full">Upload Document</div>
@@ -272,7 +298,7 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
       </>) : (<>
 			<Spacing />
          <div className="text-xs full text-left pd-05 mb-1">
-            Your document has been uploaded.
+            {uniFile ? "Your file is ready." : "Your document has been uploaded."}
          </div>
          <div className="document-upload-status">
             <div className="file-info">
@@ -310,4 +336,4 @@ export default function DocumentNoteMaker ({ subjectFullName }: { subjectFullNam
 			</div>
       </>)}
    </>)
-}
+}

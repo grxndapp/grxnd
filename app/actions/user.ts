@@ -1,9 +1,13 @@
 "use server"
+import { removeLmsData } from "@/lib/lms/service";
 import { dalDbOperation, dalRequireAdminAuth, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { errorReportsTable, feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, usageEventsTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { errorReportsTable, feedbackTable, flashcardsTable, forgotPasswordTable, grxndHuntGiveawayTable, grxndTutorUsageTable, notesTable, profileCharactersTable, quizzesTable, scoresTable, studyPlansTable, studySessionsTable, studyStreaksTable, subjectFoldersTable, usageEventsTable, userOnboardingTable, usersTable } from "@/db/schemas";
+import { getCharacterColour } from "@/lib/characterColour";
 import { trackOpened } from "@/lib/tracking";
-import { hashPwd, uuid } from "@/utils/uuid";
+import { uuid } from "@/utils/uuid";
+import { hashPassword } from "@/lib/passwords";
+import { forgetWrongPasswords } from "@/lib/passwordSignIn";
 import { and, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cache } from "react";
@@ -62,9 +66,11 @@ export async function getUserClient (): Promise<GetUserClientResult> {
 
       if (!user) return { user: null, userPersona: null, userScore: null };
 
-      const [[userPersona], [userScore]] = await Promise.all([
+      const [[userPersona], [userScore], characterColour] = await Promise.all([
          db.select({
             studentType: userOnboardingTable.studentType,
+            subject: userOnboardingTable.subject,
+            subjectLevel: userOnboardingTable.subjectLevel,
             goal: userOnboardingTable.goal,
             targetGrade: userOnboardingTable.targetGrade,
             motivation: userOnboardingTable.motivation,
@@ -77,10 +83,11 @@ export async function getUserClient (): Promise<GetUserClientResult> {
          db.select({
             score: scoresTable.score
          }).from(scoresTable).where(eq(scoresTable.userid, user.userid!)).limit(1),
+         getCharacterColour(user.userid!),
       ]);
 
       // A new account has no onboarding answers yet, but it is still signed in.
-      return { user: user as any, userPersona: (userPersona ?? null) as any, userScore: userScore?.score ?? 0 }
+      return { user: { ...user, characterColour } as any, userPersona: (userPersona ?? null) as any, userScore: userScore?.score ?? 0 }
    } catch (err) {
       return { user: null, userPersona: null, userScore: null };
    }
@@ -161,7 +168,7 @@ export async function createUserAccount (user: Omit<User, 'userid' | 'createdAt'
          userid,
          name: user.name,
          email: user.email.toLowerCase(),
-         password: hashPwd(user.password),
+         password: await hashPassword(user.password),
          oauth_provider: "nv-credentials",
          user_role: "user",
          studentType: user.studentType ?? '',
@@ -207,7 +214,8 @@ export async function createUserAccountFromGoogleAuth (user: CreateUserAccountFr
             name: user.name,
             email: user.email?.toLowerCase(),
             oauth_provider: "google",
-            password: hashPwd(`${user.name}${user.email}${Date.now()}`),
+            // They never use this one. It only has to be impossible to guess.
+            password: await hashPassword(uuid() + uuid()),
             user_role: "user",
             referralChannel: user.referralChannel ?? '',
             studentType: user.studentType ?? '',
@@ -248,7 +256,8 @@ export async function changeUserPassword (password: string) {
       const user = await getCurrentUser();
       if (user == null) return false;
       
-      const hashed = hashPwd(password);
+      if (typeof password !== "string" || password.length < 8) return false;
+      const hashed = await hashPassword(password);
       const result = await db
          .update(usersTable)
          .set({ password: hashed })
@@ -276,12 +285,13 @@ export async function resetUserPassword (forgotPasswordCode: string, password: s
 
       // Every other link they were sent stops working too.
       const [updated] = await db.batch([
-         db.update(usersTable).set({ password: hashPwd(password) }).where(eq(usersTable.userid, reset.userid))
+         db.update(usersTable).set({ password: await hashPassword(password) }).where(eq(usersTable.userid, reset.userid))
             .returning({ name: usersTable.name, email: usersTable.email }),
          db.delete(forgotPasswordTable).where(eq(forgotPasswordTable.userid, reset.userid)),
       ]);
       const [user] = updated;
       if (!user) return false;
+      await forgetWrongPasswords(user.email!);
 
       // The password has changed by now, even if this email doesn't arrive.
       await sendMail(
@@ -308,6 +318,9 @@ async function removeUser (userid: string, stripeCustomerId: string | null) {
       }
    }
 
+   // Its files are in Vercel Blob, outside the transaction below. It mustn't stop someone deleting their account.
+   await removeLmsData(userid).catch(e => console.error("Could not delete uni connections", e));
+
    // A batch is one transaction, so either everything is deleted or nothing is.
    const results = await db.batch([
       db.delete(scoresTable).where(eq(scoresTable.userid, userid)),
@@ -326,6 +339,10 @@ async function removeUser (userid: string, stripeCustomerId: string | null) {
       db.delete(errorReportsTable).where(eq(errorReportsTable.userid, userid)),
       db.delete(usersTable).where(eq(usersTable.userid, userid)),
    ]);
+
+   // On its own, so a problem here can't stop the account being deleted.
+   await db.delete(profileCharactersTable).where(eq(profileCharactersTable.userid, userid))
+      .catch(e => console.error("Character colour not deleted", e));
 
    return results[results.length - 1].rowCount === 1;
 }

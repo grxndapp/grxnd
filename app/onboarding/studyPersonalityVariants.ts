@@ -4,7 +4,9 @@ type Feature = { emoji: string; title: string; description: string };
 type BaseProfile = { title: string; emoji: string; animation: string; traits: readonly string[];
    color: string; background: string; description: string; solution: string; features: readonly Feature[] };
 type Onboarding = Record<string, unknown>;
-type Variant = { when: Signal; title: string; emoji: string; traits: string[]; description: string; solution: string; firstFeature: number };
+type Variant = { when: Signal; title: string; emoji: string; traits: string[]; description: string; solution: string; firstFeature: number;
+   /** Said instead of the solution past high school, where nobody gets a plan or topics made for them. */
+   pastSchool?: string };
 
 function getSignals(a: Onboarding) {
    const minutes = Number(a.sessionMinutes);
@@ -15,7 +17,7 @@ function getSignals(a: Onboarding) {
       short: minutes > 0 && minutes <= 20, long: minutes >= 60, frequent: days >= 4,
       grade: a.goal === "target_grade", confidence: a.goal === "confidence",
       consistency: a.goal === "consistency", pass: a.goal === "pass",
-      uni: a.studentType === "university", exam: a.milestone === "final_exam",
+      uni: a.studentType === "university" || a.studentType === "college", exam: a.milestone === "final_exam",
       family: a.motivation === "family", quiz: a.activity === "quiz", plan: a.activity === "study_plan",
       stem: ["math", "physics", "chemistry", "biology", "computer_science"].includes(String(a.subject)),
    };
@@ -41,6 +43,7 @@ const variants = {
          traits: ["Purposeful","Organised","Ambitious"], firstFeature: 0,
          description: "You know the grade you want. Choosing the first topic is the harder part.",
          solution: "Start with the first topic in your plan and use its quiz to find your starting score.",
+         pastSchool: "Upload one PDF, turn it into notes and take the quiz to find your starting score.",
       },
       {
          when: "uni", title: "The Module Mapper", emoji: "🎓",
@@ -125,6 +128,7 @@ const variants = {
          traits: ["Focused","Adaptable","Driven"], firstFeature: 0,
          description: "An upcoming exam gives you a deadline, but today still needs a first step.",
          solution: "Open today’s plan and start its first quiz while the goal is fresh.",
+         pastSchool: "Upload the PDF you’ve been putting off and take a short quiz on it today.",
       },
    ],
    challenge: [
@@ -188,10 +192,11 @@ export function selectStudyPersonality(answers: Onboarding, base: Record<Family,
    const family = Object.hasOwn(variants, raw) ? raw as Family : "exploring";
    const profile = base[family];
    const signals = getSignals(answers);
-   const variant = variants[family].find(v => signals[v.when]);
+   const variant: Variant | undefined = variants[family].find(v => signals[v.when]);
 
    if (!variant) return { ...profile, personalityId: family };
-   const { when, firstFeature, ...copy } = variant;
+   const { when, firstFeature, pastSchool, ...copy } = variant;
+   if (pastSchool && answers.studentType !== "school") copy.solution = pastSchool;
    const featured = profile.features[firstFeature];
    const features = featured
       ? [featured, ...profile.features.filter((_, index) => index !== firstFeature)]

@@ -291,16 +291,16 @@ export default function StudyPlanPage ({ studyPlan, studyPlanOverview, examProgr
                </div>
             )}
             {topics.length > 0 && (
-               <div className="box full pd-2">
+               <div className="box full pd-2 mw-600">
                   <button
                      className="study-plan-topics-row"
                      onClick={() => showModal({ content: <TopicList topics={topics} passMark={passMark} /> })}
                   >
                      <span className="box full dfb column">
-                        <span className="text-s full bold-600 text-left">Your Topics</span>
+                        <span className="text-xs full bold-600 text-left">Your Topics</span>
                         <span className="text-xxs full grey-5 text-left">{topics.filter(topic => topic.onTarget).length} of {topics.length} on target</span>
                      </span>
-                     <ChevronRight size={20} />
+                     <ChevronRight size={18} />
                   </button>
                </div>
             )}

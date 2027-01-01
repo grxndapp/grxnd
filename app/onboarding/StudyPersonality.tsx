@@ -1,12 +1,12 @@
 "use client";
 import { motion, type Variants } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { AuthButton } from "../sign-in/AuthControls";
 import { getStudyPersonality, type Answers } from "./studyPersonalityConfig";
 
 type Props = {
    answers: Answers;
    name: string;
-   animations: Record<string, React.ReactNode>;
+   busy: boolean;
    onContinue: () => void;
 };
 
@@ -30,7 +30,7 @@ const item: Variants = {
    }
 };
 
-export function StudyPersonality({ answers, name, animations, onContinue }: Props) {
+export function StudyPersonality({ answers, name, busy, onContinue }: Props) {
    const personality = getStudyPersonality(answers, name);
 
    return (
@@ -40,25 +40,13 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
          animate="visible"
          className="study-personality"
       >
-         <motion.div variants={item} className="text-s bold-600 text-center">
+         <motion.div variants={item} className="text-xxs bold-600 text-center">
             🧬 YOUR STUDY DNA
          </motion.div>
 
-         <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{
-               type: "spring",
-               stiffness: 180,
-               damping: 12
-            }}
-            className="box full dfb justify-center"
-         >
-            {animations[personality.animation]}
-         </motion.div>
-
-         <motion.div variants={item} className="text-xl bold-700 text-center accent-color-gradient-dark-text">
-            You're {personality.title} {personality.emoji}
+         <motion.div variants={item} className="study-title">
+            <h1>You're {personality.title}</h1>
+            <span>{personality.emoji}</span>
          </motion.div>
 
          <motion.div variants={item} className="personality-traits">
@@ -75,7 +63,7 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
             ))}
          </motion.div>
 
-         <motion.div variants={item} className="text-xs text-center">
+         <motion.div variants={item} className="text-xxs text-center">
             <strong>{personality.goalMessage}</strong>
             {" "}
             {personality.description}
@@ -85,7 +73,7 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
 
          {personality.days > 0 && personality.minutes > 0 && (
             <motion.div variants={item} className="box full dfb column gap-10">
-               <div className="text-m bold-700">Your study commitment</div>
+               <div className="text-s bold-700">Your study commitment</div>
                <div className="personality-stats">
                   <div>
                      <span>📅</span>
@@ -115,7 +103,7 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
          )}
 
          <motion.div variants={item} className="box full dfb column gap-10">
-            <div className="text-m bold-700">How Grxnd will help you</div>
+            <div className="text-s bold-700">How Grxnd will help you</div>
             {personality.features.map(feature => (
                <motion.div
                   key={feature.title}
@@ -124,8 +112,8 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
                >
                   <div className="personality-feature-icon">{feature.emoji}</div>
                   <div className="dfb column gap-05">
-                     <div className="text-s bold-600">{feature.title}</div>
-                     <div className="text-xxs">{feature.description}</div>
+                     <div className="text-xxs bold-600">{feature.title}</div>
+                     <div className="text-xxxs ob-soft">{feature.description}</div>
                   </div>
                </motion.div>
             ))}
@@ -137,13 +125,8 @@ export function StudyPersonality({ answers, name, animations, onContinue }: Prop
          </motion.div>
 
          <motion.div variants={item} className="box full">
-            <button
-               className="s full radius-30 pd-15 accent-hover"
-               onClick={onContinue}
-            >
-               {personality.buttonLabel} <ArrowRight size={20} />
-            </button>
+            <AuthButton busy={busy} onClick={onContinue}>{personality.buttonLabel}</AuthButton>
          </motion.div>
       </motion.div>
    );
-}
+}

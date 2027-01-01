@@ -2,11 +2,12 @@ import { z } from "zod";
 import { canSendFeedback, getAllRecentFeedback, userCreateFeedback } from "@/app/actions/feedback";
 import { authed, fail, ok, plain, readJson } from "@/lib/mobile/http";
 
+/** Everyone finds out if they can send. Only Pro gets the board itself (it's empty for free users). */
 export async function GET () {
-   return authed(async () => {
-      const [feedback, canSend] = await Promise.all([getAllRecentFeedback(), canSendFeedback()]);
+   return authed(async user => {
+      const [feedback, canSend] = await Promise.all([user.is_subscribed ? getAllRecentFeedback() : [], canSendFeedback()]);
       return ok({ feedback: plain(feedback || []), canSend });
-   }, { subscriber: true });
+   });
 }
 
 export async function POST (request: Request) {
@@ -15,5 +16,5 @@ export async function POST (request: Request) {
       const result = await userCreateFeedback(feedback);
       if (!result.sent) return fail("bad_request", result.error ?? "You can't send feedback right now.");
       return ok({ sent: true }, { status: 201 });
-   }, { subscriber: true });
+   });
 }

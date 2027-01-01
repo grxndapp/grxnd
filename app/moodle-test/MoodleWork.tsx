@@ -5,7 +5,7 @@ import { disconnectMoodle, getMoodleHandIns, getMoodleWork } from "@/app/actions
 import { MoodleAssignment, MoodleConnection, MoodleCourse, MoodleHandIn } from "@/lib/lms/moodleTypes"
 import { formatMilliseconds } from "@/utils/date"
 import { MoodleImport } from "@/lib/lms/moodleImport"
-import LoadingCard from "@/components/Card/LoadingCard"
+import Peekaboo from "@/components/Peekaboo/Peekaboo"
 import GetMaterials from "./GetMaterials"
 import ImportedCourses, { FileAnswer } from "./ImportedCourses"
 
@@ -116,9 +116,7 @@ export default function MoodleWork ({ connection, imported, getFiles, onDisconne
 
       {error && <div className="moodle-error" role="alert">{error}</div>}
 
-      {!work && loading && [1, 2, 3].map(row => (
-         <div key={row} style={{ marginBottom: 12 }}><LoadingCard styles={{ width: "100%", height: "72px" }} /></div>
-      ))}
+      {!work && loading && <Peekaboo height={72} gap={12} />}
 
       {work && connection.calendarOnly && (
          <p className="moodle-small moodle-note">This comes from your Moodle calendar, so it shows dates from this month onwards. It can't show marks or what you've handed in.</p>

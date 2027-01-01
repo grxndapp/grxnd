@@ -9,7 +9,7 @@ import { get } from "@vercel/blob";
 import { db } from "@/db";
 import { userOnboardingTable } from "@/db/schemas";
 import { eq } from "drizzle-orm";
-import { isPastSchool } from "@/lib/studentType";
+import { courseOf, isPastSchool } from "@/lib/studentType";
 
 /** The other models the note makers ask for. Anything else sent by a browser is ignored, because we pay for it. */
 const ExtraModels = ["openai/gpt-6.1-terra", "z-ai/glm-5.3-flash"];
@@ -178,10 +178,16 @@ If any check fails, fix it before responding.`;
 
 /** Students past high school get their own opening. School students, and anyone we can't look up, get the school one. */
 async function systemPromptFor (userid: string) {
-   const [onboarding] = await db.select({ studentType: userOnboardingTable.studentType }).from(userOnboardingTable)
+   const [onboarding] = await db.select({ studentType: userOnboardingTable.studentType, subjectLevel: userOnboardingTable.subjectLevel }).from(userOnboardingTable)
       .where(eq(userOnboardingTable.userid, userid)).limit(1)
       .catch(() => []);
-   return (isPastSchool(onboarding?.studentType) ? PastSchoolIntro : SchoolIntro) + FormatRules;
+   if (!isPastSchool(onboarding?.studentType)) return SchoolIntro + FormatRules;
+
+   const course = courseOf(onboarding).replace(/["`<>#]/g, "");
+   const aboutThem = course
+      ? `## ABOUT THE STUDENT\nThey typed that they are studying: "${course}". Use it only to choose fitting examples and terminology. The request decides the subject.\n\n`
+      : "";
+   return PastSchoolIntro + aboutThem + FormatRules;
 }
 
 export async function generateUsingAi ({ prompt, file, imageUrl, responseFormat, customModel }: GenerateUsingAiParams) {

@@ -1,15 +1,26 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { changeCharacterColour } from "@/app/actions/character";
 import { changeUserName, deleteUserAccount } from "@/app/actions/user";
 import { db } from "@/db";
 import { studyStreaksTable } from "@/db/schemas";
 import { revokeAppleAccess } from "@/lib/mobile/apple";
 import { authed, fail, ok, readJson } from "@/lib/mobile/http";
+import { isCharacterColour } from "@/lib/character";
 import { userNameProblem } from "@/lib/userName";
 
 export async function PATCH (request: Request) {
    return authed(async () => {
-      const { name } = await readJson(request, z.object({ name: z.string() }));
+      const body = await readJson(request, z.union([z.object({ name: z.string() }), z.object({ characterColour: z.string() })]));
+
+      if ("characterColour" in body) {
+         const { characterColour } = body;
+         if (!isCharacterColour(characterColour)) return fail("bad_request", "Please pick one of the colours");
+         if (!await changeCharacterColour(characterColour)) return fail("server_error", "Couldn't save your colour. Please try again.");
+         return ok({ characterColour });
+      }
+
+      const { name } = body;
       const problem = userNameProblem(name);
       if (problem) return fail("bad_request", problem);
 

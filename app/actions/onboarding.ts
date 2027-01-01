@@ -3,6 +3,7 @@ import { dalDbOperation, dalRequireAuth } from "@/dal/helpers";
 import { db } from "@/db";
 import { scoresTable, userOnboardingTable, usersTable } from "@/db/schemas";
 import { trackServerError } from "@/lib/tracking";
+import { isPastSchool, tidyAnswer } from "@/lib/studentType";
 import { and, eq, exists, sql } from "drizzle-orm";
 
 const POINTS_GAINED = 300;
@@ -11,11 +12,15 @@ const POINTS_GAINED = 300;
 export async function saveUserOnboarding (answers: any) {
    try {
       const {
-         studentType, subject, subjectLevel, milestone,
+         studentType, course, milestone,
          goal, target_grade: targetGrade, motivation, studyBlocker, 
          confidence, studyDays, sessionMinutes, activity,
          topic, quiz_score: quizScore
       } = answers;
+      // Past high school they type their course and module. The course goes where school students have their level.
+      const typed = isPastSchool(studentType) && course;
+      const subject = typed ? tidyAnswer(answers.subject) : answers.subject;
+      const subjectLevel = typed ? tidyAnswer(course) : answers.subjectLevel;
 
       const saved = await dalRequireAuth(user => 
          dalDbOperation(async () => {

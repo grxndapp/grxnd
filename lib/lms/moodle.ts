@@ -19,15 +19,15 @@ export class MoodleError extends Error {
 const messages: Record<string, string> = {
    invalidlogin: "That username or password isn't right.",
    invalidtoken: "Your Moodle connection has run out. Connect again to carry on.",
-   servicenotavailable: "Your school hasn't switched on app access for Moodle, so Grxnd can't connect to it.",
-   enablewsdescription: "Your school hasn't switched on app access for Moodle, so Grxnd can't connect to it.",
-   accessexception: "Your school's Moodle doesn't let your account use app access.",
-   cannotcreatetoken: "Your school's Moodle doesn't let your account use app access.",
-   sitepolicynotagreed: "Open Moodle and accept your school's site policy first, then try again.",
+   servicenotavailable: "Your uni hasn't switched on app access for Moodle, so Grxnd can't connect to it.",
+   enablewsdescription: "Your uni hasn't switched on app access for Moodle, so Grxnd can't connect to it.",
+   accessexception: "Your uni's Moodle doesn't let your account use app access.",
+   cannotcreatetoken: "Your uni's Moodle doesn't let your account use app access.",
+   sitepolicynotagreed: "Open Moodle and accept your uni's site policy first, then try again.",
    usernotfullysetup: "Open Moodle and finish setting up your profile first, then try again.",
    forcepasswordchangenotice: "Moodle wants you to change your password first. Do that on Moodle, then try again.",
    passwordisexpired: "Your Moodle password has expired. Change it on Moodle, then try again.",
-   sitemaintenance: "Your school's Moodle is down for maintenance. Try again later.",
+   sitemaintenance: "Your uni's Moodle is down for maintenance. Try again later.",
 };
 
 function errorFor (code: string | undefined, fallback: string) {
@@ -39,8 +39,8 @@ async function postJson (url: string, body: string, contentType: string) {
    try {
       response = await publicPost(url, body, contentType);
    } catch (error) {
-      if (error instanceof BlockedAddressError) throw new MoodleError("That address can't be used. Use your school's https Moodle address.");
-      throw new MoodleError("Your school's Moodle didn't answer. Check the address, or try again in a minute.", "noanswer");
+      if (error instanceof BlockedAddressError) throw new MoodleError("That address can't be used. Use your uni's https Moodle address.");
+      throw new MoodleError("Your uni's Moodle didn't answer. Check the address, or try again in a minute.", "noanswer");
    }
    let data: any = null;
    try { data = JSON.parse(response.body); } catch { /* not JSON, so not an answer from Moodle's app access */ }
@@ -62,7 +62,7 @@ export function plainText (html: unknown) {
 }
 
 /** Seconds from Moodle (0 means "not set") to milliseconds. */
-const toMs = (seconds: unknown) => Number(seconds) > 0 ? Number(seconds) * 1000 : null;
+export const toMs = (seconds: unknown) => Number(seconds) > 0 ? Number(seconds) * 1000 : null;
 
 /* ---------- Finding the school's Moodle ---------- */
 
@@ -86,7 +86,7 @@ export function possibleSites (typed: string): string[] {
 
 export async function findSite (typed: string): Promise<MoodleSite> {
    const sites = possibleSites(typed);
-   if (!sites.length) throw new MoodleError("Enter your school's Moodle address, like moodle.yourschool.ac.uk");
+   if (!sites.length) throw new MoodleError("Enter your uni's Moodle address, like moodle.youruni.ac.uk");
 
    let problem: MoodleError | null = null;
    for (const site of sites) {
@@ -120,7 +120,7 @@ async function readSite (site: string): Promise<MoodleSite> {
 
    const siteUrl = String(config.httpswwwroot || config.wwwroot).replace(/\/+$/, "");
    if (!URL.canParse(siteUrl) || !isAllowedUrl(new URL(siteUrl))) {
-      throw new MoodleError("Your school's Moodle isn't on a secure https address, so Grxnd can't connect to it.");
+      throw new MoodleError("Your uni's Moodle isn't on a secure https address, so Grxnd can't connect to it.");
    }
 
    // 1 = username and password in the app, 2 and 3 = the school's own sign-in page in a browser.
@@ -172,7 +172,7 @@ export async function tokenFromPassword (site: string, username: string, passwor
 
 /* ---------- Reading courses and assignments ---------- */
 
-async function call (site: string, token: string, wsfunction: string, args: Record<string, string | number> = {}) {
+export async function call (site: string, token: string, wsfunction: string, args: Record<string, string | number> = {}) {
    const body = new URLSearchParams({ wstoken: token, wsfunction, moodlewssettingfilter: "true" });
    for (const [name, value] of Object.entries(args)) body.set(name, String(value));
    const { data } = await postJson(`${site}/webservice/rest/server.php?moodlewsrestformat=json`, body.toString(), FORM);

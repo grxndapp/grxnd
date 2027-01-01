@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { deleteUserAccount } from '../actions/user';
 import { signOut } from 'next-auth/react';
 import AppWrapper from '@/components/AppWrapper/AppWrapper'
+import BackToSettings from '@/components/BackToSettings/BackToSettings'
 import Spacing from '@/components/Spacing/Spacing'
 import AwaitButton from '@/components/AwaitButton/AwaitButton';
 
@@ -26,6 +27,7 @@ export default function DeleteAccountPage () {
 
    return (
       <AppWrapper>
+         <BackToSettings />
          <div className="text-l bold-700 full dfb align-center justify-center gap-7">
             Account Deletion
          </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { changeUserPassword } from "../actions/user"
 import { toast } from "sonner"
 import AppWrapper from "@/components/AppWrapper/AppWrapper"
+import BackToSettings from "@/components/BackToSettings/BackToSettings"
 import Spacing from "@/components/Spacing/Spacing"
 import AwaitButton from "@/components/AwaitButton/AwaitButton"
 
@@ -43,6 +44,7 @@ export default function ChangePasswordPage() {
 
    return (
       <AppWrapper noNavbar>
+         <BackToSettings />
          <Spacing size={2} />
          <div className="text-l bold-700 full dfb align-center justify-center gap-7">
             Change Password

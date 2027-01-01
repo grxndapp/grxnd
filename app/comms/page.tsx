@@ -1,4 +1,5 @@
-import { dalRequireSubscriber } from "@/dal/helpers";
+import { redirect } from "next/navigation";
+import { dalRequireAuthRedirect } from "@/dal/helpers";
 import { getAllRecentFeedback } from "../actions/feedback";
 import { sanitise } from "@/utils/extractJson";
 import { Metadata } from "next";
@@ -10,7 +11,10 @@ export async function generateMetadata (): Promise<Metadata> {
 }
 
 export default async function page() {
-   await dalRequireSubscriber();
+   const user = await dalRequireAuthRedirect();
+
+   // Reading what others said is part of Pro. Everyone can send their own.
+   if (!user.is_subscribed) redirect("/feedback");
 
    const feedbacks = await getAllRecentFeedback();
 

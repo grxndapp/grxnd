@@ -120,10 +120,7 @@
 
 .study-plan-page-task-btn > .task-checkbox { flex-shrink: 0; }
 
-.study-plan-page-task-btn:active,
-.study-plan-topics-row:active {
-   transform: scale(0.97);
-}
+.study-plan-page-task-btn:active { transform: scale(0.97); }
 
 .study-plan-skip {
    align-self: center;
@@ -148,12 +145,22 @@
    display: flex;
    align-items: center;
    gap: 15px;
-   padding: 18px 20px;
+   padding: 13px 18px;
    border-radius: 20px;
    border: 1px solid var(--accent-color-10);
    background-color: white;
    color: inherit;
    box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 8px;
    cursor: pointer;
-   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+   /* Every button grows and shrinks with "scale" (global.css), so that is what has to be animated. */
+   transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
 }
+
+@media (hover: hover) {
+   .study-plan-topics-row:hover {
+      scale: 1.015;
+      box-shadow: rgba(0, 37, 160, 0.16) 0px 6px 18px;
+   }
+}
+
+.study-plan-topics-row:active { scale: 0.97; }

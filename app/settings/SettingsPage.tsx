@@ -1,103 +1,94 @@
 'use client'
-import { CircleCheck, CreditCard, KeyRound, LogOut, Pencil, Trash2, UserRoundCog } from 'lucide-react';
-import { signOut, useSession } from 'next-auth/react'
-import { CustomIcon } from '@/components/Icons/Icon';
-import { formatMilliseconds } from '@/utils/date';
+import "./settings.css"
+import { ChevronRight, CreditCard, KeyRound, LogOut, Palette, Pencil, Trash2, UserRoundCog } from 'lucide-react';
+import { signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation';
-import { useModal } from '@/components/Modal/ModalContext';
-import { toast } from 'sonner';
+import { ReactNode } from 'react';
+import { formatMilliseconds } from '@/utils/date';
 import AppWrapper from '@/components/AppWrapper/AppWrapper'
-import Spacing from '@/components/Spacing/Spacing'
-import userDefaultImage from '@/public/user-def.png'
-import Link from 'next/link';
+import { ProfileCharacter } from '@/components/Character/Character';
+import { useCharacterPicker } from '@/components/Character/CharacterPicker';
 
 type SettingsPageProps = {
    user: UserDetails;
 }
 
+const manageBillingLink = "https://billing.stripe.com/p/login/aFa7sL5wx17hfb34lSaR200"
+
+// The app's Account tab has the same layout: src/app/(tabs)/account.tsx.
 export default function SettingsPage ({ user }: SettingsPageProps) {
    const router = useRouter();
-   const { data: session, status } = useSession();
-   const manageBillingLink = "https://billing.stripe.com/p/login/aFa7sL5wx17hfb34lSaR200"
-
-   const credentialVerifier = (oauth_provider: string) => {
-      if (oauth_provider == "nv-credentials") {
-         return false;
-      } else if (oauth_provider == "v-credentials") {
-         return true;
-      }
-   }
+   const openPicker = useCharacterPicker();
 
    return (
       <AppWrapper>
-         <div className="text-xl bold-700 full pd-2">
-            Account Settings
-         </div>
-         <div className="box full pd-05">
-            <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={80} round />
-         </div>
-         <div className="text-m bold-500 full pd-05 mt-1">{user.name}</div>
-         <div className="text-xs grey-5 full pd-05">{session?.user?.email}</div>
-         <div className="text-xs grey-5 full pd-05">Joined <b className="accent-color">Grxnd</b> on {formatMilliseconds(new Date(user.createdAt).getTime(), true)}</div>
-
-         {(user.user_role == "admin") && (<>
-            <Spacing size={2} />
-            <div className="text-l bold-700 full gap-7">Admin Panel</div>
-            <div className="text-xs full pd-1 mb-1">Click below to see admin dashboard and <b className="accent-color">Grxnd</b> information</div>
-            <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/admin")}><UserRoundCog size={17} /> Admin Dashboard</button>
-         </>)}
-
-         <Spacing size={3} />
-         <div className="text-l bold-700 full gap-7">Change Name</div>
-         <div className="text-xs full pd-1 mb-1">Change the name you see around <b className="accent-color">Grxnd</b></div>
-         <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/change-name")}><Pencil size={17} /> Edit Name</button>
-
-         {(status === "authenticated") && (<>
-            <Spacing size={3} />
-            <div className="text-l bold-700 full gap-7">Manage Subscription</div>
-            <div className="text-xs full pd-1 mb-1">Switch plans, manage, renew and cancel your <b className="accent-color">Grxnd</b> subscription</div>
-            <Link href={`${manageBillingLink}?prefilled_email=${user.email}`} style={{display:"block",width:"100%"}} target="_blank">
-               <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow"><CreditCard size={17} /> Manage Billing</button>
-            </Link>
-         </>)}
-
-         {(user.oauth_provider.includes("credentials")) && (<>
-            <Spacing size={3} />
-            <div className="text-l bold-700 full gap-7">Change Password</div>
-            <div className="text-xs full pd-1 mb-1">Change your password frequently to keep account security</div>
-            <button className="xxs full mw-400 pd-15 radius-20 accent-hover tiny-shadow" onClick={() => router.push("/change-password")}><KeyRound size={17} /> Change</button>
-
-            {/* {(credentialVerifier(user.oauth_provider)) ? (<>
-               <Spacing size={3} />
-               <div className="text-l bold-700 full gap-7 success">Account Verified</div>
-               <div className="text-xs full pd-1 mb-1">Your email has been verified</div>
-            </>) : (<>
-               <Spacing size={3} />
-               <div className="text-l bold-700 full gap-7">Account Not Verified</div>
-               <div className="text-xs full pd-1 mb-1">
-                  Verify your email on the Grxnd App for full human verification
+         <div className="settings">
+            <h1 className="accent-color-gradient-dark-text">Account Settings</h1>
+            <div className="settings-columns">
+               <div className="card settings-profile">
+                  <button className="settings-character" aria-label="Edit your character's colour" onClick={() => openPicker()}>
+                     <ProfileCharacter size={150} />
+                  </button>
+                  <h2>{user.name}</h2>
+                  <p>{user.email}</p>
+                  <p className="joined">Joined {formatMilliseconds(new Date(user.createdAt).getTime(), true)}</p>
+                  <button className="settings-colour accent-hover tiny-shadow" onClick={() => openPicker()}><Palette size={18} /> Edit Colour</button>
                </div>
-               <button className="xxs full mw-400 pd-11 tiny-shadow" onClick={sendVerificationEmail}>
-                  <CircleCheck size={17} /> Verify Account
-               </button>
-            </>)} */}
-         </>)}
 
-         <Spacing size={3} />
-         <div className="text-l bold-700 full gap-7">Account Privacy</div>
-         <div className="text-xs full pd-1 mb-1">
-            This is a permanent action and will delete all your existing data on the Grxnd App
+               <div className="settings-sections">
+                  <section>
+                     <h3>Your account</h3>
+                     <div className="card settings-rows">
+                        <Row icon={<Pencil size={19} />} label="Name" value={user.name} onClick={() => router.push("/change-name")} />
+                        {user.oauth_provider.includes("credentials") && (
+                           <Row icon={<KeyRound size={19} />} label="Password" value="Change" onClick={() => router.push("/change-password")} />
+                        )}
+                        {user.user_role == "admin" && (
+                           <Row icon={<UserRoundCog size={19} />} label="Admin Dashboard" onClick={() => router.push("/admin")} />
+                        )}
+                     </div>
+                  </section>
+
+                  <section>
+                     <h3>Grxnd Pro</h3>
+                     <div className="card settings-rows">
+                        <Row
+                           icon={<CreditCard size={19} />} label="Subscription" value={user.is_subscribed ? "Pro" : "Free"} highlight={user.is_subscribed}
+                           href={`${manageBillingLink}?prefilled_email=${encodeURIComponent(user.email)}`}
+                        />
+                     </div>
+                  </section>
+
+                  <div className="settings-leave">
+                     <button className="outline-black tiny-shadow" onClick={() => signOut()}><LogOut size={17} /> Log Out</button>
+                     <button className="settings-delete" onClick={() => router.push("/delete-account")}><Trash2 size={16} /> Delete Account</button>
+                  </div>
+               </div>
+            </div>
          </div>
-         <button className="xxs full delete pd-15 radius-20 mw-400 tiny-shadow" onClick={() => router.push("/delete-account")}>
-            <Trash2 size={17} /> Delete Account
-         </button>
-         
-         <Spacing size={2} />
-         <button className="xxs full mw-400 grey pd-15 radius-20 tiny-shadow" onClick={() => signOut()}>
-            <LogOut size={17} /> Log Out   
-         </button>
-
-         <Spacing size={5} />
       </AppWrapper>
    )
+}
+
+type RowProps = {
+   icon: ReactNode;
+   label: string;
+   value?: string;
+   /** Shows the value in blue. */
+   highlight?: boolean;
+   onClick?: () => void;
+   /** Opens in a new tab, in place of onClick. */
+   href?: string;
+}
+
+function Row ({ icon, label, value, highlight, onClick, href }: RowProps) {
+   const body = <>
+      <span className="settings-icon">{icon}</span>
+      <b>{label}</b>
+      <span className={`settings-value ${highlight ? "pro" : ""}`}>{value}</span>
+      <ChevronRight size={19} />
+   </>
+   return href
+      ? <a className="settings-row" href={href} target="_blank" rel="noopener noreferrer">{body}</a>
+      : <button className="settings-row" onClick={onClick}>{body}</button>
 }

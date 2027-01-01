@@ -1,4 +1,5 @@
 import "@/components/LandingPage/landing.css"
+import { getEarlyPrice } from "@/lib/earlyPrice";
 import { trialIsOn } from "@/lib/proOffer";
 import { offers } from "@/components/LandingPage/offer";
 import Header from "@/components/LandingPage/Header";
@@ -14,22 +15,23 @@ import FAQ from "@/components/LandingPage/FAQ";
 import FinalCta from "@/components/LandingPage/FinalCta";
 import Footer from "@/components/LandingPage/Footer";
 
-// Rebuilt every 10 minutes, so the offer changes on its own on the day
+// Rebuilt every 10 minutes, so the offer changes on its own on the day and the member count stays fresh
 export const revalidate = 600;
 
-export default function LandingPage () {
+export default async function LandingPage () {
 	const offer = trialIsOn() ? offers.freeTrial : offers.firstMonth;
+	const early = await getEarlyPrice();
 
 	return (
 		<main className="lp">
 			<Header />
-			<Hero offer={offer} />
+			<Hero offer={offer} early={early} />
 			<TopicStrip />
 			<Problem />
 			<Steps />
 			<StudyTools />
 			<Subjects />
-			<Pricing offer={offer} />
+			<Pricing offer={offer} early={early} />
 			<GrxndHunt offer={offer} />
 			<FAQ offer={offer} />
 			<FinalCta offer={offer} />

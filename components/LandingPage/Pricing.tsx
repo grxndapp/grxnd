@@ -1,5 +1,7 @@
 import { Tick } from "./Brand";
+import type { EarlyPrice } from "@/lib/earlyPrice";
 import type { Offer } from "./offer";
+import PriceRise from "./PriceRise";
 import StartButton from "./StartButton";
 
 const included = [
@@ -10,7 +12,7 @@ const included = [
    "The website and the iPhone app",
 ];
 
-export default function Pricing ({ offer }: { offer: Offer }) {
+export default function Pricing ({ offer, early }: { offer: Offer, early: EarlyPrice | null }) {
    return <section className="lp-section" id="pricing">
       <div className="lp-wrap lp-pricing">
          <div>
@@ -25,5 +27,6 @@ export default function Pricing ({ offer }: { offer: Offer }) {
             <a className="lp-price-link" href="/pricing">See what you can do for free</a>
          </div>
       </div>
+      {early && <div className="lp-wrap"><PriceRise early={early} /></div>}
    </section>
 }

@@ -2,12 +2,11 @@
 import "./AppWrapper.css"
 import "@/styles/app.css"
 import { ReactNode, RefObject } from 'react'
-import { House, Menu } from 'lucide-react'
+import { House, Menu, Paintbrush } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
-import { useSession } from 'next-auth/react'
-import { CustomIcon } from '../Icons/Icon'
+import { ProfileCharacter } from '../Character/Character'
+import { useCharacterPicker } from '../Character/CharacterPicker'
 import { useModal } from "../Modal/ModalContext"
-import userDefaultImage from "@/public/user-def.png"
 import Sidebar, { routes } from "../Sidebar/Sidebar"
 import { usePrefetch } from "@/hooks/usePrefetch"
 import { ThirdWordHint } from "../GiveawayHints/GiveawayHints"
@@ -25,7 +24,7 @@ type AppWrapperProps = {
 export default function AppWrapper ({ children, noNavbar, contentRef, noAccountBar, noSidebar }: AppWrapperProps) {
    const router = useRouter();
    const pathname = usePathname();
-   const { data: session } = useSession();
+   const openCharacterPicker = useCharacterPicker();
    const { showModal, close } = useModal();
    usePrefetch(mainPages);
    
@@ -123,9 +122,13 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
                            <div />
                         )}
                         {(!noAccountBar) && (
-                           <div className="account-image" onClick={() => router.push("/profile")}>
-                              <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={50} round />
-                           </div>
+                           <button
+                              type="button" className="account-image" aria-label={pathname == "/profile" ? "Change your colour" : "Your profile"}
+                              onClick={() => pathname == "/profile" ? openCharacterPicker() : router.push("/profile")}
+                           >
+                              <ProfileCharacter size={50} />
+                              {pathname == "/profile" && <span className="character-paint"><Paintbrush size={12} /></span>}
+                           </button>
                         )}
                      </div>
                   </div>

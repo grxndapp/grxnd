@@ -1,4 +1,5 @@
 import { AppStoreLink, Tick } from "./Brand";
+import type { EarlyPrice } from "@/lib/earlyPrice";
 import type { Offer } from "./offer";
 import Highlands from "./Highlands";
 import PhoneDemo from "./PhoneDemo";
@@ -10,7 +11,7 @@ const points = [
    "Step by step help when you get stuck",
 ];
 
-export default function Hero ({ offer }: { offer: Offer }) {
+export default function Hero ({ offer, early }: { offer: Offer, early: EarlyPrice | null }) {
    return <section className="lp-hero">
       <div className="lp-hero-scene"><Highlands /></div>
       <div className="lp-wrap lp-hero-grid">
@@ -26,6 +27,7 @@ export default function Hero ({ offer }: { offer: Offer }) {
             </ul>
             <div className="lp-actions"><StartButton label={offer.cta} /><AppStoreLink /></div>
             <p className="lp-offer-line">{offer.line}</p>
+            {early && <a className="lp-rise-link" href="#price-rise">Goes up to £{early.later.toFixed(2)} after {early.places} members</a>}
          </div>
          <PhoneDemo />
       </div>

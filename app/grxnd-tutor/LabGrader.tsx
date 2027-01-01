@@ -6,6 +6,7 @@ import { uploadPresigned } from "@vercel/blob/client";
 import { useState } from "react";
 import { toast } from "sonner";
 import { generateUsingAi } from "../actions/ai";
+import { saveTutorWork } from "../actions/tutor";
 import { gradeLabReportPrompt } from "@/prompts/aiLabReportGrader";
 import { ResponseFormats } from "@/prompts/responseFormats";
 import { FlaskConical, RotateCcw, X } from "lucide-react";
@@ -127,7 +128,8 @@ export default function LabGrader ({ onLabGraded }: LabGraderProps) {
 				callback()
 				return;
 			}
-			console.log(data)
+			// It can still be read now if it couldn't be kept.
+			await saveTutorWork({ kind: "lab", title: labReportQuestion, result: data.data.lab_report_grade }).catch(() => {});
          onLabGraded(data.data.lab_report_grade);
 			callback()
 			closeSplash();

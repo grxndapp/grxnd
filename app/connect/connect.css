@@ -1,0 +1,167 @@
+.connect-page {
+   width: 100%;
+   max-width: 640px;
+   margin: 0 auto;
+   padding: 15px 0;
+   display: flex;
+   flex-direction: column;
+   gap: 12px;
+}
+.connect-page button.connect-back { align-self: flex-start; }
+
+.connect-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.connect-list + .connect-list { margin-top: 12px; }
+
+button.connect-row {
+   width: 100%;
+   min-height: 76px;
+   gap: 15px;
+   padding: 16px 20px;
+   justify-content: flex-start;
+   text-align: left;
+   border-radius: 25px;
+   background: white;
+   color: var(--foreground);
+   border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.048) 0px 4px 4px;
+   font-size: 1rem;
+}
+button.connect-row:hover { scale: 1; background: #f8f8ff; }
+button.connect-row:active { scale: 0.98; }
+button.connect-row > svg { flex-shrink: 0; color: #838383; }
+button.connect-row.connect-upload { margin-top: 10px; }
+
+.connect-icon {
+   flex-shrink: 0;
+   width: 42px;
+   height: 42px;
+   border-radius: 50%;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background: var(--accent-color-10);
+   color: var(--accent-color);
+}
+.connect-row-text { flex: 1; min-width: 0; }
+.connect-row-text b { display: block; font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
+.connect-row-text span { display: block; margin-top: 2px; font-size: 0.9rem; color: #464646; }
+
+.connect-check {
+   flex-shrink: 0;
+   width: 26px;
+   height: 26px;
+   border-radius: 9px;
+   border: 1.5px solid #b4b4b4;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: white;
+}
+.connect-row[aria-checked="true"] .connect-check { background: var(--accent-color); border-color: var(--accent-color); }
+.connect-row .connect-check svg { color: white; }
+/* Stays in reach however many courses there are. */
+.connect-save { position: sticky; bottom: 15px; }
+
+.connect-card {
+   width: 100%;
+   padding: 22px 25px;
+   border-radius: 25px;
+   background: white;
+   border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.048) 0px 4px 4px;
+}
+.connect-card p { color: #464646; line-height: 145%; margin-top: 4px; }
+.connect-card label { display: block; font-weight: 600; margin: 18px 0 8px; }
+.connect-card label:first-child { margin-top: 0; }
+.connect-card label + p { margin: -4px 0 10px; }
+.connect-card button[type="submit"] { margin-top: 18px; }
+.connect-card .connect-small { display: flex; align-items: center; gap: 7px; margin-top: 14px; font-size: 0.9rem; color: #464646; }
+
+.connect-link {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+   width: 100%;
+   padding: 15px;
+   border-radius: 20px;
+   background: var(--accent-color);
+   color: white;
+   font-size: 1.1rem;
+   user-select: none;
+   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.096);
+}
+.connect-link:active { scale: 0.95; }
+.connect-link.second { background: white; color: black; border: 1px solid #ebebeb; }
+.connect-link + .connect-link { margin-top: 10px; }
+.connect-link + p { margin-top: 12px; }
+.connect-link.connect-bookmark { width: fit-content; margin: 10px 0 4px; padding: 11px 18px; font-size: 1rem; cursor: grab; }
+.connect-inline-link { color: var(--accent-color); font-weight: 600; }
+
+.connect-steps { display: grid; gap: 10px; margin: 6px 0 0 20px; line-height: 145%; }
+.connect-steps li::marker { color: var(--accent-color); font-weight: 700; }
+.connect-phone { display: grid; grid-template-columns: 190px 1fr; gap: 6px 26px; align-items: center; }
+.connect-phone img { grid-row: span 2; border-radius: 16px; }
+.connect-more summary { cursor: pointer; font-weight: 600; }
+.connect-more .connect-steps { margin-top: 16px; }
+
+.connect-connection { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.connect-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.connect-bar { height: 8px; margin-top: 10px; border-radius: 8px; background: var(--accent-color-10); overflow: hidden; }
+.connect-bar > div { height: 100%; border-radius: 8px; background: var(--accent-color); transform-origin: left; transition: transform 0.4s ease-out; }
+
+.connect-error { width: 100%; padding: 13px 18px; border-radius: 18px; border: 1px solid #ff8c8c; background: #ffe3e3; color: #a80f0f; line-height: 140%; }
+
+.connect-open-app {
+   min-height: 100dvh;
+   max-width: 420px;
+   margin: 0 auto;
+   padding: 30px 24px;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 14px;
+}
+.connect-open-app .connect-link + .connect-link { margin-top: 0; }
+
+/* A course's files */
+.course-file {
+   display: flex;
+   align-items: center;
+   gap: 15px;
+   width: 100%;
+   padding: 16px 20px;
+   border-radius: 25px;
+   background: white;
+   border: 1px solid var(--accent-color-10);
+   box-shadow: rgba(0, 37, 160, 0.048) 0px 4px 4px;
+}
+.course-file-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+.course-file-buttons a {
+   display: flex;
+   align-items: center;
+   gap: 7px;
+   padding: 11px 16px;
+   border-radius: 16px;
+   border: 1px solid #ebebeb;
+   background: white;
+   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.056);
+   white-space: nowrap;
+}
+.course-file-buttons a.main { background: var(--accent-color); border-color: var(--accent-color); color: white; }
+.course-file-buttons a:active { scale: 0.93; }
+
+/* The two ways to get lectures in, side by side */
+.lecture-ways { display: flex; gap: 10px; width: 100%; margin-top: 14px; }
+.lecture-ways button { flex: 1; }
+
+@media screen and (max-width: 640px) {
+   .connect-phone { grid-template-columns: 1fr; justify-items: center; }
+   .connect-actions button { width: 100%; }
+   .course-file { flex-wrap: wrap; }
+   .course-file .connect-row-text { flex-basis: calc(100% - 60px); }
+   .course-file-buttons { width: 100%; }
+   .course-file-buttons a { flex: 1; justify-content: center; }
+   .lecture-ways { flex-direction: column; }
+}

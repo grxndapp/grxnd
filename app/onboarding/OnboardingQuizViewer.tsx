@@ -1,14 +1,11 @@
 'use client'
-import '@/styles/quiz.css'
-import { useRouter } from 'next/navigation';
-import { cloneElement, useState } from 'react'
-import { toast } from 'sonner';
-import { ArrowRight, ArrowRightFromLine, CircleCheck } from 'lucide-react';
-import { titleCase } from '@/lib/str';
-import { subjectCombinator } from '../subject/[level]/[subjectName]/clientHelper';
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion';
-import Spacing from '@/components/Spacing/Spacing';
+import { titleCase } from '@/lib/str';
+import { laterScenes, type Scene } from '@/lib/onboardingScenes';
 import RenderMarkdown from '@/components/RenderMarkdown/RenderMarkdown';
+import { AuthButton } from '../sign-in/AuthControls';
+import { slide } from './slide';
 
 const getProgressMessage = (score: number): { title: string; message: string, advice: string } => {
    if (score == 2) {
@@ -32,14 +29,10 @@ const getProgressMessage = (score: number): { title: string; message: string, ad
    }
 }
 
-const questionTypeFormatting = (type: string) => {
-   if (type.includes('1')) {
-      return <>This is an <b style={{color: "#ffabab"}}>A type question</b></>
-   } else if (type.includes('2')) {
-      return <>This is a <b style={{color: "#ffac69"}}>B type question</b></>
-   } else if (type.includes('3')) {
-      return <>This is a <b style={{color: "#4ac76b"}}>C type question</b></>
-   }
+const questionType = (type: string) => {
+   if (type.includes('1')) return { label: "A type question", color: "#ffabab" };
+   if (type.includes('2')) return { label: "B type question", color: "#ffac69" };
+   if (type.includes('3')) return { label: "C type question", color: "#4ac76b" };
 }
 
 type QuizViewerProps = {
@@ -48,166 +41,113 @@ type QuizViewerProps = {
    subject: string;
    subjectTopic: string;
    onCompleteQuiz: (score: number) => void;
+   /** Called whenever another page of the quiz shows, to scroll back to the top. */
+   onPage: () => void;
+   /** What the book does and says. `good` makes it hop. */
+   onReact: (scene: Scene, says: string, good?: boolean) => void;
 }
 
-export default function OnboardingQuizViewer ({ quiz, subject, subjectLevel, subjectTopic, onCompleteQuiz }: QuizViewerProps) {
-   const router = useRouter();
+/** The two quiz questions in onboarding. The book beside them reacts to each answer. */
+export default function OnboardingQuizViewer ({ quiz, subject, subjectLevel, subjectTopic, onCompleteQuiz, onPage, onReact }: QuizViewerProps) {
+   const [display, setDisplay] = useState<'start' | 'quiz' | 'end'>('start');
+   const [index, setIndex] = useState(0);
+   const [chosen, setChosen] = useState<number | undefined>(undefined);
+   const [answered, setAnswered] = useState(false);
+   const [score, setScore] = useState(0);
+   const [showExplanation, setShowExplanation] = useState(false);
+   const question = quiz[index];
+   const last = index + 1 >= quiz.length;
 
-   // quiz functionality
-   const [quizFormDisplay, setQuizFormDisplay] = useState<'start' | 'quiz' | 'end'>('start');
-   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(quiz);
-   const [questionIndex, setQuestionIndex] = useState(0);
-   const [optionChosen, setOptionChosen] = useState<number | undefined>(undefined);
-   const [questionAnswered, setQuestionAnswered] = useState(false);
-   const [score, setScore] = useState(0)
-   const [showAnswerExplanation, setShowAnswerExplanation] = useState(false);
-
-   const answerQuestion = () => {
-      if (!quizQuestions) return;
-      if (optionChosen == undefined) {
-         toast.error("Please choose an option !");
-      } else {
-         setQuestionAnswered(true);
-         if (optionChosen == quizQuestions[questionIndex].answerIndex) setScore((prev)=>prev+1);
-      }
+   // A quick second click mustn't count twice while the page is still sliding away.
+   const moving = useRef(false);
+   function once (run: () => void) {
+      if (moving.current) return;
+      moving.current = true;
+      setTimeout(() => { moving.current = false; }, 400);
+      run();
    }
 
-   const nextQuestionBtn = async () => {
-      if (!quizQuestions) return;
-      setShowAnswerExplanation(false);
-      if (questionIndex+1 >= quizQuestions.length) {
-         setQuizFormDisplay('end');
-      } else {
-         setOptionChosen(undefined);
-         setQuestionAnswered(false);
-         setQuestionIndex((prev) => prev+1);
-      }
+   useEffect(() => { onPage(); }, [display, index, answered]);
+
+   function start () {
+      onReact(laterScenes.quiz, "You've got this!");
+      setDisplay('quiz');
    }
 
-   const subjectInfo = subjectCombinator(subject, subjectLevel);
+   function submit () {
+      if (chosen === undefined) return onReact(laterScenes.quiz, "Pick an answer first!");
+      const right = chosen === question.answerIndex;
+      onReact(right ? laterScenes.right : laterScenes.wrong, right ? "You got it!" : "So close!", right);
+      if (right) setScore(prev => prev + 1);
+      setAnswered(true);
+   }
 
-   return <div className='quiz-container'>
-      <div className="qc-container">
-         <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-               key={`${quizFormDisplay}${questionIndex}`}
-               initial={{ opacity: 0, x: 8 }}
-               animate={{ opacity: 1, x: 0 }}
-               exit={{ opacity: 0, x: -8 }}
-               transition={{ duration: 0.2, ease: "easeOut" }}
-            >
-               {(quizFormDisplay == "start") ? <>
-                  {/* The start of the quiz */}
-                  <div className="quiz-start-box">
-                     <div className="box full dfb justify-center pd-1">
-                        {cloneElement(subjectInfo.subjectAnimatedIcon, { size: 160 })}
-                     </div>
+   function next () {
+      if (last) onReact(laterScenes.right, score === quiz.length ? "Full marks!" : "Well done!", true);
+      else onReact(laterScenes.quiz, "Next one!");
+      setShowExplanation(false);
+      if (last) return setDisplay('end');
+      setChosen(undefined);
+      setAnswered(false);
+      setIndex(prev => prev + 1);
+   }
 
-                     <div className="box full pd-1">
-                        <div className='text-l bold-700 full text-center accent-color-gradient-dark-text'>{titleCase(subjectTopic)}</div>
-                        <div className='text-s bold-500 full text-center'>{titleCase(subjectLevel)} {titleCase(subject)}</div>
-                     </div>
+   let content: React.ReactNode;
+   if (display === 'start') {
+      content = (<>
+         <div className="auth-heading">
+            <h1>{titleCase(subjectTopic)}</h1>
+            <p>{titleCase(subjectLevel)} {titleCase(subject)}</p>
+         </div>
+         <p className="auth-note">Once you begin this quiz, you can't go back and you must complete it.</p>
+         <AuthButton onClick={() => once(start)}>Start Quiz</AuthButton>
+      </>);
+   } else if (display === 'end') {
+      const progress = getProgressMessage(score);
+      content = (<>
+         <div className="auth-heading">
+            <h1 className="ob-score">{score}/{quiz.length}</h1>
+            <h2>{progress.title}</h2>
+            <p><b>{progress.message}</b></p>
+            <p>{progress.advice}</p>
+         </div>
+         <AuthButton onClick={() => once(() => onCompleteQuiz(score))}>Continue</AuthButton>
+      </>);
+   } else {
+      const type = questionType(question.questionType);
+      content = (
+         <div className="ob-quiz">
+            <div className="ob-quiz-top">
+               <span>Question {index + 1} of {quiz.length}</span>
+               {type && <span style={{ background: type.color }}>{type.label}</span>}
+            </div>
+            <div className="ob-question"><RenderMarkdown content={question.question} /></div>
+            {question.options.map((option, i) => {
+               if (answered && i !== chosen && i !== question.answerIndex) return null;
+               const state = answered ? (i === question.answerIndex ? "right" : "wrong") : "";
+               return (
+                  <button key={i} type="button" className={`ob-option ${state}`} aria-pressed={i === chosen} disabled={answered} onClick={() => setChosen(i)}>
+                     <span className="ob-face ob-answer"><RenderMarkdown content={option} /></span>
+                  </button>
+               )
+            })}
+            {answered && (<>
+               <h2 className={chosen === question.answerIndex ? "right" : "wrong"}>{chosen === question.answerIndex ? 'Correct' : 'Wrong'} Answer</h2>
+               {showExplanation && <div className="ob-question"><RenderMarkdown content={question.answerExplanation} /></div>}
+               <button type="button" className="auth-link" onClick={() => setShowExplanation(prev => !prev)}>{showExplanation ? "Hide Explanation" : "Show Explanation"}</button>
+            </>)}
+            {answered
+               ? <AuthButton onClick={() => once(next)}>{last ? 'End Quiz' : 'Next Question'}</AuthButton>
+               : <AuthButton onClick={() => once(submit)}>Submit</AuthButton>}
+         </div>
+      );
+   }
 
-                     <div className="text-xs grey text-center mb-1">
-                        Once you begin this quiz, you can't go back and you must complete it.
-                     </div>
-                     <div className="actions">
-                        <button className='xs full mw-500 radius-20 pd-15 tiny-shadow accent-hover' onClick={() => setQuizFormDisplay('quiz')}>
-                           <div className="box full dfb column align-center">
-                              <span className="text-xs full bold-600 dfb justify-center align-center gap-5">Start Quiz</span>
-                              <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Click to start now!</div>
-                           </div>
-                        </button>
-                     </div>
-                  </div>
-               
-               </> : (quizFormDisplay == "quiz") ? <>
-                  <div className="quiz-begin">
-                     <div className="text-ml bold-700 pd-1 mt-05 no-trans accent-color-gradient-dark-text">{titleCase(subjectTopic)}</div>
-                     <div className="text-xxxs no-trans grey-5">Question {questionIndex+1} of {quizQuestions.length}</div>
-                     <div className="question text-xs pd-1 no-trans"><RenderMarkdown content={quizQuestions[questionIndex].question} /></div>
-                     <div className="text-xxs no-trans">{questionTypeFormatting(quizQuestions[questionIndex].questionType)}</div>
-                     
-                     {(questionAnswered) ? <>
-                        <div className={`explanation ${optionChosen == quizQuestions[questionIndex].answerIndex ? 'correct' : 'wrong'}`}>
-                           <div className="explanation-title text-ml pd-1 bold-700">{optionChosen == quizQuestions[questionIndex].answerIndex ? 'Correct' : 'Wrong'} Answer</div>
-                           <div className="text-xs full text-left" style={{ whiteSpace: "pre-line" }}>
-                              <RenderMarkdown content={`The right answer is: ${quizQuestions[questionIndex].options[quizQuestions[questionIndex].answerIndex]}`} />
-                           </div>
-                           {showAnswerExplanation ? (<>
-                              <div className="text-s no-trans" style={{ whiteSpace: "pre-line" }}>
-                                 <RenderMarkdown content={quizQuestions[questionIndex].answerExplanation} />
-                              </div>
-                              <div className="text-xxs fit visible-link accent-color cursor-pointer no-trans" onClick={() => setShowAnswerExplanation(false)}>Hide Explanation</div>
-                           </>) : (<>
-                              <div className="text-xxs fit visible-link accent-color cursor-pointer no-trans" onClick={() => setShowAnswerExplanation(true)}>Show Explanation</div>
-                           </>)}
-                        </div>
-                     </> : <br />}
-
-                     <div className="options">
-                        {(questionAnswered && optionChosen !== undefined) ? <>
-                           {/* when the user answers the questions show the option they chose and the right one */}
-                           {quizQuestions[questionIndex]
-                           .options
-                           .filter((o_, index) => (index == optionChosen || index == quizQuestions[questionIndex].answerIndex))
-                           .map((option, index) => {
-                              return <div 
-                                 key={index} 
-                                 className={`option ${option == quizQuestions[questionIndex].options[quizQuestions[questionIndex].answerIndex] ? 'correct' : 'wrong'}`}
-                                 onClick={() => {}}
-                              ><RenderMarkdown content={option} /></div>
-                           })}
-
-                        </> : <>
-                           {/* list all options */}
-                           {quizQuestions[questionIndex].options.map((option, index) => {
-                              return <div 
-                                 key={index} 
-                                 className={`option ${index == optionChosen ? 'selected' : ''}`}
-                                 onClick={() => setOptionChosen(index)}
-                              ><RenderMarkdown content={option} /></div>
-                           })}
-                        </>}
-
-                     </div><br />
-                     
-                     <div className="actions">
-                        {(questionAnswered) 
-                           ? <button className='xs full radius-20 accent-hover mw-500 pd-15 tiny-shadow' onClick={nextQuestionBtn}>
-                                 <ArrowRightFromLine size={18} /> {(questionIndex+1 >= quizQuestions.length) ? 'End Quiz' : 'Next Question'}
-                              </button> 
-                           : <button className='xs full radius-20 accent-hover mw-500 pd-15 tiny-shadow' onClick={answerQuestion}>Submit <CircleCheck size={17} /></button>
-                        }
-                     </div>
-                     
-                     <Spacing size={3} />
-                  </div>
-
-               </> : <>
-                  {/* once the quiz ends */}
-                  <div className="text-ml text-left bold-700 pd-1 accent-color-gradient-dark-text">{subjectTopic}</div>
-                  <br />
-                  <div className="box dfb full">
-                     <div className="text-xb bold-600 full accent-color-gradient-dark-text">{score}/{quizQuestions.length}</div>
-                  </div>
-                  <br />
-
-                  <div className="text-m bold-600 text-left">{getProgressMessage(score).title}</div>
-                  <div className="text-xs grey text-left pd-05">{getProgressMessage(score).message}</div>
-                  <div className="text-xs grey text-left">{getProgressMessage(score).advice}</div>
-                  <br />
-
-                  <div className="actions">
-                     <div className="box full">
-                        <button className="s pd-15 full mw-500 radius-20 accent-hover" onClick={() => onCompleteQuiz(score)}>
-                           Continue <ArrowRight size={18} />
-                        </button>
-                     </div>
-                  </div>
-               </>}
-            </motion.div>
-         </AnimatePresence>
-      </div>
-   </div>
+   return (
+      <AnimatePresence mode="wait" initial={false} custom={1}>
+         <motion.div key={`${display}${index}${answered}`} className="auth-step" custom={1} variants={slide} initial="enter" animate="show" exit="leave">
+            {content}
+         </motion.div>
+      </AnimatePresence>
+   )
 }

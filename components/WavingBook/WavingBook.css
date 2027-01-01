@@ -1,0 +1,31 @@
+.gx-book { display: block; width: 100%; height: auto; overflow: visible; }
+.gx-book * { transition: none; }
+
+@keyframes gx-pop {
+ 0% {transform:translateY(145px) scale(.89,1.09)}
+ 43% {transform:translateY(-13px) scale(.965,1.035) rotate(-5deg)}
+ 65% {transform:translateY(2px) scale(1.04,.95) rotate(1.6deg)}
+ 83% {transform:translateY(-3px) scale(.99,1.01) rotate(-.7deg)}
+ 100% {transform:none}
+}
+@keyframes gx-rise {from{transform:rotate(80deg)}to{transform:none}}
+@keyframes gx-hello {
+ 0%,100% {transform:rotate(-20deg)}
+ 25% {transform:rotate(26deg)}
+ 50% {transform:rotate(-22deg)}
+ 75% {transform:rotate(21deg)}
+}
+@keyframes gx-lean {0%,100%{transform:translate(-1px,-3px) rotate(-3deg)}50%{transform:translate(1px,0) rotate(1deg)}}
+@keyframes gx-swing {0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+@keyframes gx-breathe {0%,100%{transform:scaleX(.88);opacity:.65}50%{transform:scaleX(1);opacity:1}}
+@keyframes gx-appear {from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+.gx-pop{transform-origin:78px 166px;animation:gx-pop .92s .26s both}
+.gx-body{transform-origin:78px 152px;animation:gx-lean 2.56s ease-in-out infinite}
+.gx-lift{transform-origin:110px 108px;animation:gx-rise .62s .42s cubic-bezier(.18,.86,.32,1.25) both}
+.gx-wave{transform-origin:133px 99px;animation:gx-hello 1.28s -.23s ease-in-out infinite}
+.gx-left{transform-origin:44px 108px;animation:gx-swing 2.56s -.6s ease-in-out infinite}
+.gx-tail{transform-origin:76px 147px;animation:gx-swing 1.28s -.08s ease-in-out infinite}
+.gx-shadow{transform-origin:79px 180px;animation:gx-breathe 2.56s ease-in-out infinite}
+.gx-fade{animation:gx-appear .5s .4s both}
+}

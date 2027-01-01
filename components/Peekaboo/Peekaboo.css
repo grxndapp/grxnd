@@ -1,0 +1,39 @@
+.peekaboo { position: relative; width: 100%; display: flex; flex-direction: column; }
+.peekaboo * { transition: none; }
+
+.peekaboo-card { position: relative; flex-shrink: 0; width: 100%; padding: 26px; overflow: hidden; border-radius: 20px; border: 1px solid #fff; background: linear-gradient(135deg, #eceeff, #d5daff); box-shadow: 0 2px 8px rgba(0, 37, 160, .08); }
+.peekaboo-card.small { padding: 18px 20px; }
+.peekaboo-card span { display: block; height: 14px; width: 34%; max-width: 230px; border-radius: 7px; background: #b3bbff; }
+.peekaboo-card span + span { height: 11px; width: 58%; max-width: 420px; margin-top: 13px; background: rgba(255, 255, 255, .85); }
+.peekaboo-card.small span + span { margin-top: 9px; }
+.peekaboo-card::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; transform: translateX(-100%); background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .7), rgba(255, 255, 255, 0)); }
+
+/* The book's spot: the middle of a card's top edge, wherever along it this turn lands. */
+.peekaboo-book { position: absolute; transform: translate(-50%, -100%); overflow: visible; pointer-events: none; }
+.peek-rise { transform-origin: 80px 136px; }
+.peek-hand { transform-box: fill-box; transform-origin: center; }
+
+@keyframes peekaboo-shine { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(225%); } }
+/* Up to its eyes, a look around, then all the way up with a smile. */
+@keyframes peek-rise {
+   0% { transform: translateY(92px); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+   11% { transform: translateY(21px); }
+   20% { transform: translateY(24px); animation-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
+   36% { transform: none; animation-timing-function: ease-in-out; }
+   47% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+   62% { transform: rotate(7deg); animation-timing-function: ease-in-out; }
+   73%, 78% { transform: none; animation-timing-function: ease-out; }
+   83% { transform: translateY(-5px); animation-timing-function: ease-in; }
+   93%, 100% { transform: translateY(92px); }
+}
+@keyframes peek-hand { 0%, 5% { transform: scale(0); } 11% { transform: scale(1.2); } 15%, 84% { transform: none; } 91%, 100% { transform: scale(0); } }
+@keyframes peek-happy { 0%, 23%, 88%, 100% { opacity: 0; } 24%, 87% { opacity: 1; } }
+@keyframes peek-open { 0%, 23%, 88%, 100% { opacity: 1; } 24%, 87% { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+   .peekaboo-card::after { animation: peekaboo-shine 2.2s linear infinite; }
+   .peek-rise { animation: peek-rise 2.3s .2s linear both; }
+   .peek-hand { animation: peek-hand 2.3s .2s ease-out both; }
+   .peekaboo-book .ch-happy { animation: peek-happy 2.3s .2s linear both; }
+   .peekaboo-book .ch-open { animation: peek-open 2.3s .2s linear both; }
+}

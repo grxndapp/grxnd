@@ -289,7 +289,7 @@ export default function StatsPage ({ stats }: { stats: AdminStats }) {
                <AnswersCard title="What Blocks Them" answers={answers.blocker} label={value => blockerLabels[value] ?? value} />
                <AnswersCard title="Confidence Before a Test" answers={answers.confidence} label={value => confidenceLabels[value] ?? value} />
                <AnswersCard title="Study Time per Session" answers={answers.minutes} label={value => minutesLabels[value] ?? `${value} minutes`} />
-               <AnswersCard title="Subject They Want Help With" answers={answers.subject} label={subjectLabel} limit={8} />
+               <AnswersCard title="Subject or Course" answers={answers.subject} label={subjectLabel} limit={8} />
             </Section>
 
             <Section title="Which Channels Bring Pro Users" description="Where people said they found Grxnd, and how many of them are Pro now.">

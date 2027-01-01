@@ -196,7 +196,11 @@ export async function getAdminStats (): Promise<AdminStats> {
          from user_onboarding o join members m on m.userid = o.user_id
          cross join lateral (values
             ('goal', o.goal), ('blocker', o.study_blocker), ('confidence', o.confidence),
-            ('minutes', o.session_minutes::text), ('subject', concat_ws(' ', nullif(o.subject_level, 'other'), o.subject))
+            ('minutes', o.session_minutes::text), ('subject', case
+               when o.student_type = 'school' or o.subject_level in ('advanced_higher', 'higher', 'national_5', 'other')
+               then concat_ws(' ', nullif(o.subject_level, 'other'), o.subject)
+               else o.subject_level -- Past high school this is the course they typed.
+            end)
          ) a(question, value)
          where a.value <> ''
          group by a.question, a.value

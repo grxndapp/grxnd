@@ -1,0 +1,58 @@
+/* Registered so a new mood changes how far the arms swing smoothly, not in a jump. */
+@property --left-sway { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --elbow-sway { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --bounce { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+.sb { display: block; width: 100%; height: auto; overflow: visible; transition: --left-sway .5s, --elbow-sway .5s, --bounce .5s; }
+.sb * { transition: none; }
+.sb-pop { transform-origin: 78px 166px; }
+.sb-lean { transform-origin: 78px 152px; transform: rotate(var(--lean)); }
+.sb-breathe { transform-origin: 78px 152px; }
+.sb-left { transform-origin: 44px 108px; transform: rotate(var(--left)); }
+.sb-left-sway { transform-origin: 44px 108px; }
+.sb-shoulder { transform-origin: 110px 108px; transform: rotate(var(--shoulder)); }
+.sb-elbow { transform-origin: 133px 99px; transform: rotate(var(--elbow)); }
+.sb-elbow-sway { transform-origin: 133px 99px; }
+.sb-look { transform: translate(var(--look)); }
+.sb-blink { transform-origin: 84px 95px; }
+.sb-shadow { transform-origin: 79px 180px; }
+.sb .gx-tail { transform-origin: 76px 147px; }
+
+/* The picture beside the book. useSceneLayout says where it stands. */
+.cue {
+   position: absolute;
+   left: 0;
+   top: 0;
+   transform-origin: 0 0;
+   transform: translate(min(calc(100cqw - 16px - 72px * var(--cue-scale, 1)), calc(50cqw + var(--book-width, 300px) * var(--book-scale, 1) * .42)), var(--cue-top, 0px)) scale(var(--cue-scale, 1));
+   transition: transform var(--glide), opacity .2s;
+   pointer-events: none;
+}
+.cue-pop { opacity: 0; scale: 0; transition: scale .13s ease-in, opacity .13s; }
+.cue-pop.on { opacity: 1; scale: 1; transition: scale .42s cubic-bezier(.3, 1.8, .5, 1), opacity .1s; }
+.cue-tile { display: grid; place-items: center; width: 72px; height: 71px; border-radius: 23px; background: var(--face); color: var(--ink); box-shadow: 0 6px 0 var(--edge), 0 15px 22px #0025a029; font-size: 29px; font-weight: 800; letter-spacing: -.03em; rotate: 8deg; }
+.cue-tile.long { font-size: 22px; }
+.cue svg { width: 46px; height: 46px; overflow: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+   .sb-lean, .sb-left, .sb-shoulder, .sb-elbow, .sb-look { transition: transform .6s cubic-bezier(.3, 1.45, .5, 1); }
+   .sb-pop { animation: sb-pop .7s .12s cubic-bezier(.3, 1.3, .5, 1) both; }
+   .sb-bounce { animation: sb-bounce .64s ease-in-out infinite alternate; }
+   .sb-breathe { animation: sb-breathe 1.28s ease-in-out infinite alternate; }
+   .sb-left-sway { animation: sb-left .8s ease-in-out infinite alternate; }
+   .sb-elbow-sway { animation: sb-elbow .64s ease-in-out infinite alternate; }
+   .sb .gx-tail { animation: sb-tail .64s ease-in-out infinite alternate; }
+   .sb-blink { animation: sb-shut .23s ease-out, sb-blink 3.4s .4s infinite; }
+   .sb-shadow { animation: sb-shadow 1.28s ease-in-out infinite alternate; }
+   .cue-tile { animation: cue-drift 2.1s ease-in-out infinite alternate; }
+}
+@keyframes sb-pop { from { transform: translateY(145px); } }
+@keyframes sb-bounce { to { transform: translateY(var(--bounce)); } }
+@keyframes sb-breathe { from { transform: translateY(-2.5px) rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes sb-left { from { transform: rotate(calc(var(--left-sway) * -1)); } to { transform: rotate(var(--left-sway)); } }
+@keyframes sb-elbow { from { transform: rotate(calc(var(--elbow-sway) * -1)); } to { transform: rotate(var(--elbow-sway)); } }
+@keyframes sb-tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes sb-shut { 35% { transform: scaleY(.08); } }
+@keyframes sb-blink { 0%, 4%, 100% { transform: none; } 2% { transform: scaleY(.08); } }
+@keyframes sb-shadow { from { transform: scaleX(.9); } }
+@keyframes cue-drift { to { translate: 0 -8px; rotate: 1deg; } }

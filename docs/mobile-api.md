@@ -82,8 +82,9 @@ tasks are left out of sessions, so older versions of the app keep working.
 | POST | `uploads` | Vercel Blob `handleUploadUrl`. Pass the Bearer header in `upload(..., { headers })` |
 | POST | `extract-pdf` | multipart `file` → `{text}` |
 | GET / POST | `tutor` | POST `{tutorResponse, imageUrl}` |
+| GET / POST | `tutor/diary` | GET `{entries}` (lib/tutorHome.ts, `DiaryEntry`). POST keeps a marked essay or lab report (lib/tutorWork.ts) |
 | GET | `tutor/:usageId` | |
-| GET / POST | `feedback` | Pro. POST `{feedback}` |
+| GET / POST | `feedback` | GET: Pro. POST `{feedback}`: any signed-in user |
 | POST | `feedback/:feedbackId/upvote` | Pro. `{accumulator: 1 \| -1}` |
 | POST | `activity` | `{event: "paywall_seen" \| "purchase_started" \| "onboarding_<step>"}` or `{error: {kind: "crash" \| "error", message, page?, details?, appVersion?}}`. For /admin/stats. Steps are in `lib/onboardingSteps.ts` |
 | POST | `billing/sync` | Re-check Pro after an in-app purchase or restore → `{isSubscribed}` |

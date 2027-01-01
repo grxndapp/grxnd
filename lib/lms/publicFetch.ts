@@ -62,13 +62,21 @@ const publicLookup: import("node:net").LookupFunction = (hostname, options, call
    });
 };
 
-export type PublicResponse = { status: number; location: string | null; body: string };
+export type PublicResponse = { status: number; location: string | null; contentType: string; body: string; bytes: Buffer };
+
+export class TooBigError extends Error {}
 
 export const publicPost = (address: string, body: string, contentType: string) => send(address, { body, contentType });
 export const publicGet = (address: string) => send(address);
 
+/** Downloads a file as it is. Fails if it's bigger than `maxBytes`. */
+export const publicDownload = (address: string, maxBytes: number) => send(address, undefined, { maxBytes, timeout: 60_000 });
+
 /** Redirects are never followed here, so a password or token only goes where it was meant to. */
-function send (address: string, post?: { body: string; contentType: string }): Promise<PublicResponse> {
+function send (
+   address: string, post?: { body: string; contentType: string },
+   { maxBytes = MAX_BYTES, timeout = TIMEOUT_MS } = {},
+): Promise<PublicResponse> {
    const url = new URL(address);
    if (!isAllowedUrl(url)) return Promise.reject(new BlockedAddressError(`${url.host} is not allowed`));
 
@@ -77,24 +85,26 @@ function send (address: string, post?: { body: string; contentType: string }): P
          method: post ? "POST" : "GET",
          headers: {
             ...(post && { "Content-Type": post.contentType, "Content-Length": Buffer.byteLength(post.body) }),
-            "Accept": post ? "application/json" : "text/calendar",
+            "Accept": post ? "application/json" : "*/*",
             "User-Agent": "Grxnd/1.0",
          },
-         signal: AbortSignal.timeout(TIMEOUT_MS),
+         signal: AbortSignal.timeout(timeout),
          ...(isLocalTestSite(url) ? {} : { lookup: publicLookup }),
       }, (response) => {
          const chunks: Buffer[] = [];
          let size = 0;
          response.on("data", (chunk: Buffer) => {
             size += chunk.length;
-            if (size > MAX_BYTES) request.destroy(new Error("The reply was too big"));
+            if (size > maxBytes) request.destroy(new TooBigError("The reply was too big"));
             else chunks.push(chunk);
          });
          response.on("error", reject);
          response.on("end", () => resolve({
             status: response.statusCode ?? 0,
             location: response.headers.location ?? null,
-            body: Buffer.concat(chunks).toString("utf8"),
+            contentType: response.headers["content-type"] ?? "",
+            get bytes () { return Buffer.concat(chunks); },
+            get body () { return Buffer.concat(chunks).toString("utf8"); },
          }));
       });
       request.on("error", reject);

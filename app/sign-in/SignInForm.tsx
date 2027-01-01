@@ -1,17 +1,31 @@
 'use client'
 import "@/styles/auth.css"
-import { useEffect, useState } from "react"
-import { CustomRawIcon, GoogleIcon, GrxndLogo } from "@/components/Icons/Icon"
+import { useEffect, useRef, useState } from "react"
+import { GoogleIcon } from "@/components/Icons/Icon"
 import { signIn } from "next-auth/react"
-import { ArrowRight, ChevronLeft } from "lucide-react"
+import { ChevronLeft, Lock, Mail, UserRound } from "lucide-react"
 import { checkForNoExistingUser, createUserAccount, sendUserForgotPasswordEmail } from "../actions/user"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CustomIconUrls } from "@/lib/icons"
 import { referralChannels, studentTypes } from "./onboardingUtil"
 import { AnimatePresence, motion } from "framer-motion"
-import AwaitButton from "@/components/AwaitButton/AwaitButton"
-import { copyToClipboard } from "@/lib/str"
 import { useUser } from "@/hooks/useUser"
+import { AuthButton, AuthField } from "./AuthControls"
+import WelcomeScene from "./WelcomeScene"
+import { useSceneLayout } from "./useSceneLayout"
+
+type AuthStep = 'pre' | 'start' | 'onboarding-ch' | 'onboarding-st' | 'forgot' | 'reg' | 'login';
+
+// How far into the flow each step is, so going back slides the other way.
+const depth: Record<AuthStep, number> = { 'pre': 0, 'onboarding-ch': 1, 'onboarding-st': 2, 'start': 3, 'forgot': 4, 'reg': 4, 'login': 4 };
+
+const choiceDelay = 450;
+const TOO_MANY = "Too many tries. Wait 15 minutes, or reset your password.";
+
+const slide = {
+   enter: (direction: number) => ({ opacity: 0, x: direction * 26 }),
+   show: { opacity: 1, x: 0, transition: { duration: 0.32, ease: [0.2, 0.8, 0.2, 1] as const } },
+   leave: (direction: number) => ({ opacity: 0, x: direction * -18, transition: { duration: 0.11 } }),
+};
 
 export default function SignInForm() {
    const searchParams = useSearchParams();
@@ -27,357 +41,265 @@ export default function SignInForm() {
 
    const [referralChannel, setReferralChannel] = useState<string>("");
    const [studentType, setStudentType] = useState<string>("");
+   const signingUp = referralChannel != "" && studentType != "";
 
-   const [authStep, setAuthStep] = useState<'pre' | 'start' | 'onboarding-ch' | 'onboarding-st' | 'forgot' | 'reg' | 'login'>('pre');
-   const [error, setError] = useState<string | undefined>(undefined);
+   const [{ authStep, direction }, setPosition] = useState<{ authStep: AuthStep, direction: number }>({ authStep: 'pre', direction: 1 });
+   const [error, setErrorState] = useState<{ id: number, message: string } | undefined>(undefined);
    const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
+   const [emailIsNew, setEmailIsNew] = useState(false);
+   const [busy, setBusy] = useState(false);
+   const [ducking, setDucking] = useState(false);
 
-   const onboardingChoiceTimeout = 600;
+   const sceneRef = useSceneLayout();
+   const choiceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+   useEffect(() => () => clearTimeout(choiceTimer.current), []);
+
+   function setError (message: string | undefined) {
+      setErrorState(last => message ? { id: (last?.id ?? 0) + 1, message } : undefined);
+   }
+
+   function go (next: AuthStep) {
+      clearTimeout(choiceTimer.current);
+      setError(undefined);
+      setDucking(false);
+      if (next == "forgot") setForgotPasswordSent(false);
+      setPosition(({ authStep: from }) => ({ authStep: next, direction: depth[next] < depth[from] ? -1 : 1 }));
+   }
+
+   function back () {
+      if (authStep == "onboarding-st") go("onboarding-ch");
+      else if (authStep == "onboarding-ch") go("pre");
+      else if (authStep == "start") go(signingUp ? "onboarding-st" : "pre");
+      else go("start");
+   }
+
+   function haveAccount () {
+      // They may have started signing up and come back, so forget those answers.
+      setReferralChannel("");
+      setStudentType("");
+      go("start");
+   }
+
+   // Picking a card moves on by itself after a short pause, long enough to see it light up.
+   function chooseChannel (channel: string) {
+      setReferralChannel(channel);
+      clearTimeout(choiceTimer.current);
+      choiceTimer.current = setTimeout(() => go("onboarding-st"), choiceDelay);
+   }
+
+   function chooseStudentType (type: string) {
+      setStudentType(type);
+      clearTimeout(choiceTimer.current);
+      choiceTimer.current = setTimeout(() => go(emailIsNew ? "reg" : "start"), choiceDelay);
+   }
+
+   function changeEmail (e: React.ChangeEvent<HTMLInputElement>) {
+      setEmailInput(e.target.value);
+      setEmailIsNew(false);
+   }
+
+   /** Runs a form's action with its button spinning until it's done. */
+   const submit = (action: () => Promise<void>) => async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (busy) return;
+      setError(undefined);
+      setBusy(true);
+      try {
+         await action();
+      } catch {
+         setError("Something went wrong. Please try again.");
+      } finally {
+         setBusy(false);
+      }
+   }
 
    async function handleGoogleSignup () {
       if (referralChannel && studentType) {
          const data = encodeURIComponent(JSON.stringify({ referralChannel, studentType }) );
          const secure = window.location.protocol === "https:" ? "; Secure" : "";
          document.cookie = `grxnd_signup=${data}; Path=/; Max-Age=1800; SameSite=Lax${secure}`;
-         copyToClipboard(JSON.stringify({ data, secure }))
       }
 
       await signIn("google", { callbackUrl: "/home" });
    }
 
-   const continueWithEmailBtn = async (callback: Function) => {
-      setError(undefined);
-      if (email == "") {
-         setError("Please enter an email");
-         callback();
-         return;
-      }
+   async function continueWithEmail () {
+      if (email == "") return setError("Please enter an email");
       const noUserFoundStatus = await checkForNoExistingUser(email);
       if (noUserFoundStatus === "google-auth") {
          await handleGoogleSignup();
       } else if (noUserFoundStatus) {
-         if (referralChannel && studentType) {
-            setAuthStep("reg");
-         } else {
-            setAuthStep("onboarding-ch")
-         }
+         // Straight to the password once the two questions are answered, without asking for the email again.
+         setEmailIsNew(true);
+         go(signingUp ? "reg" : "onboarding-ch");
       } else {
-         setAuthStep("login");
+         go("login");
       }
-      callback();
    }
 
-   const createAccountBtn = async (callback: Function) => {
-      setError(undefined);
-      if (password == "") {
-         setError("Please enter a password");
-         callback();
-         return;
-      }
-      if (password.length < 8) {
-         setError("Password must contain at least 8 characters");
-         callback();
-         return;
-      }
-      if (password2 !== password) {
-         setError("Passwords do not match");
-         callback();
-         return;
-      }
+   async function createAccount () {
+      if (name.trim() == "") return setError("Please enter your name");
+      if (password == "") return setError("Please enter a password");
+      if (password.length < 8) return setError("Password must contain at least 8 characters");
+      if (password2 !== password) return setError("Passwords do not match");
 
       const createAcc = await createUserAccount({ name, email, password, studentType, referralChannel, onboarded: false });
-      if (createAcc) {
-         if (createAcc == "google-auth") {
-            await handleGoogleSignup();
-         } else {
-            const response = await signIn("credentials", { email, password, redirect: false });
-            if (response?.error) {
-               setError("Incorrect Email or Password");
-               callback();
-            } else {
-               const authenticated = await refreshUser();
-               if (authenticated) {
-                  router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
-               } else {
-                  setError("We couldn't load your account. Please try again.");
-                  callback();
-               }
-            }
-         }
-      } else {
-         setError("Failed to create your account");
-         callback();
-      }
+      if (!createAcc) return setError("Failed to create your account");
+      if (createAcc == "google-auth") return handleGoogleSignup();
+      if (await signInWithPassword()) router.push(searchParams.get("redirect") ? `/${searchParams.get("redirect")}` : '/home');
    }
 
-   async function handleSendForgotPasswordEmail (callback: Function) {
-      setError(undefined);
-      if (email == "") {
-         setError("Please enter an email");
-         callback();
-         return;
-      }
-      const sent = await sendUserForgotPasswordEmail(email);
-      setForgotPasswordSent(sent);
-      callback();
+   async function login () {
+      if (password == "") return setError("Please enter a password");
+      if (await signInWithPassword()) router.push('/home');
    }
 
-   const signInBtn = async (callback: Function) => {
-      setError(undefined);
-      if (password == "") {
-         setError("Please enter a password");
-         callback();
-         return;
-      }
+   async function signInWithPassword () {
       const response = await signIn("credentials", { email, password, redirect: false });
       if (response?.error) {
-         setError("Incorrect Email or Password");
-      } else {
-         const authenticated = await refreshUser();
-         if (!authenticated) {
-            setError("We couldn't load your account. Please try again.");
-            callback();
-            return;
-         }
-         router.push('/home');
+         setError(response.error == "TOO_MANY_ATTEMPTS" ? TOO_MANY : "Incorrect Email or Password");
+         return false;
       }
-      callback();
+      const authenticated = await refreshUser();
+      if (!authenticated) setError("We couldn't load your account. Please try again.");
+      return authenticated;
    }
 
-   useEffect(() => {
-      if (referralChannel == '') return;
-      const channelSelectedTimeout = setTimeout(() => setAuthStep("onboarding-st"), onboardingChoiceTimeout);
-      return () => clearTimeout(channelSelectedTimeout);
-   }, [referralChannel])
+   async function sendForgotPasswordEmail () {
+      if (email == "") return setError("Please enter an email");
+      const sent = await sendUserForgotPasswordEmail(email);
+      setForgotPasswordSent(sent);
+      if (!sent) setError("We couldn't send that email. Check you typed the email you signed up with.");
+   }
 
-   useEffect(() => {
-      if (studentType == '') return;
-      const studentTypeSelectedTimeout = setTimeout(() => setAuthStep("start"), onboardingChoiceTimeout);
-      return () => clearTimeout(studentTypeSelectedTimeout);
-   }, [studentType])
+   const says = error ? "Hmm, try again!" : {
+      'pre': "Hey there!",
+      'onboarding-ch': "Nice to meet you!",
+      'onboarding-st': "Tell me more!",
+      'start': signingUp ? "Almost there!" : "Hi again!",
+      'reg': "Last bit!",
+      'login': "Good to see you!",
+      'forgot': forgotPasswordSent ? "Check your inbox!" : "No worries!",
+   }[authStep];
+
+   // The book ducks behind the sheet while a password is being typed.
+   const duck = { onFocus: () => setDucking(true), onBlur: () => setDucking(false) };
+
+   const errorBox = error && (
+      <div className="auth-error" key={error.id} role="alert">
+         {error.message}
+         {authStep == "login" && <button type="button" className="auth-link" onClick={() => go("forgot")}>Get a reset link</button>}
+      </div>
+   );
+   const emailField = <AuthField label="Email" icon={<Mail size={20} />} type="email" name="email" autoComplete="email" autoCapitalize="none" value={emailInput} onChange={changeEmail} />;
 
    return (
-      <div className="auth">
-         <div className="auth-box">
-            <AnimatePresence mode="wait" initial={false}>
-               <motion.div
-                  key={authStep}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-               >
-                  {(authStep == "pre") && (<>
-                     <div className="box full">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={150} />
-                        </div>
-                        <div className="text-l full bold-500">Welcome to Grxnd</div>
-                        <div className="text-xxs full pd-05 text-center">Lock in Today! The Grxnd Begins!</div>
-                     </div>
-                     <div className="box full dfb column gap-10 mt-15 pd-2 align-center">
-                        <button className="xxs pd-14 full mw-400 radius-20 accent-hover" onClick={() => setAuthStep("onboarding-ch")}>
-                           <div className="box full dfb column align-center">
-                              <span className="text-xs full bold-600">Sign Up</span>
-                              <div className="text-t full bold-500" style={{ opacity: 0.8 }}>First time on Grxnd</div>
-                           </div>
-                        </button>
-                        <button className="xxs pd-14 full mw-400 outline-black tiny-shadow radius-20" onClick={() => setAuthStep("start")}>
-                           <div className="box full dfb column align-center">
-                              <span className="text-xs full bold-600">Login</span>
-                              <div className="text-t full bold-500" style={{ opacity: 0.8 }}>Coming back to Grxnd</div>
-                           </div>
-                        </button>
-                     </div>
-                  </>)}
-                  
-                  {(authStep == "onboarding-ch") && (<>
-                     <div className="box full">
-                        <button className="xs pd-15 pdx-15 outline-black tiny-shadow radius-30" onClick={() => setAuthStep("pre")}><ChevronLeft size={20} /></button>
-                     </div>
-                     <div className="box full mt-15 mb-1">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={150} />
-                        </div>
-                        <div className="text-l full bold-500">How did you find Grxnd?</div>
-                        <div className="text-xxs full pd-05 text-center">How'd you find us, were you stalking?</div>
-                     </div>
-                     <div className="onboarding-list grid-22">
-                        {referralChannels.map((channelItem, index) => (
-                           <div 
-                              key={index} 
-                              className={`onboarding-card ${referralChannel == channelItem.channel ? channelItem.channel : ''}`}
-                              onClick={() => setReferralChannel(channelItem.channel)}
-                           >
-                              <div className="box full">{channelItem.icon}</div>
-                              <div className="text-xxs full bold-500">{channelItem.label}</div>
-                           </div>
-                        ))}
-                     </div>
-                  </>)}
-                  
-                  {(authStep == "onboarding-st") && (<>
-                     <div className="box full">
-                        <button className="xs pd-15 pdx-15 outline-black tiny-shadow radius-30" onClick={() => setAuthStep("onboarding-ch")}><ChevronLeft size={20} /></button>
-                     </div>
-                     <div className="box full mb-1">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={150} />
-                        </div>
-                        <div className="text-l full bold-500">What best describes you?</div>
-                        <div className="text-xxs full pd-05 text-center">Where do you study at</div>
-                     </div>
-                     <div className="onboarding-list grid-22">
-                        {studentTypes.map((studentTypeItem, index) => (
-                           <div 
-                              key={index} 
-                              className={`onboarding-card ${studentType == studentTypeItem.studentType && 'selected'}`}
-                              onClick={() => setStudentType(studentTypeItem.studentType)}
-                           >
-                              <div className="box full">{studentTypeItem.icon}</div>
-                              <div className="text-xxs full bold-500">{studentTypeItem.label}</div>
-                           </div>
-                        ))}
-                     </div>
-                  </>)}
+      <div className="auth" ref={sceneRef} data-duck={ducking}>
+         <WelcomeScene says={says} tiles={depth[authStep] < 3} />
 
-                  {(authStep == "start") && (<>
-                     <div className="box full mb-1">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={130} />
+         <div className="auth-sheet">
+            <div className="auth-words">
+               <AnimatePresence mode="wait" initial={false} custom={direction}>
+                  <motion.div key={authStep} custom={direction} variants={slide} initial="enter" animate="show" exit="leave">
+                     {(authStep == "pre") && (
+                        <div className="auth-step">
+                           <Heading title="Welcome to Grxnd" sub="Lock in today. The Grxnd begins!" />
+                           <AuthButton onClick={() => go("onboarding-ch")}>Get started</AuthButton>
+                           <AuthButton kind="light" onClick={haveAccount}>I already have an account</AuthButton>
                         </div>
-                        <div className="text-l full bold-600">Sign In to Grxnd</div>
-                        {(error !== undefined) && (<><div className="text-xxs bold-600 error full pd-1 mb-1">{error}</div></>)}
-                     </div>
-                     <div className="box full dfb column gap-10">
-                        <div className="box full pd-1">
-                           <input type="text" className="xs pd-14 pdx-2 full" placeholder="Email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
-                        </div>
-                        <div className="box full pd-05">
-                           <div className="text-xs fit bold-600 cursor-pointer accent-color visible-link" onClick={() => setAuthStep("forgot")}>
-                              Forgot Password?
-                           </div>
-                        </div>
-                        <div className="box full mb-1">
-                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={continueWithEmailBtn}>
-                              Continue with Email <ArrowRight size={17} />
-                           </AwaitButton>
-                        </div>
-                     </div>
-                     <div className="form">
-                        <div className="form-content">
-                           <button className='xs full pd-14 radius-15 outline-black tiny-shadow' onClick={handleGoogleSignup}>
-                              <GoogleIcon size={17} /> Continue with Google
-                           </button>
-                        </div>
-                     </div>
-                  </>)}
+                     )}
 
-                  {(authStep == "forgot") && (<>
-                     <div className="text-s pd-1 full dfb align-center justify-center"><GrxndLogo size={60} /></div>
-                     <div className="text-ml bold-700 mb-2">Reset your password</div>
-                     {(error !== undefined) && (<><div className="text-xxs bold-600 error full pd-1 mb-1">{error}</div></>)}
+                     {(authStep == "onboarding-ch") && (
+                        <div className="auth-step">
+                           <Heading title="How did you find Grxnd?" sub="How'd you find us, were you stalking?" />
+                           <div className="auth-choices">
+                              {referralChannels.map(({ channel, icon, label }) => (
+                                 <button type="button" key={channel} className={`auth-choice ${channel}`} aria-pressed={referralChannel == channel} onClick={() => chooseChannel(channel)}>
+                                    {icon}{label}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+                     )}
 
-                     {forgotPasswordSent ? (<>
-                        <div className="box full dfb column gap-10">
-                           <div className="box full">
-                              <div className="text-xs full text-center">
-                                 The reset password link has been sent to <b>{email}</b>. Please check your inbox and spam folders.
-                              </div>
-                           </div>
-                           <div className="box full pd-05 dfb align-center justify-center">
-                              <div className="text-xxs fit bold-600 cursor-pointer visible-link" onClick={() => setAuthStep("start")}>
-                                 Back to Login
-                              </div>
+                     {(authStep == "onboarding-st") && (
+                        <div className="auth-step">
+                           <Heading title="What best describes you?" sub="Where do you study?" />
+                           <div className="auth-choices">
+                              {studentTypes.map(({ studentType: type, icon, label }) => (
+                                 <button type="button" key={type} className="auth-choice" aria-pressed={studentType == type} onClick={() => chooseStudentType(type)}>
+                                    {icon}{label}
+                                 </button>
+                              ))}
                            </div>
                         </div>
-                     </>) : (<>
-                        <div className="box full dfb column gap-10">
-                           <div className="box full">
-                              <div className="text-xs full text-center">
-                                 Enter your email and we'll send you a link to reset your password.
-                              </div>
-                           </div>
-                           <div className="box full">
-                              <input type="text" className="xxs pd-12 pdx-2 full" placeholder="Email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
-                           </div>
-                           <div className="box full mb-05">
-                              <AwaitButton className='xxs full pd-14 radius-15 accent-hover tiny-shadow' onClick={handleSendForgotPasswordEmail}>
-                                 Send Reset Link <ArrowRight size={17} />
-                              </AwaitButton>
-                           </div>
-                           <div className="box full pd-05 dfb align-center justify-center">
-                              <div className="text-xxs fit bold-600 cursor-pointer visible-link" onClick={() => setAuthStep("start")}>
-                                 Back to Login
-                              </div>
-                           </div>
-                        </div>
-                     </>)}
-                  </>)}
+                     )}
 
-                  {(authStep == "reg") && (<>
-                     <div className="box full mb-1">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={130} />
-                        </div>
-                        <div className="text-l full bold-600">Sign In to Grxnd</div>
-                        {(error !== undefined) && (<><div className="text-xxs bold-600 error full pd-1 mb-1">{error}</div></>)}
-                     </div>
+                     {(authStep == "start") && (
+                        <form className="auth-step" noValidate onSubmit={submit(continueWithEmail)}>
+                           <Heading title={signingUp ? "Create your account" : "Welcome back!"} sub={signingUp ? "Choose how you want to sign up" : "Sign in to keep grinding"} />
+                           {errorBox}
+                           {emailField}
+                           <AuthButton type="submit" busy={busy}>Continue with email</AuthButton>
+                           <div className="auth-or">or</div>
+                           <AuthButton kind="light" icon={<GoogleIcon size={18} />} onClick={handleGoogleSignup}>Continue with Google</AuthButton>
+                           {!signingUp && <button type="button" className="auth-link" onClick={() => go("forgot")}>Forgot password?</button>}
+                        </form>
+                     )}
 
-                     <div className="box full dfb column gap-10">
-                        <div className="box full dfb align-center gap-10 cursor-pointer pd-05" onClick={() => setAuthStep("start")}>
-                           <ChevronLeft size={17} />
-                           <div className="text-xs pd-05 fit">{email}</div>
+                     {(authStep == "forgot") && (forgotPasswordSent ? (
+                        <div className="auth-step">
+                           <Heading title="Check your email" />
+                           <p className="auth-note">The reset password link has been sent to <b>{email}</b>. Please check your inbox and spam folders.</p>
+                           <AuthButton onClick={() => go("start")}>Back to sign in</AuthButton>
                         </div>
-                        <div className="box full pd-05">
-                           <input type="text" className="xs pd-14 pdx-2 full" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
-                        </div>
-                        <div className="box full pd-05">
-                           <input type="password" className="xs pd-14 pdx-2 full" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                        </div>
-                        <div className="box full pd-05">
-                           <input type="password" className="xs pd-14 pdx-2 full" placeholder="Password (again)" value={password2} onChange={(e) => setPassword2(e.target.value)} />
-                        </div>
-                        <div className="box full mb-05">
-                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={createAccountBtn}>
-                              Create Account <ArrowRight size={17} />
-                           </AwaitButton>
-                        </div>
-                     </div>
-                  </>)}
+                     ) : (
+                        <form className="auth-step" noValidate onSubmit={submit(sendForgotPasswordEmail)}>
+                           <Heading title="Reset your password" sub="Enter your email and we'll send you a link." />
+                           {errorBox}
+                           {emailField}
+                           <AuthButton type="submit" busy={busy}>Send reset link</AuthButton>
+                        </form>
+                     ))}
 
-                  {(authStep == "login") && (<>
-                     <div className="box full mb-1">
-                        <div className="box full mb-1 dfb align-center justify-center">
-                           <CustomRawIcon url={CustomIconUrls.WelcomeIcon} size={130} />
-                        </div>
-                        <div className="text-l full bold-600">Sign In to Grxnd</div>
-                        {(error !== undefined) && (<><div className="text-xxs bold-600 error full pd-1 mb-1">{error}</div></>)}
-                     </div>
+                     {(authStep == "login") && (
+                        <form className="auth-step" noValidate onSubmit={submit(login)}>
+                           <Heading title="Enter your password" sub={email} />
+                           {errorBox}
+                           {/* Lets password managers match the password to the account. */}
+                           <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+                           <AuthField label="Password" icon={<Lock size={20} />} type="password" name="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} {...duck} />
+                           <AuthButton type="submit" busy={busy}>Sign in</AuthButton>
+                           {!error && <button type="button" className="auth-link" onClick={() => go("forgot")}>Forgot password?</button>}
+                        </form>
+                     )}
 
-                     <div className="box full dfb column gap-10">
-                        <div className="box full dfb align-center gap-10 cursor-pointer" onClick={() => setAuthStep("start")}>
-                           <ChevronLeft size={17} />
-                           <div className="text-xxs pd-05 fit">{email}</div>
-                        </div>
-                        <div className="box full">
-                           <input type="password" className="xs pd-14 pdx-2 full" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                        </div>
-                        <div className="box full pd-05">
-                           <div className="text-xs fit bold-600 cursor-pointer accent-color visible-link" onClick={() => setAuthStep("forgot")}>
-                              Forgot Password?
-                           </div>
-                        </div>
-                        <div className="box full mb-05">
-                           <AwaitButton className='xs full pd-14 radius-15 tiny-shadow accent-hover' onClick={signInBtn}>
-                              Login <ArrowRight size={17} />
-                           </AwaitButton>
-                        </div>
-                     </div>
-                  </>)}
-               </motion.div>
-            </AnimatePresence>
+                     {(authStep == "reg") && (
+                        <form className="auth-step" noValidate onSubmit={submit(createAccount)}>
+                           <Heading title="Create your account" sub={email} />
+                           {errorBox}
+                           <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+                           <AuthField label="Name" icon={<UserRound size={20} />} type="text" name="name" autoComplete="name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
+                           <AuthField label="Password" icon={<Lock size={20} />} type="password" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} {...duck} />
+                           <AuthField label="Password (again)" icon={<Lock size={20} />} type="password" name="new-password-again" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} {...duck} />
+                           <AuthButton type="submit" busy={busy}>Create account</AuthButton>
+                        </form>
+                     )}
+                  </motion.div>
+               </AnimatePresence>
+            </div>
          </div>
+
+         {authStep != "pre" && <button type="button" className="auth-back" aria-label="Back" onClick={back}><ChevronLeft size={22} /></button>}
+      </div>
+   )
+}
+
+function Heading ({ title, sub }: { title: string, sub?: string }) {
+   return (
+      <div className="auth-heading">
+         <h1>{title}</h1>
+         {sub && <p>{sub}</p>}
       </div>
    )
 }

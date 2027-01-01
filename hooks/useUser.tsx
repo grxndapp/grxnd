@@ -15,6 +15,8 @@ type UserContextType = {
    userPersonality: UserPersonality | null;
    authentication: "unloaded" | "loading" | "authenticated" | "no-user" | "error";
    refreshUser: () => Promise<boolean>;
+   /** Shows a change that's already saved, without loading the account again. */
+   updateUser: (changes: Partial<ClientUser>) => void;
 };
 
 const UserContext = createContext<UserContextType | null>(null);
@@ -72,6 +74,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       }
    }, []);
 
+   const updateUser = useCallback((changes: Partial<ClientUser>) => {
+      setUser(current => current && { ...current, ...changes });
+   }, []);
+
    useEffect(() => {
       void refreshUser();
 
@@ -86,7 +92,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
          userScore,
          userPersonality,
          authentication,
-         refreshUser
+         refreshUser,
+         updateUser
       }}>
          {children}
       </UserContext.Provider>

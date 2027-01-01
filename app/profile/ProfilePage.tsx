@@ -14,10 +14,8 @@ import { Plus, Star, Upload, UserRound } from 'lucide-react'
 import { WavingCharacterLoader } from '@/components/SubjectLoaders/SubjectLoaders'
 import { useModal } from '@/components/Modal/ModalContext'
 import { FourthCodeFound } from '@/components/GiveawayHints/GiveawayHints'
-import userDefaultImage from "@/public/user-def.png"
 import LoadingPage from './loading'
-import { useSession } from 'next-auth/react'
-import { CustomIcon } from '@/components/Icons/Icon'
+import { ProfileCharacter } from '@/components/Character/Character'
 import { StreakSummary, type StudyStreak } from '@/components/Streak/Streak'
 import CountUp from '@/components/CountUp/CountUp'
 
@@ -35,7 +33,6 @@ type MyScorePageProps = {
 }
 
 export default function MyScorePage ({ userQuizzes, userScore, leaderboardRank, streak }: MyScorePageProps) {
-   const { data: session } = useSession();
    const { user, authentication, userPersonality } = useUser();
    const { showModal } = useModal();
    const router = useRouter();
@@ -158,7 +155,7 @@ export default function MyScorePage ({ userQuizzes, userScore, leaderboardRank, 
                   <Card styles={SessionCompletedCardStyles}>
                      <div className="box full dfb column">
                         <div className="box full mb-05">
-                           <CustomIcon url={session?.user?.image! || userDefaultImage.src} size={50} round />
+                           <ProfileCharacter size={50} />
                         </div>
                         <div className="text-ml bold-600 line-height-12">{user?.name}</div>
                         <div className="text-s full mb-1">Manage your account settings below</div>

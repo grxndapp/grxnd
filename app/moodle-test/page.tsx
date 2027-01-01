@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { dalRequireAuthRedirect } from "@/dal/helpers";
-import { readConnection } from "@/lib/lms/moodleCookies";
-import MoodleTestPage from "./MoodleTestPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Moodle Test", robots: { index: false } };
-
-export default async function MoodleTest () {
-   const user = await dalRequireAuthRedirect();
-   const saved = await readConnection(user.userid!);
-   return (
-      <MoodleTestPage userid={user.userid!} connection={saved && { siteName: saved.siteName, siteUrl: saved.site,
-         studentName: saved.calendar === undefined ? saved.studentName : "",
-         calendarOnly: saved.calendar !== undefined,
-      }} />
-   );
+// The test page became the real thing.
+export default function MoodleTest () {
+   redirect("/connect");
 }

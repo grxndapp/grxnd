@@ -1,7 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { FeedbackLoader } from "@/components/Onboarding/GrxndOnboardingLoaders";
 
 type CounterProps = {
    points?: number;
@@ -36,7 +35,7 @@ function CounterRun({ points, durationMs, onImpact }: Required<Omit<CounterProps
    }, [landed, onImpact]);
 
    return (
-      <div aria-label={`${points} welcome points`} role="img" style={{ textAlign: "center" }}>
+      <div aria-label={`${points} welcome points`} role="img" style={{ display: "grid", justifyItems: "center" }}>
          <motion.strong aria-hidden="true"
             className="accent-color-gradient-dark-text"
             initial={false}
@@ -56,7 +55,8 @@ export function PointsCounter({ points = 300, durationMs = 620, onImpact }: Coun
 }
 
 const colours = ["#1121ff", "#85c5ff", "#ffbe53", "#ff85a6", "#70d6b3"];
-function Confetti() {
+/** Confetti flying up from behind the sheet. */
+export function Confetti() {
    const canvasRef = useRef<HTMLCanvasElement>(null);
 
    useEffect(() => {
@@ -105,25 +105,4 @@ function Confetti() {
 
    return <canvas ref={canvasRef} aria-hidden="true"
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />;
-}
-
-export default function OnboardingPointsCelebration() {
-   const [landed, setLanded] = useState(false);
-   const impact = useCallback(() => setLanded(true), []);
-   const reduced = useReducedMotion();
-
-   return (
-      <div style={{ display: "grid", justifyItems: "center", fontFamily: "inherit" }}>
-         <div style={{ position: "relative", width: "min(100%, 320px)", aspectRatio: "320 / 250",
-            display: "grid", alignItems: "end", justifyItems: "center" }}>
-            <motion.div initial={false}
-               animate={landed && !reduced ? { y: [0, 3, -17, 0], scale: [1, 0.97, 1.04, 1] } : { y: 0, scale: 1 }}
-               transition={{ duration: 0.42, times: [0, 0.15, 0.53, 1] }}>
-               <FeedbackLoader size={206} />
-            </motion.div>
-            {landed && !reduced && <Confetti />}
-         </div>
-         <PointsCounter onImpact={impact} />
-      </div>
-   );
 }

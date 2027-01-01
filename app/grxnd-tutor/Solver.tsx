@@ -207,10 +207,6 @@ export default function Solver({ usageCount, onSolvedQuestion }: SolverProps) {
    
    return (
       <div className="box full dfb column gap-20">
-         <div className="box full dfb column gap-5">
-            <div className="text-xs full bold-600 accent-color">Take or Upload Photo</div>
-            <div className="text-xs">Take or upload a photo of the question and I will answer it.</div>
-         </div>
          <div className="box full dfb column align-start justify-start">
             <div className="box full">
                <div className={`box full dfb ${device == "desktop" ? "" : "justify-center"}`}>

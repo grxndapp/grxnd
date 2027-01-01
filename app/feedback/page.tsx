@@ -38,17 +38,17 @@ function FeedbackCard () {
    const [sent, setSent] = useState(false);
    const [error, setError] = useState("");
    const [blocked, setBlocked] = useState("");
-   const isPro = !!user?.is_subscribed;
+   const signedIn = !!user;
 
    // Find out before they write anything, not after they press send
    useEffect(() => {
-      if (!isPro) return;
+      if (!signedIn) return;
       let current = true;
       canSendFeedback()
          .then(res => { if (current && !res.canSend) setBlocked(res.reason) })
          .catch(() => { /* sending checks again */ });
       return () => { current = false };
-   }, [isPro]);
+   }, [signedIn]);
 
    const send = async (callback: Function) => {
       setError("");
@@ -79,14 +79,14 @@ function FeedbackCard () {
    if (!user) return <>
       <FeedbackLoader size={150} className="lp-feedback-art" />
       <h2>Log in to send feedback</h2>
-      <p>The form is part of Grxnd Pro. Not a member? You can still email us.</p>
-      <a className="lp-button" href={`${links.login}?redirect=feedback`}>Log in <Arrow /></a>
+      <p>You only need a free account, so we know who to thank.</p>
+      <a className="lp-button" href={`${links.login}?redirect=feedback`}>Log in or sign up <Arrow /></a>
    </>
 
-   if (!isPro || blocked) return <>
+   if (blocked) return <>
       <FeedbackLoader size={150} className="lp-feedback-art" />
-      <h2>{blocked ? "Not just yet" : "Email us your feedback"}</h2>
-      <p>{blocked ? `${blocked} If it can’t wait, email us.` : "The feedback form is part of Grxnd Pro, but anyone can email us."}</p>
+      <h2>Not just yet</h2>
+      <p>{blocked} If it can’t wait, email us.</p>
       <a className="lp-button" href={`mailto:${email}?subject=Grxnd%20feedback`}><Mail size={19} /> Email us</a>
    </>
 

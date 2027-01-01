@@ -1,17 +1,16 @@
 'use client'
 import "@/styles/paywall.css"
-import { ArrowRight, Check } from "lucide-react"
+import { ArrowRight, Bell, CalendarDays, Clock, CreditCard, LockOpen, Sparkles, type LucideIcon } from "lucide-react"
 import { useSession } from "next-auth/react"
 import { getStudyPersonality, type Answers } from "@/app/onboarding/studyPersonalityConfig"
 import { motion } from "framer-motion"
 import { pluralSuffixer, titleCase } from "@/lib/str"
 import { moduleOf } from "@/lib/studentType"
-import Spacing from "../Spacing/Spacing"
 import SubscribeButton from "../SubscribeButton/SubscribeButton"
 import React, { cloneElement } from "react"
 import { useUser } from "@/hooks/useUser"
-import { getProOffer, PRO_PRICE, TRIAL_DAYS } from "@/lib/proOffer"
-import { offerButton, TrialTerms } from "../ProOffer/ProOffer"
+import { firstPaymentDay, formatDay, getProOffer, PRO_PRICE, TRIAL_DAYS } from "@/lib/proOffer"
+import { offerButton } from "../ProOffer/ProOffer"
 
 type OnboardingPaywallProps = {
    answers: Answers;
@@ -20,115 +19,87 @@ type OnboardingPaywallProps = {
    onSheet?: boolean;
 }
 
+/** Cards rise into place one after another, like the rest of the app. */
+const rise = (i: number) => ({
+   initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 },
+   transition: { duration: 0.42, delay: i * 0.06, ease: [0.33, 1, 0.68, 1] as const },
+});
+
+// The app's version is src/components/Paywall.tsx. Keep them the same.
 export default function OnboardingPaywall ({ answers, animations, onSheet }: OnboardingPaywallProps) {
    const { data: session } = useSession();
    const { user, userPersonality } = useUser();
    const offer = getProOffer(user?.subscribedBefore ?? false);
-   const SubjectIconBubbleAccent: React.CSSProperties = {
-      width: "fit-content", aspectRatio: 1, borderRadius: "100%",
-      background: "#b7b7ff", display: "flex", alignItems: "center",
-      justifyContent: "center", padding: "8px"
-   }
 
+   const days = answers['studyDays']?.length ?? 0;
    const module = moduleOf(answers["studentType"] ? answers : userPersonality);
-   const personalisedPlan = [
-      `${answers['studyDays']?.length} ${pluralSuffixer('day', answers['studyDays']?.length!, 's')} study sessions every week`,
-      `${answers['sessionMinutes']}-minute revision sessions`,
-      module ? `Notes, quizzes and flashcards from your ${module} PDFs` : `AI quizzes, notes and flashcards`,
-      // `Target Grade is ${(answers['target_grade'] as string).toUpperCase()}`,
-   ]
-   
+   const perks: [LucideIcon, string][] = [
+      [CalendarDays, days ? `${days} study ${pluralSuffixer('session', days)} every week` : "Study sessions that fit your week"],
+      [Clock, answers['sessionMinutes'] ? `${answers['sessionMinutes']} minutes at a time` : "Short, focused revision"],
+      [Sparkles, module ? `Notes, quizzes and flashcards from your ${module} PDFs` : "AI quizzes, notes and flashcards"],
+   ];
+
    // Only school students get a study plan made for them.
    const studentType = answers['studentType'] ?? userPersonality?.studentType;
    const hasPlan = !studentType || studentType === "school";
-   const personality = getStudyPersonality(answers, user?.name ?? session?.user?.name! ?? "there");
+   const name = user?.name ?? session?.user?.name ?? "";
+   const personality = getStudyPersonality(answers, name || "there");
+   const heading = hasPlan ? "Your plan is ready" : module ? `Grxnd is set up for ${module}` : "Grxnd is ready for you";
+
+   const payDay = firstPaymentDay();
+   // Stripe tells us 3 days before the trial ends, and that's when our reminder email goes.
+   const reminderDay = formatDay(new Date(Date.now() + (TRIAL_DAYS - 3) * 24 * 60 * 60 * 1000));
 
    return (
-      <div className="box full h-full dfb align-center justify-center">
-         <div className={`paywall-container ${onSheet ? "on-sheet" : ""}`} style={{ alignItems: "center" }}>
-            <div className="box full dfb column align-center">
-               <div className="text-l bold-700 full line-height-11 text-center accent-color-gradient-dark-text">
-                  {titleCase(user?.name ?? session?.user?.name! ?? "there")}
-               </div>
-               <div className="text-xxs full text-center">{hasPlan ? "Your plan is ready" : module ? `Grxnd is set up for ${module}` : "Grxnd is ready for you"}</div>
-            </div>
-
+      <div className={`pw ${onSheet ? "on-sheet" : ""}`}>
+         <motion.div {...rise(0)} className="pw-top">
             {!onSheet && (
-               <div className="box full dfb align-center justify-center">
-                  <motion.div
-                     initial={{ scale: 0 }}
-                     animate={{ scale: 1 }}
-                     transition={{
-                        type: "spring",
-                        stiffness: 180,
-                        damping: 12
-                     }}
-                     className="box full dfb justify-center"
-                  >
-                     {cloneElement(animations[personality.animation] as any, { size: 100 })}
-                  </motion.div>
-               </div>
+               <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 12 }}>
+                  {cloneElement(animations[personality.animation] as any, { size: 100 })}
+               </motion.div>
             )}
-            <Spacing />
+            <h1 className="accent-color-gradient-dark-text">{name ? `${heading}, ${titleCase(name)}` : heading}</h1>
+         </motion.div>
 
-            <div className="paywall-card">
-               <div className="text-sm bold-700 accent-color-gradient-text mb-05">{hasPlan ? "Your Plan" : "What You Get"}</div>
-               {personalisedPlan.map((planItem, index) => (
-                  <div key={index} className="box full dfb align-center gap-10">
-                     <div className="box full dfb align-center gap-15">
-                        <div style={SubjectIconBubbleAccent}>
-                           <Check size={15} />
-                        </div>
-                        <div className="text-xxxs bold-600 full line-height-13 pd-1">{planItem}</div>
-                     </div>
-                  </div>
-               ))}
-            </div>
-            <Spacing />
+         <motion.div {...rise(1)} className="pw-card pw-perks">
+            {perks.map(([Icon, line]) => (
+               <div key={line}><span className="pw-icon"><Icon size={19} /></span>{line}</div>
+            ))}
+         </motion.div>
 
-            {/* <div className="paywall-card">
-               {offers.map((offer, index) => (
-                  <div key={index} className="box full dfb align-center gap-10">
-                     <div className="box full dfb align-center gap-15">
-                        <div style={SubjectIconBubbleAccent}>
-                           <Check size={15} />
-                        </div>
-                        <div className="text-xxxs bold-600 full line-height-13 pd-1">{offer}</div>
-                     </div>
-                  </div>
-               ))}
-            </div>
-            <Spacing /> */}
-            
+         <motion.div {...rise(2)} className="pw-card">
+            {/* UK subscription rules want the price, the payment day and how to stop it readable here, without tapping anything. */}
+            {offer !== "none" && <div className="pw-pill">{offer === "trial" ? `First ${TRIAL_DAYS} days free` : "£0.99 for your first month"}</div>}
+            <div className="pw-price"><b>{PRO_PRICE}</b> {offer === "none" ? "a month" : "a month after that"}</div>
+            {offer === "trial" ? (
+               <div className="pw-steps">
+                  <Step icon={LockOpen} title="Today" note="Pro unlocks. Nothing to pay." filled />
+                  <Step icon={Bell} title={withoutYear(reminderDay)} note="We email you a reminder." />
+                  <Step icon={CreditCard} title={withoutYear(payDay)} note={`${PRO_PRICE} a month starts, until you cancel.`} />
+               </div>
+            ) : <div className="pw-note">Renews monthly. Cancel anytime.</div>}
+         </motion.div>
 
-            {/* <div className="box full dfb align-center gap-15">
-               <div className="strikethrough-price text-sm bold-600"><span style={{color:"black"}}>£10.99</span></div>
-               <div className="text-s accent-color bold-600">64% discount!</div>
-            </div> */}
-            <div className="box full pd-05">
-               {(offer === "trial") ? (<>
-                  <div className="text-b full bold-700 line-height-10">{TRIAL_DAYS} days free</div>
-                  <div className="text-s full bold-700 mt-05 mb-05">Then {PRO_PRICE}/month</div>
-                  <TrialTerms />
-               </>) : (offer === "99p") ? (<>
-                  <div className="text-b full bold-700 line-height-10">£0.99</div>
-                  <div className="text-xxxs grey-5 line-height-10">£0.99 for your first month</div>
-                  <div className="text-xxxs grey-5 line-height-10 mt-05">Then {PRO_PRICE}/month. Cancel anytime</div>
-               </>) : (<>
-                  <div className="text-b full bold-700 line-height-10">{PRO_PRICE}</div>
-                  <div className="text-xxxs grey-5 line-height-10">Every month. Cancel anytime</div>
-               </>)}
-            </div>
-            <Spacing />
+         <motion.div {...rise(3)} className="pw-end">
+            <SubscribeButton className={onSheet ? "ob-subscribe" : "pw-button"}>
+               <span className="pw-label">{offerButton(offer) ?? (hasPlan ? "Unlock My Plan" : "Unlock Grxnd Pro")} <ArrowRight size={17} strokeWidth={3} /></span>
+            </SubscribeButton>
+            {offer === "trial" && (
+               <p>Cancel online in Settings before {payDay} and you pay nothing. You can also get a refund within 14 days of the first payment, less the days you&apos;ve used.</p>
+            )}
+         </motion.div>
+      </div>
+   )
+}
 
-            <div className="box full pd-1 dfb column gap-10 align-center">
-               {/* <div className="text-xxxs grey-5 line-height-10 full text-center">The price stays £3.99/month, if you unlock now!</div> */}
-               <SubscribeButton className={onSheet ? "ob-subscribe" : undefined}>
-                  <div className={`${onSheet ? "" : "text-s bold-600"} full dfb justify-center align-center gap-5`}>{offerButton(offer) ?? (hasPlan ? "Unlock My Plan" : "Unlock Grxnd Pro")} <ArrowRight size={17} strokeWidth={4} /></div>
-               </SubscribeButton>
-            </div>
-            {!onSheet && <Spacing size={3} />}
-         </div>
+const withoutYear = (day: string) => day.replace(/ \d{4}$/, "");
+
+/** One moment of the free trial, joined to the next by a line. */
+function Step ({ icon: Icon, title, note, filled }: { icon: LucideIcon; title: string; note: string; filled?: boolean }) {
+   return (
+      <div className="pw-step">
+         <span className={`pw-icon ${filled ? "filled" : ""}`}><Icon size={19} /></span>
+         <div><b>{title}</b><div className="pw-note">{note}</div></div>
       </div>
    )
 }

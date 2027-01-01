@@ -20,7 +20,7 @@ export default function ProUpgradeCta ({ title, description, buttonCta }: ProUpg
       "Unlimited Grxnd Tutor questions",
       "Take notes without being in class",
       "Turn your notes into quizzes",
-      "Compete for money every week",
+      "Learn with flashcards made for you",
       "Create your own study plan",
    ]
 

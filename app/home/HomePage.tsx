@@ -19,10 +19,11 @@ import Spacing from "@/components/Spacing/Spacing";
 import StudyPlanCard from "@/components/StudyPlanCard/StudyPlanCard";
 import { HomeStreak, type StudyStreak } from "@/components/Streak/Streak";
 import LoadingPage from "./loading";
-import { ViewGiveawayCard } from "../giveaway/GiveawayPage";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import NewUserNoActivityCta from "./NewUserNoActivityCta";
+import PlanList from "./PlanList";
+import { NEW_HOME } from "@/lib/newHome";
 
 type HomePageProps = {
    lastQuizDone: Pick<QuizT, "subject" | "subjectLevel" | "topic" | "scorePercentage" | "createdAt"> | null;
@@ -92,17 +93,22 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
 
             <Spacing />
 
-            <div className="box full mb-2">
-               <ViewGiveawayCard />
-            </div>
-
             {(examPlansToday.length > 0 && (new Date(Date.now()).getHours() < 17)) && (
                <div className="box full mb-2">
                   <GoodluckExamMessage plans={examPlansToday} />
                </div>
             )}
 
-            {(mode == "planned") ? (<>
+            {(mode == "planned" && NEW_HOME) ? (
+               <div className="today-grid">
+                  {sortPlansByDaysTillExam().map(plan => (
+                     <StudyPlanCard key={plan.planId} plan={plan} session={planSessions[plan.planId]?.session ?? null} />
+                  ))}
+                  {/* Not one of their study days, and nothing made yet: give them a first thing to do. */}
+                  {(otherPlans.length === userStudyPlans.length && !lastQuizDone && !lastNoteTaken) && <NewUserNoActivityCta />}
+                  <PlanList plans={otherPlans} all={otherPlans.length === userStudyPlans.length} />
+               </div>
+            ) : (mode == "planned") ? (<>
                <div className="box full dfb wrap gap-20">
                   {sortPlansByDaysTillExam().map((plan, index) => (
                      <StudyPlanCard 
@@ -117,12 +123,6 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
                {otherPlans.length > 0 && <OtherStudyPlans plans={otherPlans} all={otherPlans.length === userStudyPlans.length} />}
                <div className="box full pd-2">
                   <CreateStudyPlanCard />
-               </div>
-
-               <div className="box full pd-1">
-                  <button className='xxs pd-12 pdx-12 radius-20 accent-hover' onClick={() => router.push("/hold-2-unlock")}>
-                     Ayy, you're in 👋
-                  </button>
                </div>
             </>) : (mode == "activity") ? (
                <div className="box full dfb column gap-20">
@@ -147,14 +147,6 @@ export default function HomePage ({ mode, lastQuizDone, lastNoteTaken, userStudy
                   </>) : (<>
                      <NewUserNoActivityCta />
                   </>)}
-                  
-                  <Spacing size={4} />
-
-                  <div className="box full pd-1">
-                     <button className='xxs pd-12 pdx-12 radius-20 accent-hover' onClick={() => router.push("/hold-2-unlock")}>
-                        Ayy, you're in 👋
-                     </button>
-                  </div>
                </div>
             ) : (<>
                <NewUserNoActivityCta />

@@ -178,7 +178,7 @@
 .lp-price-card .lp-tick { margin-top: 2px; }
 .lp .lp-price-card .lp-button { width: 100%; }
 .lp-price-link { display: block; margin-top: 16px; text-align: center; font-size: 15px; font-weight: 600; color: var(--lp-blue); }
-.lp-price-link:hover, .lp-hunt a:not(.lp-button):hover { text-decoration: underline; text-underline-offset: 4px; }
+.lp-price-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Price going up */
 .lp-rise { display: grid; grid-template-columns: 1.6fr 1fr; gap: 32px clamp(28px, 5vw, 72px); align-items: center; margin-top: 24px; padding: clamp(26px, 4vw, 52px); border-radius: 36px; background: var(--lp-tint); }
@@ -201,17 +201,6 @@
 .lp-rise-key [data-kind="yours"] { background: var(--lp-yellow); }
 .lp-rise-link { display: inline-block; margin-top: 4px; padding: 6px 0; font-size: 15px; font-weight: 650; color: var(--lp-blue); text-decoration: underline; text-underline-offset: 4px; }
 @keyframes lp-pulse { 50% { transform: scale(1.35); } }
-
-/* Grxnd Hunt */
-#hunt { padding-top: 0; }
-.lp-hunt { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px, 5vw, 64px); align-items: center; padding: clamp(26px, 4vw, 52px); border-radius: 36px; background: #fff3cf; }
-.lp-hunt-prize { text-align: center; }
-.lp-hunt h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; font-weight: 780; letter-spacing: -.035em; margin-bottom: 8px; }
-.lp-hunt h3 { font-size: 22px; font-weight: 720; }
-.lp-hunt-tickets { width: min(100%, 320px); height: auto; margin-top: 22px; }
-.lp-hunt ol { display: grid; gap: 10px; margin: 14px 0; padding-left: 22px; list-style: decimal; }
-.lp-hunt ol a { color: var(--lp-blue); font-weight: 650; }
-.lp-hunt .lp-button { margin-top: 20px; }
 
 /* Questions */
 .lp-faq { display: grid; grid-template-columns: 1fr 1.7fr; gap: 40px; }
@@ -268,7 +257,7 @@
   .lp-nav[data-open="true"] { display: grid; gap: 0; position: absolute; inset: 72px 0 auto; padding: 8px 24px 20px; background: white; box-shadow: 0 20px 40px #1b2a6b26; font-size: 18px; }
   .lp-nav a { padding: 13px 0; }
   .lp .lp-nav-login { display: block; }
-  .lp-hero-grid, .lp-tutor, .lp-pricing, .lp-faq, .lp-hunt, .lp-rise, .lp-feedback-grid { grid-template-columns: minmax(0, 1fr); }
+  .lp-hero-grid, .lp-tutor, .lp-pricing, .lp-faq, .lp-rise, .lp-feedback-grid { grid-template-columns: minmax(0, 1fr); }
   .lp-hero-copy { padding: 40px 0 0; }
   .lp-phone-area { padding-top: 12px; }
   .lp-steps { grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -151,7 +151,7 @@ export default function StatsPage ({ stats }: { stats: AdminStats }) {
 
             <Section
                title="Paywall"
-               description="How many different people saw the paywall, tapped to buy, and subscribed. The free trial starts on 2 January, and starting a trial counts as subscribing."
+               description="How many different people saw the paywall, tapped to buy, and subscribed. The free trial started on 1 January, and starting a trial counts as subscribing."
             >
                <Card styles={cardStyles}>
                   <Table

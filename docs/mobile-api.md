@@ -43,8 +43,6 @@ its NextAuth cookie and is unchanged.
 | GET | `score` | Pro. `{score, rank, recentQuizzes}` |
 | GET | `leaderboard` | Pro. `{score, rank, recentQuizzes, thisWeek, allTime}` |
 | GET | `profile` | Pro. `{score, rank, recentQuizzes}` (the user's own 4 latest quizzes, like app/profile) |
-| GET | `giveaway` | Pro. Grxnd Hunt: `{triesLeft, previousAnswers: string[], endsAt}` |
-| POST | `giveaway` | Pro. `{instagramUser, firstWord, secondWord, thirdWord, fourthCode}` → `{triesLeft, previousAnswers}` |
 | GET | `streak` | Same as `getStudyStreak()` |
 | GET | `subjects/:level/:subject` | Pro. Same segments as the web, e.g. `subjects/higher/physics`, `subjects/none/history`. Without `quizJson` and `noteJson` |
 

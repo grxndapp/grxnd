@@ -13,7 +13,6 @@ import { fullSubjectBreakDown } from '@/utils/subjects'
 import { Plus, Star, Upload, UserRound } from 'lucide-react'
 import { WavingCharacterLoader } from '@/components/SubjectLoaders/SubjectLoaders'
 import { useModal } from '@/components/Modal/ModalContext'
-import { FourthCodeFound } from '@/components/GiveawayHints/GiveawayHints'
 import LoadingPage from './loading'
 import { ProfileCharacter } from '@/components/Character/Character'
 import { StreakSummary, type StudyStreak } from '@/components/Streak/Streak'
@@ -42,12 +41,6 @@ export default function MyScorePage ({ userQuizzes, userScore, leaderboardRank, 
    function getSubjectInfo (subjectLevel: string, subject: string) {
       const fullBd = fullSubjectBreakDown(`${subjectLevel} ${subject}`);
       return subjectCombinator(fullBd.subject, fullBd.subjectLevel);
-   }
-
-   function handleFoundFourthCode () {
-      showModal({
-         content: <FourthCodeFound />
-      })
    }
 
    if (authentication === "loading" || authentication == "unloaded") return <LoadingPage />;
@@ -168,16 +161,6 @@ export default function MyScorePage ({ userQuizzes, userScore, leaderboardRank, 
                      </div>
                   </Card>
                </div>
-
-               <Spacing />
-
-               {userScore >= 3500 && (
-                  <div className="box full pd-1">
-                     <button className='xxs pd-12 pdx-12 radius-20 accent-hover' onClick={handleFoundFourthCode}>
-                        What's this? 👀
-                     </button>
-                  </div>
-               )} 
             </div>
             <Spacing size={5} />
          </div>

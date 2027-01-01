@@ -63,9 +63,6 @@
 /* Points */
 .ob-countdown { display: grid; place-items: center; height: 124px; }
 .ob-confetti { position: absolute; left: 50%; top: 0; width: 320px; height: 250px; transform: translate(-50%, calc(var(--floor, 0px) - 210px)); pointer-events: none; }
-.ob-word { padding: 14px; border: 1.5px solid var(--line); border-radius: 20px; background: #f7f8ff; text-align: center; font-size: 16px; font-weight: 500; }
-.ob-word h1 { font-size: 38px; line-height: 1.25; font-weight: 800; color: transparent; background: linear-gradient(to bottom, var(--accent-color-70), #0c1376); -webkit-background-clip: text; background-clip: text; }
-.ob-word small { color: #b81414; font-size: 13.5px; }
 
 /* Paywall */
 .onboarding .paywall-container.on-sheet { height: auto; padding: 0; }

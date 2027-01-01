@@ -1,0 +1,44 @@
+/* The redesigned Home: study cards, and rows like the ones in Account Settings. */
+.today-card {
+   width: 100%; overflow: hidden; border: 1px solid var(--accent-color-10); border-radius: 30px;
+   background: white; box-shadow: rgba(0, 37, 160, 0.11) 0px 2px 4px; user-select: none;
+}
+.today-top { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.today-subject { display: flex; align-items: center; gap: 12px; }
+.today-subject > div:first-child { flex: none; }
+.today-subject > svg, .today-row > svg { flex: none; color: #8a8a99; }
+.today-text { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.today-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+.today-progress { display: flex; align-items: center; gap: 12px; }
+.today-progress > div { flex: 1; display: flex; gap: 5px; }
+.today-progress i { flex: 1; height: 8px; border-radius: 4px; background: var(--accent-color-10); }
+.today-progress i.done { background: var(--accent-color); }
+.today-progress span { flex: none; color: #464646; font-size: .85rem; font-weight: 600; }
+
+.today-next { display: flex; flex-direction: column; gap: 14px; padding: 15px; border-radius: 20px; background: var(--accent-color-10); }
+.today-next .today-clamp { -webkit-line-clamp: 3; line-clamp: 3; }
+.today-next > .today-note { text-wrap: balance; }
+.today-next > div:first-child { display: flex; align-items: center; gap: 12px; }
+.today-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--background); color: var(--accent-color); transition: scale .3s cubic-bezier(.3, 1.9, .5, 1); }
+.today-next .today-icon { background: white; }
+.today-icon.done { background: #ddf7eb; color: #128a58; }
+
+.today-card .today-row {
+   display: flex; align-items: center; justify-content: start; gap: 12px; width: 100%; min-height: 68px; padding: 12px 20px;
+   border-radius: 0; background: white; box-shadow: none; color: var(--foreground); scale: 1; cursor: pointer; transition: background .15s;
+}
+.today-row.line { border-top: 1px solid var(--accent-color-10); }
+.today-card .today-row:active { background: #f0f0ff; }
+.today-row:active .today-icon { scale: .88; }
+.today-row.finished .today-name { color: #464646; }
+.today-name { font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.today-note { color: #464646; font-size: .85rem; line-height: 1.35; }
+.today-card a:focus-visible, .today-card button:focus-visible { outline: 3px solid #6696ff; outline-offset: -3px; }
+
+.today-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 20px; width: 100%; }
+.today-grid > * { width: 100%; }
+.today-plans h2 { padding-bottom: 10px; font-size: 1.2rem; font-weight: 700; }
+@media (min-width: 1200px) {
+   .today-grid > * { max-width: calc(50% - 10px); }
+}

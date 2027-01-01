@@ -1,11 +1,11 @@
 // The offer new Grxnd Pro subscribers get. Works on the server and in the browser.
 
-/** The first day (UK time) of the 7 day free trial. Until then, the first month is £0.99. */
-export const TRIAL_STARTS = "2027-01-02";
+/** The first day (UK time) of the 7 day free trial. Before that, the first month was £0.99. */
+export const TRIAL_STARTS = "2027-01-01";
 export const TRIAL_DAYS = 7;
 export const PRO_PRICE = "£3.99";
 
-/** True once the free trial has replaced the 99p first month. It switches by itself, so nothing needs pushing on the day. */
+/** True once the free trial has replaced the 99p first month. */
 export function trialIsOn (now = new Date()) {
    // To see the trial early on your own computer, put NEXT_PUBLIC_PREVIEW_TRIAL=1 in .env. The live site ignores it.
    if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_PREVIEW_TRIAL === "1") return true;

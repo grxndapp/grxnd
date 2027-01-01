@@ -1,6 +1,6 @@
 import "@/styles/landing.css"
 import { CSSProperties } from "react";
-import { BookOpenCheck, Calculator, FlaskConical, Infinity, ListChecks, Notebook, NotebookPen, ReceiptPoundSterling, Trophy, Undo, Zap } from "lucide-react";
+import { BookOpenCheck, Calculator, FlaskConical, Infinity, ListChecks, Notebook, NotebookPen, Trophy, Undo, Zap } from "lucide-react";
 import { dalCheckUserSubscription } from "@/dal/helpers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
@@ -100,9 +100,6 @@ export default async function PricingPage () {
                   </div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Zap size={16} color="#1121ff" /> Fast Learning Tool
-                  </div>
-                  <div className="text-xxs full dfb align-center gap-5 pd-1">
-                     <ReceiptPoundSterling size={16} color="#1121ff" /> Cash Giveaways Every Week
                   </div>
                   <div className="text-xxs full dfb align-center gap-5 pd-1">
                      <Trophy size={16} color="#1121ff" /> Global Leaderboard Access

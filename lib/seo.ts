@@ -15,7 +15,7 @@ export const SHARE_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: "Grx
  */
 export const PRIVATE_SECTIONS = [
    "admin", "api", "backpack", "change-name", "change-password", "comms", "connect", "delete-account",
-   "essay-grader", "exam-ready-score", "forgot-password", "giveaway", "grxnd-tutor", "hold-2-unlock", "home",
+   "essay-grader", "exam-ready-score", "forgot-password", "grxnd-tutor", "home",
    "install-ios", "lab-grader", "logout", "moodle-test", "note-maker", "onboarding", "profile", "quiz-maker",
    "settings", "study-plans", "subject",
 ];

@@ -9,7 +9,6 @@ import { useCharacterPicker } from '../Character/CharacterPicker'
 import { useModal } from "../Modal/ModalContext"
 import Sidebar, { routes } from "../Sidebar/Sidebar"
 import { usePrefetch } from "@/hooks/usePrefetch"
-import { ThirdWordHint } from "../GiveawayHints/GiveawayHints"
 
 const mainPages = [...routes.map(route => route.href), "/profile"];
 
@@ -87,12 +86,6 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
       })
    }
    
-   function handleShowThirdWordHint () {
-      showModal({
-         content: <ThirdWordHint />
-      })
-   }
-
    return (
       <div className="app">
          {(!noSidebar) && (
@@ -105,13 +98,7 @@ export default function AppWrapper ({ children, noNavbar, contentRef, noAccountB
                      <div className="account-bar">
                         {!noNavbar ? (<>
                            <div className="box full dfb align-center gap-10 account-bar-mobile-items">
-                              <div className="hamburger-menu-btn" onClick={() => {
-                                 if (pathname == "/home") {
-                                    handleShowThirdWordHint();
-                                 } else {
-                                    router.push("/home")
-                                 }
-                              }}>
+                              <div className="hamburger-menu-btn" onClick={() => router.push("/home")}>
                                  <House size={23} />
                               </div>
                               <div className="hamburger-menu-btn" onClick={handleMenuModal}>

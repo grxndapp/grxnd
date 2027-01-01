@@ -10,7 +10,6 @@ import Steps from "@/components/LandingPage/Steps";
 import StudyTools from "@/components/LandingPage/StudyTools";
 import Subjects from "@/components/LandingPage/Subjects";
 import Pricing from "@/components/LandingPage/Pricing";
-import GrxndHunt from "@/components/LandingPage/GrxndHunt";
 import FAQ from "@/components/LandingPage/FAQ";
 import FinalCta from "@/components/LandingPage/FinalCta";
 import Footer from "@/components/LandingPage/Footer";
@@ -37,7 +36,6 @@ export default async function LandingPage () {
 			<StudyTools />
 			<Subjects />
 			<Pricing offer={offer} early={early} />
-			<GrxndHunt offer={offer} />
 			<FAQ offer={offer} />
 			<FinalCta offer={offer} />
 			<Footer />

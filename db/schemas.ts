@@ -216,6 +216,7 @@ export const profileCharactersTable = pgTable("profile_characters", {
    colour: text("colour").notNull(),
 });
 
+/** Entries from the Grxnd Hunt, which ended on 1 January 2027. Only kept so deleting an account also deletes its entry. */
 export const grxndHuntGiveawayTable = pgTable("grxnd_hunt_giveaway", {
    userid: text("userid").primaryKey(),
    triesLeft: integer("tries_left").notNull().default(3),

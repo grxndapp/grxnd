@@ -13,6 +13,8 @@ import { isStudyDay, pastExamDay } from "@/utils/studyPlan";
 import { deactivateStudyPlan } from "@/app/actions/study-plan";
 import { useOpenPlanTask } from "../StudyActivity/usePlanTask";
 import Link from "next/link";
+import TodayCard from "./TodayCard";
+import { NEW_HOME } from "@/lib/newHome";
 import { awardPointsForCompletedSessions } from "@/app/actions/record-study-plan";
 
 type StudyPlanCardProps = {
@@ -68,6 +70,13 @@ export default function StudyPlanCard ({ plan, session }: StudyPlanCardProps) {
 	}
 
 	const hint = taskHint(taskNow, passMarkFor(plan.targetGrade));
+
+	if (NEW_HOME) return (
+		<TodayCard
+			subject={subjectInfo} tasks={session.tasks} daysLeft={daysLeft}
+			passMark={passMarkFor(plan.targetGrade)} planUrl={href} onOpen={openTask}
+		/>
+	)
 
 	return (
 		<div className="study-plan-card">

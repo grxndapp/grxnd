@@ -51,7 +51,7 @@ export async function POST() {
             price: priceId,
             quantity: 1,
          }],
-         // New subscribers only: £0.99 for the first month, or 7 days free from 2 January. £3.99 a month after that.
+         // New subscribers only: 7 days free (£0.99 for the first month before 1 January 2027). £3.99 a month after that.
          ...(offer === '99p' && { discounts: [{ coupon: FIRST_MONTH_COUPON }] }),
          ...(offer === 'trial' && {
             subscription_data: { trial_period_days: TRIAL_DAYS },

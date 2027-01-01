@@ -1,12 +1,10 @@
 'use client'
 import "./Sidebar.css"
 import { ReactNode, useEffect, useState } from "react";
-import { House, Backpack, Home, Download, BookOpenCheck, MessagesCircle, Calculator, CircleUser } from "lucide-react";
+import { House, Backpack, Home, Download, MessagesCircle, Calculator, CircleUser } from "lucide-react";
 import { GrxndLogo } from "../Icons/Icon";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useModal } from "../Modal/ModalContext";
-import { ThirdWordHint } from "../GiveawayHints/GiveawayHints";
 
 export const sidebarIconSize = 18
 export const sidebarStrokeWidth = 1.4
@@ -40,7 +38,6 @@ export const routes = [
 
 export default function Sidebar () {
    const { status } = useSession();
-   const { showModal, close } = useModal();
    const router = useRouter();
    const pathname = usePathname();
    const [iPhoneOrIpadUser, setIPhoneOrIpadUser] = useState(false);
@@ -66,12 +63,6 @@ export default function Sidebar () {
       return isIOS || isMacWithTouch;
    }
 
-   function handleShowThirdWordHint () {
-      showModal({
-         content: <ThirdWordHint />
-      })
-   }
-
    useEffect(() => {
       setIPhoneOrIpadUser(isIphoneOrIpad());
    }, [])
@@ -80,7 +71,7 @@ export default function Sidebar () {
       <div className='sidebar'>
          <div className="sidebar-nav-container">
             <div className="sidebar-icon-bar">
-               <div className="text-s fit dfb align-center" onClick={handleShowThirdWordHint}>
+               <div className="text-s fit dfb align-center">
                   <GrxndLogo size={30} />
                </div>
                <div className="text-m bold-800 accent-color-gradient-dark-text">GRXND</div>

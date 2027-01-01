@@ -1,6 +1,6 @@
 import { dalDbOperation, dalRequireAdmin, dalRequireAdminAuth } from "@/dal/helpers";
 import { db } from "@/db";
-import { grxndHuntGiveawayTable, scoresTable, usersTable } from "@/db/schemas";
+import { scoresTable, usersTable } from "@/db/schemas";
 import { sanitise } from "@/utils/extractJson";
 import { desc, eq, max, sql } from "drizzle-orm";
 import { Metadata } from "next";
@@ -30,13 +30,9 @@ export default async function AdminLeaderboard () {
                name: usersTable.name,
                email: usersTable.email,
                score: points,
-               giveawayAnswers: grxndHuntGiveawayTable.answers,
-               giveawayTriesLeft: grxndHuntGiveawayTable.triesLeft,
-               giveawayCompletedAt: grxndHuntGiveawayTable.correctAnswerAt,
             })
             .from(usersTable)
             .leftJoin(scores, eq(scores.userid, usersTable.userid))
-            .leftJoin(grxndHuntGiveawayTable, eq(grxndHuntGiveawayTable.userid, usersTable.userid))
             .orderBy(desc(points), usersTable.createdAt, usersTable.id);
       })
    )

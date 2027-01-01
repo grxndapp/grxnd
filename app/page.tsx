@@ -14,6 +14,10 @@ import GrxndHunt from "@/components/LandingPage/GrxndHunt";
 import FAQ from "@/components/LandingPage/FAQ";
 import FinalCta from "@/components/LandingPage/FinalCta";
 import Footer from "@/components/LandingPage/Footer";
+import SearchDetails from "@/components/LandingPage/SearchDetails";
+import { HOME_DESCRIPTION, pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ description: HOME_DESCRIPTION, path: "/" });
 
 // Rebuilt every 10 minutes, so the offer changes on its own on the day and the member count stays fresh
 export const revalidate = 600;
@@ -24,6 +28,7 @@ export default async function LandingPage () {
 
 	return (
 		<main className="lp">
+			<SearchDetails />
 			<Header />
 			<Hero offer={offer} early={early} />
 			<TopicStrip />

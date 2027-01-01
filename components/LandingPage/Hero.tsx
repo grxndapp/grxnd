@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import { AppStoreLink, Tick } from "./Brand";
 import type { EarlyPrice } from "@/lib/earlyPrice";
 import type { Offer } from "./offer";
@@ -17,8 +18,8 @@ export default function Hero ({ offer, early }: { offer: Offer, early: EarlyPric
       <div className="lp-wrap lp-hero-grid">
          <div className="lp-hero-copy">
             <p className="lp-badge">
-               <svg width="21" height="14" viewBox="0 0 21 14" aria-hidden="true"><rect width="21" height="14" rx="2" fill="#2878de" /><path stroke="white" strokeWidth="2.5" d="M1 1l19 12M20 1L1 13" /></svg>
-               Built for students in Scotland
+               <GraduationCap size={19} color="#1121ff" aria-hidden="true" />
+               Built for school, college and uni
             </p>
             <h1>Know what to study. <em>Feel exam ready.</em></h1>
             <p className="lp-hero-lead">Grxnd turns your course into a daily study plan, so you always know what to work on next.</p>

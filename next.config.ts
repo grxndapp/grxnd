@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
+import { PRIVATE_SECTIONS } from "./lib/seo";
 
 const nextConfig: NextConfig = {
+  // Keeps the pages behind sign in out of search results
+  headers: async () => [{
+    source: `/:section(${PRIVATE_SECTIONS.join("|")})/:path*`,
+    headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+  }],
   experimental: {
     agentUpgrade: "security",
     serverActions: {

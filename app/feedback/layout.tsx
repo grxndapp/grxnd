@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
    title: "Feedback",
    description: "Tell us what you like about Grxnd, what needs fixing and what you want next.",
-   alternates: { canonical: "https://grxnd.app/feedback" },
-};
+   path: "/feedback",
+});
 
 export default function FeedbackLayout ({ children }: { children: React.ReactNode }) {
    return children;

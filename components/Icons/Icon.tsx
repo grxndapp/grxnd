@@ -17,7 +17,7 @@ export function GrxndLogo ({ size }: IconProps) {
       <div className='icon' style={{
          width: `${size}px`, height: `${size}px`
       }}>
-         <img src={"/logo.png"} alt="logo" />
+         <img src="/logo-192.png" alt="Grxnd logo" />
       </div>
    )
 }

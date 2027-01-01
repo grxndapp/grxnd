@@ -7,6 +7,7 @@ const groups = [
     ["Subjects", "/#subjects"],
     ["Pricing", "/#pricing"],
     ["FAQ", "/#faq"],
+    ["Blog", "/blog"],
   ] },
   { title: "Support", items: [
     ["Give feedback", "/feedback"],

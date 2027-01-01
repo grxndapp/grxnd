@@ -5,7 +5,7 @@ import { dalCheckUserSubscription } from "@/dal/helpers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { CustomIcon } from "@/components/Icons/Icon";
-import { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Header from "@/components/LandingPage/Header/Header";
 import Card from "@/components/Card/Card";
 import Spacing from "@/components/Spacing/Spacing";
@@ -18,9 +18,11 @@ import { getCurrentUser } from "@/app/actions/user";
 import { getProOffer, TRIAL_DAYS } from "@/lib/proOffer";
 import { offerButton, TrialTerms } from "@/components/ProOffer/ProOffer";
 
-export async function generateMetadata (): Promise<Metadata> {
-   return { title: "Pricing" }
-}
+export const metadata = pageMetadata({
+   title: "Pricing",
+   description: "See what you can do on Grxnd for free, and what Pro adds: unlimited Tutor help, plus notes and quizzes made for your course.",
+   path: "/pricing",
+});
 
 export default async function PricingPage () {
    const subscriptionStatus = await dalCheckUserSubscription();
@@ -38,7 +40,7 @@ export default async function PricingPage () {
       <div className='landing-page'>
          <Header />
          <div className="box full pd-2" style={{ background: "linear-gradient(to bottom, #dbd9ff, #f0efff)" }}>
-            <div className="hero-section-headline text-b">GRXND APP PRICING</div>
+            <h1 className="hero-section-headline text-b">GRXND APP PRICING</h1>
             <div className="text-s full text-center pd-1 mb-1 pdx-2">Flexible pricing plan so you can enjoy the Grxnd app experience</div>
             <div className="box pd-2 pdx-2 full dfb align-center justify-center gap-30 wrap">
                <Card styles={pricingCardStyles}>

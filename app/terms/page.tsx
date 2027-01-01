@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import LegalPage from "@/components/LegalPage/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of Use" };
+export const metadata = pageMetadata({ title: "Terms of Use", description: "The terms for using the Grxnd website and phone app.", path: "/terms" });
 
 export default function TermsPage () {
    return (

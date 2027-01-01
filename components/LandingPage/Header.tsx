@@ -10,6 +10,7 @@ const sections = [
    ["Subjects", "/#subjects"],
    ["Pricing", "/#pricing"],
    ["FAQ", "/#faq"],
+   ["Blog", "/blog"],
 ];
 
 export default function Header () {

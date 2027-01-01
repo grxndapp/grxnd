@@ -1,19 +1,17 @@
 'use client'
 import "./Header.css"
 import { GrxndLogo } from "@/components/Icons/Icon"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 
 export default function Header() {
-   const router = useRouter();
-
    return (
       <div className="header">
          <div className="header-container">
-            <div className="app-icon" onClick={() => router.push('/')}>
+            <Link className="app-icon" href="/" aria-label="Grxnd home">
                <GrxndLogo size={55} />
-            </div>
+            </Link>
             <div className="header-items">
-               <div className="header-item" onClick={() => router.push("/pricing")}>Pricing</div>
+               <Link className="header-item" href="/pricing">Pricing</Link>
             </div>
          </div>
       </div>

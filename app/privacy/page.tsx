@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SHOW_CONNECT_UNI } from "@/lib/lms/show";
 import LegalPage from "@/components/LegalPage/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata = pageMetadata({ title: "Privacy Policy", description: "What Grxnd collects, why, who we share it with, and how to delete it.", path: "/privacy" });
 
 export default function PrivacyPage () {
    return (
